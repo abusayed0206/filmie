@@ -3,7 +3,7 @@ name: Android Build
 # Test-only pipeline: builds a debug-signed APK and keeps it as an artifact. It never publishes a release.
 on:
   push:
-    branches: [android]
+    branches: [main, android]
     paths:
       - "src-tauri/**"
       - "ui/**"
@@ -13,7 +13,7 @@ on:
       - ".github/workflows/android.yml"
       - ".github/actions/setup/**"
   pull_request:
-    branches: [android]
+    branches: [main, android]
     paths:
       - "src-tauri/**"
       - "ui/**"

@@ -203,7 +203,7 @@ Object.assign(pages, {
       setAutoServer(false); // a server picked by hand stays until Auto is picked again
       setServer(+option.dataset.server);
       switchTo(+option.dataset.server);
-      toast(`Loading ${sources[+option.dataset.server].name}`);
+      if (isAndroid) toast(`Loading ${sources[+option.dataset.server].name}`);
     };
     // The overflow menu is a shortcut to the same buttons, for anything the strip leaves out.
     // The hidden buttons still hold the state and the Trakt calls, so each item just presses one.

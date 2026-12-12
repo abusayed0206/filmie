@@ -124,34 +124,46 @@ pub(crate) fn entry(name: &str) -> Result<keyring_core::Entry, String> {
 static SECRETS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
 #[cfg(target_os = "android")]
-fn read_secrets() -> std::collections::BTreeMap<String, String> {
-    SECRETS.get().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+fn read_secrets() -> Result<std::collections::BTreeMap<String, String>, String> {
+    match std::fs::read(SECRETS.get().ok_or("no secrets file")?) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(err),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Default::default()),
+        Err(e) => Err(err(e)),
+    }
 }
 
+// Serialize the whole read-modify-write with MDBList. Readers always see a complete token pair.
 #[cfg(target_os = "android")]
-fn write_secrets(v: &std::collections::BTreeMap<String, String>) -> Result<(), String> {
+fn update_secrets(changes: &[(&str, Option<&str>)]) -> Result<(), String> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = LOCK.lock().map_err(err)?;
+    let mut v = read_secrets()?;
+    for &(name, value) in changes {
+        if let Some(value) = value {
+            v.insert(name.into(), value.into());
+        } else {
+            v.remove(name);
+        }
+    }
     let path = SECRETS.get().ok_or("no secrets file")?;
-    std::fs::write(path, serde_json::to_vec(v).map_err(err)?).map_err(err)
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, serde_json::to_vec(&v).map_err(err)?).map_err(err)?;
+    std::fs::rename(tmp, path).map_err(err)
 }
 
 #[cfg(target_os = "android")]
 pub(crate) fn secret_get(name: &str) -> Option<String> {
-    read_secrets().remove(name)
+    read_secrets().ok()?.remove(name)
 }
 
 #[cfg(target_os = "android")]
 pub(crate) fn secret_set(name: &str, value: &str) -> Result<(), String> {
-    let mut v = read_secrets();
-    v.insert(name.into(), value.into());
-    write_secrets(&v)
+    update_secrets(&[(name, Some(value))])
 }
 
 #[cfg(target_os = "android")]
 pub(crate) fn secret_delete(name: &str) {
-    let mut v = read_secrets();
-    if v.remove(name).is_some() {
-        let _ = write_secrets(&v);
-    }
+    let _ = update_secrets(&[(name, None)]);
 }
 
 #[cfg(not(target_os = "android"))]
@@ -178,11 +190,24 @@ fn load_tokens() -> Option<Tokens> {
     Some(Tokens { access: access.into(), refresh, expires_at: expires_at.parse().ok()? })
 }
 
+#[cfg(target_os = "android")]
+fn save_tokens(t: &Tokens) -> Result<(), String> {
+    let access = format!("{} {}", t.expires_at, t.access);
+    update_secrets(&[("trakt-refresh", Some(&t.refresh)), ("trakt-access", Some(&access))])
+}
+
+#[cfg(not(target_os = "android"))]
 fn save_tokens(t: &Tokens) -> Result<(), String> {
     secret_set("trakt-refresh", &t.refresh)?;
     secret_set("trakt-access", &format!("{} {}", t.expires_at, t.access))
 }
 
+#[cfg(target_os = "android")]
+fn clear_tokens() {
+    let _ = update_secrets(&[("trakt-access", None), ("trakt-refresh", None)]);
+}
+
+#[cfg(not(target_os = "android"))]
 fn clear_tokens() {
     secret_delete("trakt-access");
     secret_delete("trakt-refresh");
@@ -499,10 +524,14 @@ pub async fn device_start(s: tauri::State<'_, State>) -> Result<Value, String> {
 /// One poll. The page repeats it every `interval` seconds until the code expires.
 #[tauri::command]
 pub async fn device_poll(s: tauri::State<'_, State>, device_code: String) -> Result<&'static str, String> {
-    let res = s.auth_post("/oauth/device/token", json!({ "code": device_code, "client_id": CLIENT_ID.as_str() })).await?;
+    // Android can suspend networking while the approval page is in the foreground.
+    let Ok(res) = s.auth_post("/oauth/device/token", json!({ "code": device_code, "client_id": CLIENT_ID.as_str() })).await else {
+        return Ok("pending");
+    };
     match res.status().as_u16() {
         200 => {
-            let t = tokens_from(&res.json().await.map_err(err)?).ok_or("Trakt sent an unexpected token response")?;
+            let Ok(bytes) = res.bytes().await else { return Ok("pending") };
+            let t = tokens_from(&serde_json::from_slice(&bytes).map_err(err)?).ok_or("Trakt sent an unexpected token response")?;
             save_tokens(&t)?;
             *s.tokens.lock().await = Some(t);
             // A session that expired leaves its copy behind, and this may be someone else signing in.
@@ -510,7 +539,7 @@ pub async fn device_poll(s: tauri::State<'_, State>, device_code: String) -> Res
             s.db.clear_user();
             Ok("ok")
         }
-        400 => Ok("pending"),
+        400 | 500..=599 => Ok("pending"),
         429 => Ok("slow_down"),
         404 => Err("Invalid code. Start again.".into()),
         409 => Err("This code was already used.".into()),

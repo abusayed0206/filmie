@@ -305,7 +305,7 @@ function renderRatingSettings(box) {
       ${mdb.connected
         ? `${field('MDBList', `Connected${mdb.username ? ` as ${esc(mdb.username)}` : ''}${mdb.supporter ? ' · Supporter' : ''}. Its ratings are saved on this PC for 8 hours, so pages you come back to don't ask again.`, '<button id="mdb-remove" class="btn">Remove key</button>')}
           ${field('Requests left today', `<span id="mdb-quota">${esc(quotaText(mdb))}</span>`, '<button id="mdb-refresh" class="btn">Check again</button>')}`
-        : field('MDBList API key', 'Sign in at MDBList, then copy your key from <a href="https://mdblist.com/preferences/#api" target="_blank">Preferences, API</a>. It is kept in Windows Credential Manager. The free tier allows 1,000 requests a day, and one request rates up to 100 titles.',
+        : field('MDBList API key', `Sign in at MDBList, then copy your key from <a href="https://mdblist.com/preferences/#api" target="_blank">Preferences, API</a>. ${isAndroid ? 'The key stays in private app storage until you remove it or uninstall Filmie.' : 'It is kept in Windows Credential Manager.'} The free tier allows 1,000 requests a day, and one request rates up to 100 titles.`,
           '<form class="key-form" id="mdb-form"><input type="password" id="mdb-key" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-label="MDBList API key"><button class="btn primary" id="mdb-save">Save</button></form>')}`;
     box.querySelector('#card-rating').onchange = ev => { setCardRating(ev.target.value); toast('Card rating saved'); };
     const form = box.querySelector('#mdb-form');

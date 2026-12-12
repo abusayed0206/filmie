@@ -4,7 +4,11 @@ Last updated: 3 November 2026
 
 Filmie has no accounts, servers, analytics or telemetry of its own. The developer receives no data from the app.
 
-## Stored on your PC
+## Stored on your device
+
+On Android, Filmie stores Trakt tokens and the MDBList key in `secrets.json` in its private app data folder. Signing out removes the Trakt tokens. **Remove key** deletes the MDBList key. Uninstalling Filmie removes both.
+
+On Windows, Filmie stores the following data locally.
 
 | Data | Where | Removed by |
 |---|---|---|

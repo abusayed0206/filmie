@@ -1,5 +1,6 @@
 // Shared state and helpers: Tauri calls, preferences, fullscreen, the Trakt library mirror.
 const { invoke } = window.__TAURI__.core;
+const isAndroid = /Android/i.test(navigator.userAgent);
 const main = document.getElementById('app');
 let app = main; // where pages render; a soft refresh points this at a hidden copy
 const IMG = 'https://image.tmdb.org/t/p/';
@@ -220,7 +221,7 @@ function runHistorySync() {
     }
   })().catch(console.warn).finally(() => { historyRun = null; });
 }
-const historyProgressText = p => p.complete ? '' : `Copying your Trakt history to this PC: ${num(p.synced)}${p.total ? ` of ${num(p.total)}` : ''} plays so far.`;
+const historyProgressText = p => p.complete ? '' : `Copying your Trakt history to this ${isAndroid ? 'device' : 'PC'}: ${num(p.synced)}${p.total ? ` of ${num(p.total)}` : ''} plays so far.`;
 
 async function refreshUser() {
   user = await invoke('status');

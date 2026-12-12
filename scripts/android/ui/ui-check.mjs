@@ -47,6 +47,7 @@ const SHOTS = [
   ['settings', '#/settings'],
   ['search', '#/search'],
   ['lists', '#/lists'],
+  ...[[923, 411], [800, 360], [915, 412]].map(([width, height]) => [`${width}-account`, '#/', false, { width, height }]),
   // The player bar carries the most controls, so a phone needs its own shot.
   ['player', '#/play/tv/1000/2/3', true],
   // A phone held sideways is wider than 720px, so these guard the short-viewport layout.
@@ -71,6 +72,7 @@ let failed = false;
 for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOTS) {
   const context = await browser.newContext({
     viewport,
+    userAgent: 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36',
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
@@ -98,10 +100,28 @@ for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOT
     console.error(`${name}: ${error.message}`);
   });
   await page.goto(base + hash);
-  await page.waitForTimeout(2500);
-  const file = path.join(out, `${name}.png`);
-  await page.screenshot({ path: file });
-  console.log(`${name}: ${file}`);
+  if (name.endsWith('-account')) {
+    for (const route of ['', 'lists', 'watchlist', 'lists/personal', 'list/1', 'lists/liked', 'lists/shared', 'calendar', 'history',
+      'library', 'progress', 'profile', 'profile/progress', 'discover/recommended', 'settings', 'settings/servers', 'settings/ratings', 'hidden']) {
+      if (route) await page.goto(base + '#/' + route);
+      await page.waitForTimeout(500);
+      const file = path.join(out, `${viewport.width}-${route.replace('/', '-') || 'home'}.png`);
+      await page.screenshot({ path: file, scale: 'css' });
+      console.log(`${route || 'home'}: ${file}`);
+      if (!route || route === 'lists') {
+        for (const row of route ? ['lists-mine'] : ['start', 'recent']) {
+          await page.locator(`[data-row="${row}"]`).evaluate(el => el.scrollIntoView({ block: 'center' }));
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: path.join(out, `${viewport.width}-${row}.png`), scale: 'css' });
+        }
+      }
+    }
+  } else {
+    await page.waitForTimeout(2500);
+    const file = path.join(out, `${name}.png`);
+    await page.screenshot({ path: file });
+    console.log(`${name}: ${file}`);
+  }
   await context.close();
 }
 

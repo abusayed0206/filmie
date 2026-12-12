@@ -161,6 +161,13 @@ function syncAndroidPlayer() {
   window.FilmiePlayer?.postMessage(full ? 'fullscreen' : document.body.classList.contains('playing') ? 'player' : 'idle');
 }
 if (isAndroid) {
+  // MainActivity.kt calls this when the camera's side changes, and once when asked.
+  window.setCamera = hole => {
+    const at = cameraCurve(hole, screen.height);
+    document.body.classList.toggle('cam', !!at);
+    if (at) { document.body.style.setProperty('--cam-y', `${at.y}px`); document.body.style.setProperty('--cam-x', `${at.x}px`); }
+  };
+  window.FilmiePlayer?.postMessage('camera');
   // The router owns the playing class, including when Back removes the player.
   new MutationObserver(syncAndroidPlayer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   syncAndroidPlayer();

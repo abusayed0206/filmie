@@ -111,6 +111,7 @@ The script uses Microsoft Edge through `playwright-core`. If Edge is missing, ru
 - Trakt has no platform keyring on Android, so the Trakt tokens and the MDBList key live in `secrets.json` in the app's private data dir. They survive a restart; **Settings → Sign out** still clears them.
 - Trakt approval opens in the browser. Return to Filmie after approval. An unexpired code stays available across Settings visits in the same process. Polling retries network and server failures, and Android replaces the token pair atomically.
 - Both builds run `scripts/android/apply-shell.ps1` after generation to patch the activity manifest and overlay the theme and `MainActivity.kt`. The player keeps the screen awake and hides system bars until exit. The WebView bridge accepts only the main frame at `http://tauri.localhost`.
+- A camera hole in the middle of the left edge makes the rail curve around it (`setCamera` in `ui/core.js`, fed by `MainActivity.kt`). On the other side, or with no hole, the rail is straight.
 - Android Back dismisses popovers, player menus, fullscreen and dialogs before navigating. Check rotation, swipe-to-reveal bars, keyboard resizing and browser return on a device.
 - Android TLS uses Mozilla's bundled roots (`tls_certs_only`) because `rustls-platform-verifier` is not initialized in this build. Desktop keeps the platform verifier.
 - The APK is arm64 unless built with `-Target x86_64`; the emulator needs the x86_64 one.

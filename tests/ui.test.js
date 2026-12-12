@@ -1,7 +1,7 @@
 // Run: node --test tests/ui.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
+const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
 test('norm', () => {
   const ids = { trakt: 1, tmdb: 272 };
@@ -511,4 +511,11 @@ test('sorting weighs a rating by its votes, unless asked not to', () => {
   assert.equal(rankScore('nanocrowd', { score: 90 }), 90); // no votes to weigh
   assert.equal(rankValue({ sort: 'imdb', asc: true, raw: true }), 'imdb.asc.raw');
   assert.deepEqual(rankSpec({ rank: rankValue({ sort: 'tomatoes', raw: true }) }).raw, true);
+});
+
+test('cameraCurve curves only around a small hole in the middle of the edge', () => {
+  assert.deepEqual(cameraCurve({ top: 184, bottom: 227, right: 58 }, 411), { y: 205.5, x: 58 });
+  assert.equal(cameraCurve(null, 411), null);
+  assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
+  assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
 });

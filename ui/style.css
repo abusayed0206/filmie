@@ -1208,6 +1208,34 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .page.title-rows { padding-top: 0; }
 }
 
+/* A camera hole in the middle of the rail's edge: the rail stays slim and curves around it, with Search in the curve.
+   core.js sets .cam, --cam-y (its middle) and --cam-x (its depth) only while the camera is on this side. */
+@media (max-height: 500px) and (pointer: coarse) {
+  body.cam { --cam: 0px; --rail: 60px; --bulge: calc(var(--cam-x) + 40px); }
+  body.cam .mobnav { width: var(--bulge); padding-left: 0; background: none; border: 0; backdrop-filter: none; pointer-events: none;
+    grid-template: repeat(2, calc((var(--cam-y) - 40px - var(--safe-top)) / 2)) 72px repeat(2, minmax(48px, 1fr)) / 60px; }
+  /* Two layers of the same shape, a pixel apart, draw the edge line along the curve. */
+  body.cam .mobnav::before, body.cam .mobnav::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--line-2);
+    clip-path: shape(from 0 0, hline to 60px, vline to calc(var(--cam-y) - 78px),
+      curve to var(--bulge) var(--cam-y) with 60px calc(var(--cam-y) - 42px) / var(--bulge) calc(var(--cam-y) - 44px),
+      curve to 60px calc(var(--cam-y) + 78px) with var(--bulge) calc(var(--cam-y) + 44px) / 60px calc(var(--cam-y) + 42px), vline to 100%, hline to 0, close); }
+  body.cam .mobnav::after { background: var(--surface); transform: translateX(-1px); }
+  body.cam .mobnav-item { pointer-events: auto; }
+  body.cam .mobnav-item:nth-of-type(3) { position: absolute; left: calc(var(--bulge) - 49px); top: var(--cam-y); width: 46px; height: 60px; transform: translateY(-50%); }
+  body.cam .mobnav-item:nth-of-type(4) { grid-row: 4; }
+  body.cam .mobnav-item:nth-of-type(5) { grid-row: 5; }
+  body.cam .page { padding-left: 28px; }
+  body.cam .topbar, body.cam .subnav { padding-left: 16px; }
+
+  /* The player's strip can't curve over the video, so its buttons split above and below the camera. --n is how many go above. */
+  body.cam .player-panel { --n: 2; gap: 0; padding-block: 6px; }
+  body.cam .player-panel:has(.episode-picker) { --n: 3; }
+  body.cam .player-panel:has(.episode-picker):has(a[href^="#/play/"]) { --n: 4; }
+  body.cam .player-panel :is([data-player-back], .episode-picker, .server-picker, a[href^="#/play/"]) { flex: 0 0 calc((var(--cam-y) - 26px) / var(--n)); min-height: 0; max-height: none; }
+  body.cam .player-panel :is(.episode-picker, .server-picker) .btn { max-height: none; min-height: 0; }
+  body.cam .player-panel::after { content: ""; order: 3; flex: 0 0 40px; }
+}
+
 /* Pages the phone bar leaves out are linked from Settings; desktop has the rail. */
 .mob-only { display: none; }
 .filter-btn:disabled { display: none; }

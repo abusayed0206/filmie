@@ -17,6 +17,7 @@ import androidx.webkit.WebViewFeature
 
 class MainActivity : TauriActivity() {
     private var playerMode = false
+    private var camera = "null"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -36,6 +37,12 @@ class MainActivity : TauriActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
             val bottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             view.setPadding(0, 0, 0, bottom)
+            // CSS knows how deep the cutout is but not where along the edge, so the page gets the left one's bounds in CSS pixels.
+            // Turning the phone over changes no size, so this is also what tells the page about it.
+            val hole = insets.displayCutout?.boundingRects?.firstOrNull { it.left == 0 && it.top > 0 && it.width() < view.width / 2 }
+            val density = resources.displayMetrics.density
+            camera = hole?.let { "{top:${it.top / density},bottom:${it.bottom / density},right:${it.right / density}}" } ?: "null"
+            sendCamera(webView)
             WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), androidx.core.graphics.Insets.NONE).build()
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
@@ -44,10 +51,13 @@ class MainActivity : TauriActivity() {
                 when (message.data) {
                     "fullscreen", "player" -> showImmersive(true)
                     "idle" -> showImmersive(false)
+                    "camera" -> sendCamera(webView)
                 }
             }
         }
     }
+
+    private fun sendCamera(webView: WebView) = webView.evaluateJavascript("window.setCamera?.($camera)", null)
 
     private fun showImmersive(on: Boolean) {
         if (playerMode == on) return

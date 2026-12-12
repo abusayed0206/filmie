@@ -78,11 +78,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  android:
+    name: Android
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets: inherit
+
   # Separate job: only this one can write to the repository, and it never runs the build or sees the keys.
   publish:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -90,7 +97,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: filmie-windows
+          pattern: filmie-*
+          merge-multiple: true
           path: dist
       - name: Create the release
         env:

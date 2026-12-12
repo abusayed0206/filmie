@@ -104,6 +104,10 @@ The script uses Microsoft Edge through `playwright-core`. If Edge is missing, ru
 | Signing | `%USERPROFILE%\.android\debug.keystore` | repository secret `ANDROID_KEYSTORE` |
 | Artifact | `dist\android\*.apk` | `filmie-android-debug` artifact |
 
+## Releases
+
+`release.yml` calls `android.yml` to build the public `Filmie-Android-arm64.apk`, signed with the key in the `ANDROID_RELEASE_KEYSTORE` and `ANDROID_RELEASE_PASSWORD` secrets. `scripts/android/signing-lineage` proves that key replaces the debug one, so a release installs over a debug build from GitHub and the other way round. It holds certificates only, no keys.
+
 ## Notes and limits
 
 - Android starts in sensor landscape and supports either landscape direction. The phone CSS targets coarse pointers up to 500 px high.

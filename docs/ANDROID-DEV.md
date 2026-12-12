@@ -79,7 +79,7 @@ The app's HTTP requests are made in Rust. A failed `invoke` shows the error in t
 npm --prefix scripts/android/ui run check
 ```
 
-Renders `ui/` in Edge at 923×411, 800×360 and 915×412 with `scripts/site-shots/mock.js` standing in for Tauri, and writes `artifacts/ui-phone/{home,discover,title,settings,sign-in,search,lists}.png`. It catches layout regressions without a build or a phone. The data is mocked, so it does not test the API.
+Renders `ui/` in Edge at 923×411 and 800×360 with `scripts/site-shots/mock.js` standing in for Tauri, and writes one picture per page to `artifacts/ui-phone/`. It catches layout regressions without a build or a phone. The data is mocked, so it does not test the API.
 
 The script uses Microsoft Edge through `playwright-core`. If Edge is missing, run `npx playwright install chromium` and change the launch channel.
 
@@ -107,6 +107,7 @@ The script uses Microsoft Edge through `playwright-core`. If Edge is missing, ru
 ## Notes and limits
 
 - Android starts in sensor landscape and supports either landscape direction. The phone CSS targets coarse pointers up to 500 px high.
+- The Android app is landscape only: a navigation rail on the left, side-panel drawers, and a slim top bar with the page name.
 - Trakt has no platform keyring on Android, so the Trakt tokens and the MDBList key live in `secrets.json` in the app's private data dir. They survive a restart; **Settings → Sign out** still clears them.
 - Trakt approval opens in the browser. Return to Filmie after approval. An unexpired code stays available across Settings visits in the same process. Polling retries network and server failures, and Android replaces the token pair atomically.
 - Both builds run `scripts/android/apply-shell.ps1` after generation to patch the activity manifest and overlay the theme and `MainActivity.kt`. The player keeps the screen awake and hides system bars until exit. The WebView bridge accepts only the main frame at `http://tauri.localhost`.

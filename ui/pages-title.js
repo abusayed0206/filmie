@@ -172,8 +172,10 @@ async function showTitle(type, id, season = null) {
   const line = [yearOf(d), length, type === 'tv' && (t?.aired_episodes ?? d.number_of_episodes) && `${t?.aired_episodes ?? d.number_of_episodes} episodes`, t?.certification, statusText(t?.genres?.[0] ?? d.genres?.[0]?.name), airing && !/^released$/i.test(airing) && statusText(airing)].filter(Boolean);
   const canPlay = playHref(type, id);
   const tagline = t?.tagline ?? d.tagline;
+  setBarTitle(name); // only a phone shows it, once the page has scrolled past the name
 
   app.innerHTML = `<section class="summary">
+    <div class="hero-back"${d.backdrop_path ? ` style="background-image:url('${IMG}w780${esc(d.backdrop_path)}')"` : ''}></div>
     <div class="summary-inner">
       <div class="hero-poster">${trailerLink ? `<a ${trailerLink} aria-label="Watch the trailer">` : '<div>'}
         ${d.poster_path ? `<img class="summary-poster" src="${IMG}w500${esc(d.poster_path)}" alt="">` : `<div class="summary-poster no-poster">${esc(name)}</div>`}${trailerLink ? '</a>' : '</div>'}

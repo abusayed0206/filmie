@@ -16,7 +16,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 class MainActivity : TauriActivity() {
-    private var immersive = false
+    private var playerMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -42,16 +42,16 @@ class MainActivity : TauriActivity() {
         WebViewCompat.addWebMessageListener(webView, "FilmiePlayer", setOf("http://tauri.localhost")) { _, message, _, mainFrame, _ ->
             if (mainFrame && message.type == WebMessageCompat.TYPE_STRING) {
                 when (message.data) {
-                    "fullscreen", "player" -> setImmersive(true)
-                    "idle" -> setImmersive(false)
+                    "fullscreen", "player" -> showImmersive(true)
+                    "idle" -> showImmersive(false)
                 }
             }
         }
     }
 
-    private fun setImmersive(on: Boolean) {
-        if (immersive == on) return
-        immersive = on
+    private fun showImmersive(on: Boolean) {
+        if (playerMode == on) return
+        playerMode = on
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (on) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

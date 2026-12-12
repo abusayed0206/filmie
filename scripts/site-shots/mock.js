@@ -24,6 +24,7 @@
   const user = { user: { username: 'filmie', name: 'Sam Rivers', vip: false, images: { avatar: { full: '' } } }, limits: { watchlist: { item_count: 100 }, list: { count: 2, item_count: 100 } } };
   const lib = {
     activities: { all: 'x' },
+    ratings_movies: movies.slice(2, 6).map(movie => ({ movie, rating: 8 })),
     watched_movies: movies.slice(9, 12).map(m => ({ movie: m })),
     watched_shows: shows.slice(4, 8).map(s => ({ show: s })),
     watchlist_movies: movies.slice(4, 8).map(m => ({ movie: m })),
@@ -71,14 +72,23 @@
     if (p.endsWith('/sentiments')) return { good: [{ sentiment: 'Patient, rewarding mystery' }, { sentiment: 'Strong ensemble cast' }, { sentiment: 'Beautiful coastal photography' }], bad: [{ sentiment: 'Slow middle episodes' }] };
     if (p.endsWith('/related')) return ofType(p.startsWith('/shows') ? 'show' : 'movie', 12, 5);
     if (p.includes('/comments')) return [{ user: { username: 'quietviewer' }, created_at: day(-2), comment: 'The way each episode loops back to the first scene is so satisfying.', likes: 41, replies: 3 }, { user: { username: 'tidewatch' }, created_at: day(-6), comment: 'Took a few episodes to click, then I could not stop.', likes: 18, replies: 1 }];
-    if (p.includes('/lists')) return [{ name: 'Rainy weekend', item_count: 24, ids: { trakt: 1 }, user: { username: 'filmie' }, description: 'Slow, cosy and a bit strange.' }, { name: 'Best of the decade', item_count: 50, ids: { trakt: 2 }, user: { username: 'filmie' } }];
+    if (p.includes('/lists')) {
+      const lists = [{ name: 'Rainy weekend', item_count: 24, ids: { trakt: 1 }, user: { username: 'filmie' }, description: 'Slow, cosy and a bit strange.' }, { name: 'Best of the decade', item_count: 50, ids: { trakt: 2 }, user: { username: 'filmie' } }];
+      if (p.includes('/items/')) return mixed(10);
+      if (p === '/users/likes/lists') return lists.map(list => ({ list }));
+      if (p.endsWith('/collaborations')) return lists.map(l => ({ ...l, user: { ids: { slug: 'sam' } } }));
+      return lists.find(l => p.endsWith('/' + l.ids.trakt)) ?? lists;
+    }
+    if (p.startsWith('/sync/collection')) return mixed(12);
+    if (p.startsWith('/users/hidden')) return ofType('show', 4);
     if (p.startsWith('/search/')) { const q = (new URLSearchParams(path.split('?')[1]).get('query') ?? '').toLowerCase(); return [...shows.map(show => ({ type: 'show', show })), ...movies.map(movie => ({ type: 'movie', movie }))].filter(x => (x.show ?? x.movie).title.toLowerCase().includes(q) && p.split('/')[2].split(',').includes(x.type)); }
-    if (p.includes('/favorites')) return [];
+    if (p.includes('/favorites')) return mixed(6);
     return [];
   }
 
   const invoke = async (cmd, a = {}) => {
     switch (cmd) {
+      case 'sign_out': window.__signedOut = true; return;
       case 'status': return window.__signedOut ? null : user;
       case 'library': case 'sync': return lib;
       case 'avatar': throw new Error('no avatar');

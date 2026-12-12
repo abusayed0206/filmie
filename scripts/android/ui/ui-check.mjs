@@ -58,6 +58,7 @@ const SHOTS = [
   ['player-800', '#/play/tv/1000/2/3', true, { width: 800, height: 360 }],
   ['player-915', '#/play/tv/1000/2/3', true, { width: 915, height: 412 }],
   // A phone held sideways is wider than 720px, so this guards the short-viewport browse layout.
+  ...[[923, 411], [800, 360], [915, 412]].map(([width, height]) => [`${width}-account`, '#/', false, { width, height }]),
   ['landscape-home', '#/', false, { width: 844, height: 390 }],
   ['landscape-no-server', '#/play/movie/2000', false, { width: 800, height: 360 }],
 ];
@@ -119,6 +120,25 @@ for (const [name, hash, sources, viewport = { width: 923, height: 411 }, open] o
     console.error(`${name}: ${error.message}`);
   });
   await page.goto(base + hash);
+  if (name.endsWith('-account')) {
+    for (const route of ['', 'lists', 'watchlist', 'lists/personal', 'list/1', 'lists/liked', 'lists/shared', 'calendar', 'history',
+      'library', 'progress', 'profile', 'profile/progress', 'discover/recommended', 'settings', 'settings/servers', 'settings/ratings', 'hidden']) {
+      if (route) await page.goto(base + '#/' + route);
+      await page.waitForTimeout(500);
+      const file = path.join(out, `${viewport.width}-${route.replace('/', '-') || 'home'}.png`);
+      await page.screenshot({ path: file, scale: 'css' });
+      console.log(`${route || 'home'}: ${file}`);
+      if (!route || route === 'lists') {
+        for (const row of route ? ['lists-mine'] : ['start', 'recent']) {
+          await page.locator(`[data-row="${row}"]`).evaluate(el => el.scrollIntoView({ block: 'center' }));
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: path.join(out, `${viewport.width}-${row}.png`), scale: 'css' });
+        }
+      }
+    }
+    await context.close();
+    continue;
+  }
   if (name.startsWith('sign-in')) {
     await page.click('#connect');
     await page.waitForSelector('#trakt-box .code');

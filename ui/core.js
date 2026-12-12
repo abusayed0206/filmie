@@ -27,8 +27,8 @@ const ids = id => ({ ids: { tmdb: +id } });
 const yearOf = d => (d.release_date ?? d.first_air_date ?? '').slice(0, 4);
 const num = n => (n ?? 0).toLocaleString();
 const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const androidShell = /Android/i.test(navigator.userAgent);
-const fsButton = `<button class="icon-btn ghost fs-btn" title="Fullscreen${androidShell ? '' : ' (F11)'}" aria-label="Toggle fullscreen">
+const isAndroid = /Android/i.test(navigator.userAgent);
+const fsButton = `<button class="icon-btn ghost fs-btn" title="Fullscreen${isAndroid ? '' : ' (F11)'}" aria-label="Toggle fullscreen">
   <svg class="i fs-on" aria-hidden="true"><use href="#i-expand"/></svg><svg class="i fs-off" aria-hidden="true"><use href="#i-shrink"/></svg></button>`;
 
 // Runs a button's action with the button disabled; errors go to the toast.
@@ -160,7 +160,7 @@ function syncAndroidPlayer() {
   document.body.classList.toggle('fullscreen', full);
   window.FilmiePlayer?.postMessage(full ? 'fullscreen' : document.body.classList.contains('playing') ? 'player' : 'idle');
 }
-if (androidShell) {
+if (isAndroid) {
   // The router owns the playing class, including when Back removes the player.
   new MutationObserver(syncAndroidPlayer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   syncAndroidPlayer();
@@ -171,7 +171,7 @@ if (androidShell) {
 }
 let fullscreenByPlayer = false; // the window went fullscreen because the player iframe asked for it
 async function setFullscreen(on) {
-  if (androidShell) {
+  if (isAndroid) {
     if (on && !document.fullscreenElement) return document.querySelector('.player-page .player')?.requestFullscreen();
     if (!on && document.fullscreenElement) return document.exitFullscreen();
     return;
@@ -179,15 +179,15 @@ async function setFullscreen(on) {
   await appWindow.setFullscreen(on);
   document.body.classList.toggle('fullscreen', on);
 }
-const toggleFullscreen = () => androidShell ? setFullscreen(!document.fullscreenElement).catch(toast) : appWindow.isFullscreen().then(on => setFullscreen(!on)).catch(toast);
+const toggleFullscreen = () => isAndroid ? setFullscreen(!document.fullscreenElement).catch(toast) : appWindow.isFullscreen().then(on => setFullscreen(!on)).catch(toast);
 document.addEventListener('click', ev => { if (ev.target.closest('.fs-btn')) toggleFullscreen(); });
 document.addEventListener('keydown', ev => {
-  if (!androidShell && ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
+  if (!isAndroid && ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
   // A press that closes a drawer or menu shouldn't also leave fullscreen.
   else if (ev.key === 'Escape' && document.body.classList.contains('fullscreen') && !document.fullscreenElement && !document.querySelector('dialog[open], [popover]:popover-open')) setFullscreen(false).catch(toast);
 });
 document.addEventListener('fullscreenchange', async () => {
-  if (androidShell) return syncAndroidPlayer();
+  if (isAndroid) return syncAndroidPlayer();
   const el = !!document.fullscreenElement;
   if (el && !(await appWindow.isFullscreen())) { fullscreenByPlayer = true; await setFullscreen(true); }
   else if (!el && fullscreenByPlayer) { fullscreenByPlayer = false; await setFullscreen(false); }
@@ -241,7 +241,7 @@ function runHistorySync() {
     }
   })().catch(console.warn).finally(() => { historyRun = null; });
 }
-const historyProgressText = p => p.complete ? '' : `Copying your Trakt history to this PC: ${num(p.synced)}${p.total ? ` of ${num(p.total)}` : ''} plays so far.`;
+const historyProgressText = p => p.complete ? '' : `Copying your Trakt history to this ${isAndroid ? 'device' : 'PC'}: ${num(p.synced)}${p.total ? ` of ${num(p.total)}` : ''} plays so far.`;
 
 async function refreshUser() {
   user = await invoke('status');

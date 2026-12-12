@@ -159,19 +159,21 @@ Object.assign(pages, {
   async lists(kind) {
     if (!user) { app.innerHTML = signInPrompt('lists'); return; }
     if (Object.hasOwn(LIST_KINDS, kind ?? '')) return listsOfKind(kind);
+    const token = routeToken;
     const shared = await traktGet('/users/me/lists/collaborations').catch(() => null);
+    if (token !== routeToken) return;
     const options = Object.entries(LIST_KINDS).filter(([key]) => key !== 'shared' || shared).map(([value, k]) => ({ value, label: k.switch }));
     if (!options.some(o => o.value === listsKind)) listsKind = 'personal';
     app.innerHTML = '<div class="page"><h1 class="sr-only">Lists</h1></div>';
     await renderRows([
       {
         id: 'lists-watchlist', title: 'Watchlist', more: '#/watchlist', empty: 'Your watchlist is empty.',
-        load: traktPosters(`/sync/watchlist/${syncTypes()}/rank/asc?limit=${rowLimit(ROW_ITEMS)}&extended=full`),
+        load: () => traktGet(`/sync/watchlist/${syncTypes()}/rank/asc?limit=${rowLimit(ROW_ITEMS)}&extended=full`).then(posters).catch(listLoadError),
       },
       {
         id: 'lists-mine', title: 'My Lists', more: `#/lists/${listsKind}`, kind: 'list', empty: LIST_KINDS[listsKind].empty,
         actions: `${segmented('lists-kind', options, listsKind, v => { listsKind = v; route({ soft: true }); }, 'List type')}<button type="button" class="btn" data-create-list>${icon('plus')}New list</button>`,
-        load: async () => (await loadLists(listsKind)).map(l => listTile(l, listHref(l, listsKind))).join(''),
+        load: () => loadLists(listsKind).then(lists => lists.map(l => listTile(l, listHref(l, listsKind))).join('')).catch(listLoadError),
       },
     ], app.firstElementChild);
   },
@@ -242,15 +244,6 @@ Object.assign(pages, {
             <div class="row-actions"><a class="btn" href="#/hidden">Hidden items</a><button id="sync" class="btn">${icon('sync')}Sync now</button><button id="signout" class="btn">${icon('logout')}Sign out</button></div></div>`
           : `<div class="account-row"><p class="muted">Not connected.</p><div class="row-actions"><button id="connect" class="btn primary">Sign in with Trakt</button></div></div>`}
       </section>
-      <section class="card mob-only">
-        <div class="card-head"><h2>More pages</h2><p class="muted">Profile, history and the rest of the library.</p></div>
-        <div class="row-actions">
-          <a class="btn" href="#/profile">Profile</a>
-          <a class="btn" href="#/history">History</a>
-          <a class="btn" href="#/library">Library</a>
-          <a class="btn" href="#/calendar">Calendar</a>
-        </div>
-      </section>
       <section class="card">
         <div class="card-head"><h2>Connection</h2><p class="muted">Check that this build can reach TMDB and Trakt.</p></div>
         <div class="row-actions"><button id="api-test" class="btn">Test connections</button></div>
@@ -262,11 +255,11 @@ Object.assign(pages, {
         <div class="card-head"><h2>Playback</h2><p class="muted">Nothing is marked watched on Trakt until you press Mark watched.</p></div>
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
-        ${field('Ad blocking', 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
-        ${androidShell ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
+        ${field('Ad blocking', isAndroid ? 'Filmie removes known ad elements from embedded players and blocks new windows.' : 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
+        ${isAndroid ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
       </section>
       <section class="card">
-        <div class="card-head"><h2>Saved on this PC</h2><p class="muted">Pages load faster and work offline from a local database.</p></div>
+        <div class="card-head"><h2>Saved on this ${isAndroid ? 'device' : 'PC'}</h2><p class="muted">Pages load faster and work offline from a local database.</p></div>
         ${field('Cache', '<span id="cache-info">Checking…</span>', '<button id="clear-cache" class="btn">Clear cache</button>')}
         ${field('Recently played', 'Your local list and progress, separate from Trakt and never sent anywhere.', '<button id="clear-recent" class="btn">Clear list</button>')}
         ${user ? field('Trakt history and ratings', '<span id="history-info">Checking…</span> A copy kept here so your stats work offline. Signing out deletes it.', '') : ''}
@@ -277,12 +270,17 @@ Object.assign(pages, {
         <a href="https://www.themoviedb.org/" target="_blank">themoviedb.org</a></p>
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
         <p>Vibes and audience ratings from Nanocrowd. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
-        <p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>
-        <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${androidShell ? "the app's private storage" : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
+        ${isAndroid ? '' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
+        <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${isAndroid ? 'private app storage until removed or uninstalled' : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
     if (pendingTrakt) showTraktCode($('trakt-box'), pendingTrakt);
     else busy($('connect'), () => connectTrakt($('trakt-box')));
-    busy($('signout'), async () => { await invoke('sign_out'); await refreshUser(); route(); });
+    const signOut = async () => { await invoke('sign_out'); await refreshUser(); route(); };
+    busy($('signout'), () => {
+      if (!isAndroid) return signOut();
+      modal({ title: 'Sign out of Trakt?', body: '<p>Filmie will remove the local copy of your Trakt library, history and ratings.</p>',
+        actions: [{ label: 'Cancel' }, { label: 'Sign out', primary: true, onClick: () => signOut().catch(toast) }] });
+    });
     busy($('sync'), async () => { lib = await invoke('sync'); await refreshProgress(); toast('Synced'); });
     const showCache = () => invoke('cache_info').then(c => {
       const info = $('cache-info');
@@ -305,7 +303,36 @@ Object.assign(pages, {
     });
     renderServers($('servers'));
     renderRatingSettings($('ratings'));
-    if (sub === 'servers' || sub === 'ratings') $(sub).scrollIntoView({ block: 'start' });
+    if (isAndroid) {
+      const connection = $('api-test').closest('section');
+      const account = $('trakt-box');
+      const settings = account.parentElement;
+      settings.append(connection);
+      if (user) account.querySelector('.account-row').after(Object.assign(document.createElement('nav'), {
+        className: 'account-links',
+        innerHTML: [['profile', 'user', 'Profile'], ['history', 'history', 'History'], ['library', 'library', 'Library'], ['calendar', 'list', 'Calendar']]
+          .map(([path, glyph, label]) => `<a href="#/${path}">${icon(glyph)}${label}${icon('forward')}</a>`).join(''),
+      }));
+      const panels = [...settings.querySelectorAll(':scope > section')];
+      const glyphs = ['user', 'video', 'star', 'play', 'library', 'info', 'sync'];
+      const nav = document.createElement('nav');
+      nav.className = 'settings-nav';
+      nav.setAttribute('aria-label', 'Settings');
+      nav.innerHTML = panels.map((panel, i) => `<button data-panel="${i}">${icon(glyphs[i])}${esc(panel.querySelector('h2').textContent)}${icon('forward')}</button>`).join('');
+      settings.prepend(nav);
+      const select = index => {
+        panels.forEach((panel, i) => {
+          panel.hidden = i !== index;
+          nav.children[i].setAttribute('aria-pressed', String(i === index));
+        });
+        panels[index].scrollTop = 0;
+      };
+      nav.onclick = ev => {
+        const button = ev.target.closest('[data-panel]');
+        if (button) select(+button.dataset.panel);
+      };
+      select(sub === 'servers' || sub === 'ratings' ? panels.indexOf($(sub)) : 0);
+    } else if (sub === 'servers' || sub === 'ratings') $(sub).scrollIntoView({ block: 'start' });
   },
 });
 
@@ -344,6 +371,11 @@ const LIST_KINDS = {
 };
 let listsKind = 'personal';
 const PERSONAL_SORTS = [{ value: '', label: 'Rank' }, { value: 'name', label: 'Name' }, { value: 'updated', label: 'Updated' }, { value: 'created', label: 'Created' }];
+// A failed row normally disappears. Keep Lists usable when both requests fail offline.
+function listLoadError(error) {
+  if (!isAndroid) throw error;
+  return '<div class="row-empty"><p class="muted">Could not load this list.</p><button class="btn" data-retry-lists>Try again</button></div>';
+}
 async function loadLists(kind) {
   if (kind === 'liked') return ((await traktGet('/users/likes/lists?limit=100')) ?? []).map(x => x.list).filter(Boolean);
   return (await traktGet(kind === 'shared' ? '/users/me/lists/collaborations' : '/users/me/lists')) ?? [];
@@ -376,7 +408,7 @@ async function listsOfKind(kind) {
     const { href, base } = listRoute(l, kind);
     return {
       id: `list-${l.ids.trakt}`, title: l.name, meta: `${num(l.item_count)} items`, more: href, empty: 'Nothing here yet.',
-      load: traktPosters(`${base}/items/${itemTypes()}/rank/asc?limit=${rowLimit(ROW_ITEMS)}&extended=full`),
+      load: () => traktGet(`${base}/items/${itemTypes()}/rank/asc?limit=${rowLimit(ROW_ITEMS)}&extended=full`).then(posters).catch(listLoadError),
     };
   }), into);
 }
@@ -413,7 +445,10 @@ function openListForm(list) {
     }
   };
 }
-document.addEventListener('click', ev => { if (ev.target.closest('[data-create-list]')) openListForm(); });
+document.addEventListener('click', ev => {
+  if (ev.target.closest('[data-create-list]')) openListForm();
+  if (ev.target.closest('[data-retry-lists]')) route();
+});
 
 function confirmDeleteList(list) {
   modal({
@@ -453,7 +488,7 @@ async function signedOutProfile() {
   if (token !== routeToken) return;
   const count = kind => played.filter(p => p.kind === kind).length;
   app.innerHTML = `${signInPrompt('stats and streak')}<div class="page"><h1 class="sr-only">Profile</h1>
-    <h2>Played on this PC</h2>
+    <h2>Played on this ${isAndroid ? 'device' : 'PC'}</h2>
     <div class="stats totals"><div><b>${num(count('movie'))}</b><span>movies</span></div><div><b>${num(count('tv'))}</b><span>shows</span></div></div></div>`;
 }
 
@@ -573,22 +608,23 @@ function renderServers(card, editing = null) {
       <input type="radio" name="default-server" value="${i}" ${i === current ? 'checked' : ''} title="Default server" aria-label="Use ${esc(s.name)} by default">
       <div class="server-row-text"><b>${esc(s.name)}</b><small class="muted">${esc([host(s), s.note].filter(Boolean).join(' · '))}</small></div>
       <span class="tag">Default</span>
+      ${isAndroid && list.length > 1 ? `<button type="button" class="icon-btn ghost" data-up="${i}" aria-label="Move ${esc(s.name)} up" ${i ? '' : 'disabled'}>${icon('chevron')}</button>` : ''}
       <button type="button" class="btn ghost" data-edit="${i}">Edit</button>
       <button type="button" class="btn ghost" data-remove="${i}">Remove</button></li>`).join('');
   const saved = list[editing];
   const draft = saved ? { ...saved, ...splitServer(saved) } : { link: '', movie: MOVIE_STRUCTURES[0], tv: TV_STRUCTURES[0] };
   const options = items => items.map(x => `<option value="${esc(x)}"></option>`).join('');
   const input = (id, label, hint, value, attrs = '') => `<label class="form-field" for="${id}"><b>${label}</b>
-      <input id="${id}" value="${esc(value ?? '')}" spellcheck="false" autocomplete="off" ${attrs}><small class="muted">${hint}</small></label>`;
+      <input id="${id}" value="${esc(value ?? '')}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${id === 'server-note' ? 'done' : 'next'}" ${attrs}><small class="muted">${hint}</small></label>`;
   card.innerHTML = `<div class="card-head"><h2>Video servers</h2>
       <p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p></div>
     ${rows ? `<ul class="server-list">${rows}</ul>` : ''}
     ${editing === null ? `<div class="card-actions"><button type="button" id="server-add" class="btn primary">${icon('plus')}Add server</button></div>` : `<form id="server-form" novalidate>
       <h3>${saved ? `Edit ${esc(saved.name)}` : 'Add a server'}</h3>
-      ${input('server-link', 'Server link', 'Just the address of the server.', draft.link, 'type="url" placeholder="https://example.com" required')}
+      ${input('server-link', 'Server link', 'Just the address of the server.', draft.link, 'type="url" inputmode="url" placeholder="https://example.com" required')}
       <div class="form-grid">
-        ${input('server-movie', 'Movie structure', 'Needs <code>{tmdb_id}</code>.', draft.movie, 'list="movie-structures" required')}
-        ${input('server-tv', 'TV structure', 'Needs <code>{tmdb_id}</code>, <code>{season}</code> and <code>{episode}</code>.', draft.tv, 'list="tv-structures" required')}
+        ${input('server-movie', 'Movie structure', 'Needs <code>{tmdb_id}</code>.', draft.movie, 'inputmode="url" list="movie-structures" required')}
+        ${input('server-tv', 'TV structure', 'Needs <code>{tmdb_id}</code>, <code>{season}</code> and <code>{episode}</code>.', draft.tv, 'inputmode="url" list="tv-structures" required')}
       </div>
       <datalist id="movie-structures">${options(MOVIE_STRUCTURES)}</datalist><datalist id="tv-structures">${options(TV_STRUCTURES)}</datalist>
       <div class="form-grid optional">
@@ -600,11 +636,30 @@ function renderServers(card, editing = null) {
     </form>`}
     <details class="server-text"><summary>Edit as text</summary>
       <p class="muted">One per line: <code>Name | movie URL | TV URL | note | #rrggbb</code>. Handy for backups and adding several at once.</p>
-      <textarea id="sources" aria-label="Video servers as text" spellcheck="false" rows="6">${esc(formatSources(list))}</textarea>
+      <textarea id="sources" autocapitalize="off" autocorrect="off" enterkeyhint="enter" aria-label="Video servers as text" spellcheck="false" rows="6">${esc(formatSources(list))}</textarea>
+      <p class="error" id="sources-error" role="alert" hidden></p>
       <div class="card-actions"><button type="button" id="save-sources" class="btn">Save text</button></div></details>`;
 
-  const redraw = next => renderServers(card, next);
+  const redraw = next => {
+    renderServers(card, next);
+    if (isAndroid && next != null) card.querySelector('#server-form').scrollIntoView({ block: 'start' });
+  };
+  const afterSave = () => {
+    const nav = window.navigation;
+    if (isAndroid && location.hash === '#/settings/servers' && getSources().length &&
+        nav?.entries()[nav.currentEntry.index - 1]?.url?.includes('#/play/')) return history.back();
+    redraw();
+  };
   card.onclick = ev => {
+    const up = ev.target.closest('[data-up]');
+    if (up) {
+      const i = +up.dataset.up;
+      const selected = list[getServer(list.length)];
+      [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      setSources(list);
+      setServer(list.indexOf(selected));
+      return redraw();
+    }
     const edit = ev.target.closest('[data-edit]');
     if (edit) return redraw(+edit.dataset.edit);
     const remove = ev.target.closest('[data-remove]');
@@ -616,7 +671,7 @@ function renderServers(card, editing = null) {
     if (remove) {
       const i = +remove.dataset.remove;
       setSources(list.filter((_, n) => n !== i));
-      setServer(serverAfterRemove(current, i));
+      setServer(serverAfterRemove(getServer(list.length), i));
       toast(`Removed ${list[i].name}`);
       return redraw();
     }
@@ -626,8 +681,14 @@ function renderServers(card, editing = null) {
       try {
         setSources(parseSources(card.querySelector('#sources').value));
         toast('Servers saved');
-        redraw();
-      } catch (e) { toast(e.message); }
+        afterSave();
+      } catch (e) {
+        if (!isAndroid) return toast(e.message);
+        const error = card.querySelector('#sources-error');
+        error.textContent = e.message;
+        error.hidden = false;
+        error.scrollIntoView({ block: 'center' });
+      }
     }
   };
   card.onchange = ev => {
@@ -641,11 +702,20 @@ function renderServers(card, editing = null) {
   const value = id => form.querySelector(`#server-${id}`).value;
   const read = () => buildServer({ link: value('link'), movie: value('movie'), tv: value('tv'), name: value('name'), note: value('note'), accent: saved?.accent });
   const preview = form.querySelector('#server-preview');
-  const showError = e => { preview.innerHTML = `<p class="error">${esc(e.message)}</p>`; };
+  const showError = e => {
+    preview.innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    if (isAndroid) {
+      const field = /movie structure/i.test(e.message) ? 'movie' : /TV structure/i.test(e.message) ? 'tv' : /name and note/i.test(e.message) ? 'note' : 'link';
+      const invalid = form.querySelector(`#server-${field}`);
+      invalid.after(preview);
+      if (invalid === document.activeElement) preview.scrollIntoView({ block: 'nearest' });
+    }
+  };
   form.oninput = () => {
     if (!value('link').trim()) { preview.innerHTML = ''; return; }
     try {
       const s = read();
+      form.querySelector('.card-actions').before(preview);
       const sample = template => `<code>${esc(fillTemplate(template, { tmdb_id: 27205, season: 1, episode: 2 }))}</code>`;
       preview.innerHTML = `<p class="muted">Example links for this server:</p><p>Movie ${sample(s.movie)}</p><p>TV ${sample(s.tv)}</p>`;
     } catch (e) { showError(e); }
@@ -657,10 +727,13 @@ function renderServers(card, editing = null) {
       const s = read();
       setSources(saved ? list.map((x, i) => i === editing ? s : x) : [...list, s]);
       toast(`${saved ? 'Saved' : 'Added'} ${s.name}`);
-      redraw();
-    } catch (e) { showError(e); }
+      afterSave();
+    } catch (e) {
+      showError(e);
+      if (isAndroid) preview.scrollIntoView({ block: 'center' });
+    }
   };
-  if (!saved) form.querySelector('#server-link').focus({ preventScroll: true });
+  if (!isAndroid && !saved) form.querySelector('#server-link').focus({ preventScroll: true });
 }
 
 let pendingTrakt = null;
@@ -699,7 +772,7 @@ function showTraktCode(box, c) {
 
 async function connectTrakt(box) {
   const c = await invoke('device_start');
-  if (androidShell) {
+  if (isAndroid) {
     if (pendingTrakt || !document.getElementById('trakt-box')) return;
     pendingTrakt = c;
     showTraktCode(document.getElementById('trakt-box'), c);
@@ -717,29 +790,29 @@ async function connectTrakt(box) {
   try {
     while (Date.now() < deadline) {
       await new Promise(r => setTimeout(r, interval));
-      if (androidShell ? pendingTrakt !== c : !box.isConnected) return;
-      if (androidShell && document.hidden) continue;
+      if (isAndroid ? pendingTrakt !== c : !box.isConnected) return;
+      if (isAndroid && document.hidden) continue;
       // A successful poll stores the token before returning. Don't offer cancellation mid-commit.
-      if (androidShell) c.cancel.disabled = c.polling = true;
+      if (isAndroid) c.cancel.disabled = c.polling = true;
       const r = await invoke('device_poll', { deviceCode: c.device_code });
-      if (androidShell) c.cancel.disabled = c.polling = false;
+      if (isAndroid) c.cancel.disabled = c.polling = false;
       if (r === 'ok') {
         c.finishing = true;
         const actions = document.querySelector('#trakt-box .row-actions');
-        if (androidShell && actions) actions.textContent = 'Signing in…';
+        if (isAndroid && actions) actions.textContent = 'Signing in…';
         await refreshUser();
         runHistorySync();
         toast(`Signed in as ${user?.user?.username}`);
-        if (!androidShell || document.getElementById('trakt-box')) location.hash = '#/';
+        if (!isAndroid || document.getElementById('trakt-box')) location.hash = '#/';
         return;
       }
       if (r === 'slow_down') interval += 1000;
     }
     throw new Error('The code expired. Try again.');
   } catch (e) {
-    if (androidShell && pendingTrakt !== c) return;
+    if (isAndroid && pendingTrakt !== c) return;
     pendingTrakt = null;
-    if (!androidShell || document.getElementById('trakt-box')) route();
+    if (!isAndroid || document.getElementById('trakt-box')) route();
     throw e;
   } finally {
     if (pendingTrakt === c) pendingTrakt = null;

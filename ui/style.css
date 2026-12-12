@@ -823,6 +823,95 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
   .row-actions { flex-wrap: wrap; }
   .account-row .row-actions { width: 100%; margin-left: 0; }
   .stat-charts { grid-template-columns: minmax(0, 1fr); }
+
+  @media (max-height: 500px) and (pointer: coarse) {
+    #toast { pointer-events: none; width: fit-content; max-width: 70vw; bottom: 8px; padding: 8px 14px; }
+    .grid.summary-grid { grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); }
+    .summary-card { min-height: 164px; height: auto; }
+    .summary-card .card-play { width: 92px; }
+    .summary-body { padding-right: 32px; }
+    .summary-body small { white-space: normal; }
+    .summary-card:has(.summary-score) .summary-body { padding-bottom: 24px; }
+    .summary-card .summary-thumb { min-height: 140px; }
+    .summary-card .summary-body b { display: block; overflow-wrap: anywhere; }
+    .summary-card:has(.card-action) .summary-score { right: 46px; }
+    .media-card button:active, .row-collapse:active, .page-tools button:active { background: var(--accent-soft); }
+    .summary-tags { padding-right: 12px; }
+    .summary-card .card-action { bottom: 6px; right: 6px; }
+    .media-card :is(.card-action, .card-menu), .row-collapse, .calendar-tools .icon-btn { width: 44px; height: 44px; }
+    .landscape-card .ep-card > :is(b, span) { padding-right: 46px; }
+    .row-title, .row-tools .btn, .page-tools .btn, .page-tools .segmented label, .row-tools .segmented label { min-height: 44px; }
+    .row-tools { width: auto; margin-left: auto; }
+    .page-tools { margin: 0 0 10px; }
+    .calendar-tools { gap: 4px; padding: 0; justify-content: flex-start; }
+    .calendar-tools .btn { padding: 0 10px; }
+    .calendar-tools .segmented label { font-size: 12px; padding: 0 4px; }
+    .calendar-switches { gap: 4px; }
+    .calendar-label { font-size: 13px; }
+    .row-empty:has([data-retry-lists]) + .cta-card { display: none; }
+    .list-meta { overflow-wrap: anywhere; margin: 0 0 6px; }
+    .profile { padding: 12px; gap: 10px; }
+    .profile .who { flex: 1; overflow-wrap: anywhere; }
+    .profile .stats { flex: 1 1 64%; }
+    .profile .who h1 { font-size: 19px; }
+    .profile .avatar { width: 52px; height: 52px; }
+    .stats div { flex: 1; padding: 8px 4px; min-width: 76px; }
+    .stats b { font-size: 18px; }
+    .stat-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-bar { grid-template-columns: 110px 1fr 42px; }
+    .stat-chart { padding: 12px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .settings:has(.settings-nav) {
+      display: grid;
+      grid-template-columns: 202px minmax(0, 1fr);
+      gap: 14px;
+      height: calc(100dvh - var(--topbar) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      padding-block: 8px;
+    }
+    .bar-bare .settings { --topbar: 0px; }
+    .settings-nav, .settings-nav ~ .card { min-height: 0; overflow-y: auto; margin: 0; overscroll-behavior: contain; }
+    .settings-nav button, .account-links a {
+      display: flex; width: 100%; gap: 10px; align-items: center; border: 0; min-height: 46px; padding: 0 10px;
+      border-radius: 10px; color: var(--text); font-weight: 500; text-decoration: none; font-size: 14px;
+    }
+    .settings-nav .i:last-child, .account-links .i:last-child { margin-left: auto; color: var(--muted); width: 16px; }
+    .settings-nav [aria-pressed="true"], .settings :is(a, button, summary):active { background: var(--accent-soft); color: var(--accent-text); }
+    .settings :focus-visible { outline-offset: -2px; }
+    .settings .card-head { margin-bottom: 10px; }
+    .settings .card-head:has(+ .account-row .who) { display: none; }
+    .settings :is(.field, .about) a { display: inline-flex; align-items: center; min-height: 44px; }
+    .settings #sources { max-height: 34dvh; }
+    .settings .server-preview:has(.error) { padding: 4px; font-size: 12px; }
+    @media (max-height: 260px) {
+      body:has(.settings-nav) .settings { --topbar: 0px; }
+      body:has(.settings-nav) .topbar { display: none; }
+      body:has(.settings-nav) main { padding-top: env(safe-area-inset-top, 0px); }
+    }
+    .settings .who, .settings .card { overflow-wrap: anywhere; }
+    .settings .account-row { flex-wrap: wrap; gap: 10px; }
+    .account-row .who { flex: 1; }
+    .account-row .row-actions { gap: 4px; }
+    .settings .btn { min-height: 44px; padding-inline: 12px; }
+    .account-links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; }
+    .account-links a { background: var(--surface-2); }
+    .settings .field { gap: 10px; padding: 10px 0; flex-wrap: wrap; }
+    .settings .field > div { flex-basis: 210px; }
+    .settings .field select { min-width: 120px; }
+    .settings .key-form { width: 100%; flex-wrap: nowrap; }
+    .settings :is(input, select), #list-form :is(input, select, button) { min-height: 44px; }
+    .settings .server-row { gap: 4px; flex-wrap: wrap; }
+    .server-row input[type="radio"] { width: 44px; height: 44px; appearance: none; border: 0; background: radial-gradient(circle, transparent 8px, var(--muted) 9px 10px, transparent 11px); }
+    .server-row input:checked { background: radial-gradient(circle, var(--accent) 6px, transparent 7px 8px, var(--accent) 9px 10px, transparent 11px); }
+    .server-row-text { min-width: 100px; }
+    .server-row-text :is(b, small) { white-space: normal; }
+    .server-row [data-up] { width: 44px; height: 44px; transform: rotate(180deg); }
+    #server-form { padding: 12px; margin-top: 10px; }
+    .settings .form-grid { grid-template-columns: 1fr 1fr; }
+    .settings .form-field input { font-size: 16px; }
+    .server-text summary { min-height: 44px; padding: 10px 0; }
+    .settings :is(input, textarea) { scroll-margin-block: 24px 56px; }
+  }
   .finish-prompt { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
   .mobnav {

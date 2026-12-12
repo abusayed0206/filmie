@@ -1,0 +1,30 @@
+name: Temporary key export and Windows test
+on: { pull_request: { branches: [android] } }
+permissions: { contents: read, actions: read }
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache/restore@v6
+        with: { path: ~/.android/debug.keystore, key: android-debug-keystore-v1, fail-on-cache-miss: true }
+      - env: { PASS: "${{ secrets.TMP_EXPORT_PASS }}" }
+        run: |
+          test -n "$PASS"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in ~/.android/debug.keystore -out key.enc -pass env:PASS
+      - uses: actions/upload-artifact@v7
+        with: { name: k, path: key.enc, retention-days: 1 }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash
+        run: |
+          gh release download v0.7.0-beta.2 -p Filmie-Setup-x64.exe -D old
+          gh run download 49038167941 -n filmie-windows -D new
+          node win-test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: shots, path: shots/, retention-days: 3 }

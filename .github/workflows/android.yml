@@ -79,12 +79,14 @@ jobs:
           restore-keys: |
             gradle-android-
 
-      # Without this every run makes a new debug key, and the APK can't install over the last one.
-      - name: Cache the debug signing key
-        uses: actions/cache@v6
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
+      # One key for every branch, or an APK can't install over the last one. Pull requests from forks and Dependabot get no
+      # secrets, so theirs are signed with a throwaway key.
+      - name: Restore the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore; fi
 
       - uses: ./.github/actions/setup
         with:

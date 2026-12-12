@@ -101,7 +101,7 @@ The script uses Microsoft Edge through `playwright-core`. If Edge is missing, ru
 | SDK | platform 37.0, build-tools 37.0.0 | same |
 | NDK | r29 `29.0.14206865` | same |
 | Targets | aarch64 (phone), x86_64 (emulator) | aarch64 |
-| Signing | `%USERPROFILE%\.android\debug.keystore` | cached `android-debug-keystore-v1` |
+| Signing | `%USERPROFILE%\.android\debug.keystore` | repository secret `ANDROID_KEYSTORE` |
 | Artifact | `dist\android\*.apk` | `filmie-android-debug` artifact |
 
 ## Notes and limits

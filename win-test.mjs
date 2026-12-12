@@ -5,7 +5,13 @@ const install=d=>{execFileSync(path.resolve(d,'Filmie-Setup-x64.exe'),['/S'],{ti
 async function start(){
   const p=spawn(exe,[],{env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9222 --autoplay-policy=no-user-gesture-required'},detached:true,stdio:'ignore'});
   let t; for(let i=0;i<60&&!t;i++){await sleep(1000);try{t=(await(await fetch('http://127.0.0.1:9222/json')).json()).find(x=>x.type==='page'&&x.url.includes('tauri'))}catch{}}
-  if(!t)throw Error('window never opened');
+  if(!t){const q=c=>{try{return execFileSync('powershell',['-c',c]).toString()}catch(e){return String(e.message).slice(0,500)}};
+    console.log('DIAG json',await fetch('http://127.0.0.1:9222/json').then(r=>r.text(),e=>String(e.cause??e)));
+    console.log('DIAG',q("Get-Process filmie,msedgewebview2 -EA SilentlyContinue | Format-Table Id,ProcessName,SessionId,MainWindowTitle -Auto | Out-String"));
+    console.log('DIAG',q("Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | Select -First 1 -Expand CommandLine"));
+    console.log('DIAG',q("Get-WinEvent -LogName Application -MaxEvents 15 | ? {$_.LevelDisplayName -eq 'Error'} | Format-List TimeCreated,Message | Out-String"));
+    console.log('DIAG',q("(Get-Item 'C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\*').Name"));
+    throw Error('window never opened')}
   const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let n=0;const w=new Map(),logs=[];
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){w.get(d.id)(d.result);w.delete(d.id)}else if(d.method==='Runtime.exceptionThrown')logs.push(d.params.exceptionDetails.exception?.description)};
   const send=(method,params={})=>new Promise(r=>{w.set(++n,r);ws.send(JSON.stringify({id:n,method,params}))});

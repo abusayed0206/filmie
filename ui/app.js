@@ -290,6 +290,7 @@ pages.play.bar = () => showsPlayer('play') ? {} : { title: 'Play', back: true };
 
 // ---------- router
 const searchBox = document.getElementById('q');
+const touchScreen = matchMedia('(hover: none) and (pointer: coarse)');
 
 // Each history entry remembers its own scroll position, so Back can return to it.
 history.scrollRestoration = 'manual';
@@ -390,11 +391,13 @@ async function route({ soft = false } = {}) {
     });
     document.body.classList.toggle('playing', showsPlayer(page));
     syncRailGroups();
+    setSubnav();
     document.body.classList.toggle('searching', page === 'search');
     if (page !== 'search') searchBox.value = '';
     scrollTo(0, 0);
     main.innerHTML = skeleton(SKELETONS[name]);
-    (page === 'search' ? searchBox : main).focus({ preventScroll: true });
+    // On a touch screen the keyboard would cover the top searches and squeeze the page, so it waits for a tap.
+    (page === 'search' && !touchScreen.matches ? searchBox : main).focus({ preventScroll: true });
     main.setAttribute('aria-busy', 'true');
   }
   restoreTarget = soft ? 0 : scrollTarget(opening, savedScroll.get(window.navigation?.currentEntry.key));
@@ -414,6 +417,9 @@ async function route({ soft = false } = {}) {
   }
   if (restoreTarget) scrollTo(0, restoreTarget);
 }
+
+// The keyboard's search key has nothing left to do but uncover the results.
+searchBox.addEventListener('keydown', ev => { if (ev.key === 'Enter' && touchScreen.matches) searchBox.blur(); });
 
 // Search as you type. The box only shows on the search page, so each query replaces the last in history,
 // and the results swap in place so the page doesn't flash between keystrokes.
@@ -473,6 +479,15 @@ function syncRailGroups() {
 }
 for (const g of railGroups) g.querySelector('.rail-group-toggle').onclick = () => openRailGroup(g.classList.contains('open') ? null : g);
 openRailGroup(null);
+
+// A phone has no rail, so the Home or Discover group of the current page becomes a strip of tabs under the top bar.
+const subnav = document.getElementById('subnav');
+function setSubnav() {
+  const group = railGroups.find(g => g.dataset.group !== 'Lists' && g.querySelector('.active'));
+  const links = [...group?.querySelectorAll('a') ?? []].filter(a => user || !a.hasAttribute('data-auth'));
+  subnav.classList.toggle('shown', links.length > 1);
+  subnav.innerHTML = links.map(a => `<a href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') === 'page' ? ' aria-current="page"' : ''}>${esc(a.textContent.trim())}</a>`).join('');
+}
 
 // On a narrow rail the groups and the bottom menu open beside it, on hover or keyboard focus. The delay lets the pointer cross the gap.
 const railFlyouts = [...railGroups, document.getElementById('rail-bottom')];

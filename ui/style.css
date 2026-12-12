@@ -135,7 +135,7 @@ body.fullscreen .fs-off { display: block; }
 /* controls */
 input, select, textarea, button, .btn { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line-2); }
 input, textarea { padding: 9px 14px; border-radius: 16px; background: var(--surface); }
-input:hover, textarea:hover { border-color: var(--muted); }
+@media (hover: hover) { input:hover, textarea:hover { border-color: var(--muted); } }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
 select { appearance: none; height: 40px; padding: 0 36px 0 14px; border-radius: 16px; background: var(--surface) var(--chevron) no-repeat right 13px center; cursor: pointer; }
 select:hover { background-color: var(--surface-2); }
@@ -154,10 +154,10 @@ select:hover { background-color: var(--surface-2); }
 button, .btn { cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 24px;
   font-weight: 600; white-space: nowrap; transition: background var(--fast), border-color var(--fast), color var(--fast), transform var(--fast); }
 .btn { text-transform: capitalize; }
-button:hover, .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+@media (hover: hover) { button:hover, .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); } }
 button:disabled { opacity: .55; cursor: default; }
 .primary { background: var(--accent-soft); border-color: transparent; box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent-text); }
-.primary:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+@media (hover: hover) { .primary:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); } }
 .primary:active { background: color-mix(in srgb, var(--accent) 36%, transparent); }
 .ghost { border-color: transparent; }
 .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
@@ -173,7 +173,8 @@ button:disabled { opacity: .55; cursor: default; }
 .segmented:has(label:nth-of-type(4) :checked) { --i: 3; }
 .segmented:has(label:nth-of-type(5) :checked) { --i: 4; }
 .segmented label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 20px; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; transition: color var(--fast); }
-.segmented label:hover, .segmented label:has(:checked) { color: var(--text); }
+.segmented label:has(:checked) { color: var(--text); }
+@media (hover: hover) { .segmented label:hover { color: var(--text); } }
 .segmented label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .segmented input { position: absolute; opacity: 0; width: 0; height: 0; padding: 0; }
 .segmented .i { width: 16px; height: 16px; }
@@ -274,7 +275,7 @@ dialog[open]::backdrop { opacity: 1; }
 .row-head h2 { margin: 0; font-size: 18px; line-height: 22px; }
 .row-title { display: flex; align-items: center; gap: 2px; min-width: 0; text-decoration: none; }
 .row-title .i { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast); }
-.row-title:hover h2, .row-title:hover .i { color: var(--accent-text); }
+@media (hover: hover) { .row-title:hover h2, .row-title:hover .i { color: var(--accent-text); } }
 .row-collapse { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; color: var(--muted); }
 .row-collapse .i { width: 14px; height: 14px; transition: transform var(--fast); }
 .row.collapsed .row-collapse .i { transform: rotate(-90deg); }
@@ -316,8 +317,9 @@ dialog[open]::backdrop { opacity: 1; }
 .summary-link:focus-visible, .list-tile:focus-visible, a.person:focus-visible, .cta-card:focus-visible, .episode-open:focus-visible { outline-offset: -2px; }
 .poster .art, .ep-card .art, .person .art, .summary-card .art { position: relative; border-radius: var(--radius); background: var(--surface-2) top center/cover; }
 .poster .art, .person .art { aspect-ratio: 2/3; }
-/* hover is an outline and no movement */
-.media-card:hover .art, .poster:focus-visible .art, .ep-card:hover .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
+/* hover is an outline and no movement. Hover styles apply only where there is a pointer: on a touch screen they would stick after a tap. */
+.poster:focus-visible .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
+@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); } }
 .is-watched .art { opacity: .75; }
 .bright .is-watched .art { opacity: 1; }
 .cover-title { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
@@ -330,10 +332,10 @@ dialog[open]::backdrop { opacity: 1; }
 .type-tag .i { width: 12px; height: 12px; }
 .status-tag { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); z-index: 1; height: 20px; padding: 0 8px; display: flex; align-items: center; border-radius: 10px; background: var(--accent); color: #fff; font: 600 11px/1 Roboto, "Segoe UI", sans-serif; white-space: nowrap; }
 .card-menu { position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: radial-gradient(#000a, transparent 70%); }
-.card-menu:hover { background: radial-gradient(#000d, #0006 70%); }
+@media (hover: hover) { .card-menu:hover { background: radial-gradient(#000d, #0006 70%); } }
 .card-menu .i { width: 18px; height: 18px; }
 .cta-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; }
-.cta-card:hover { color: var(--text); border-color: var(--accent); }
+@media (hover: hover) { .cta-card:hover { color: var(--text); border-color: var(--accent); } }
 .cta-card .i { transform: rotate(-90deg); }
 .person { min-width: 0; text-align: center; }
 .person .art { display: grid; place-items: center; color: var(--line-2); }
@@ -356,7 +358,7 @@ dialog[open]::backdrop { opacity: 1; }
 .media-card:not(.landscape-card) .card-play { aspect-ratio: 2/3; }
 .summary-card .card-play { inset: 12px auto 12px 12px; width: 112px; aspect-ratio: auto; }
 .card-play .play-icon { pointer-events: auto; opacity: 1; transform: none; }
-.card-play:hover .play-icon { background: var(--accent); }
+@media (hover: hover) { .card-play:hover .play-icon { background: var(--accent); } }
 .card-play:focus-visible .play-icon { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bar { height: 4px; background: var(--surface-3); border-radius: 2px; margin-top: 7px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); }
@@ -406,7 +408,7 @@ dialog[open]::backdrop { opacity: 1; }
 
 /* the one action a card shows directly */
 .card-action { position: absolute; right: 0; bottom: 0; z-index: 1; width: 32px; height: 32px; padding: 0; border-color: var(--line-2); border-radius: 50%; background: var(--surface); color: var(--text); }
-.card-action:hover { background: var(--accent-soft); border-color: var(--accent); }
+@media (hover: hover) { .card-action:hover { background: var(--accent-soft); border-color: var(--accent); } }
 .card-action .i { width: 16px; height: 16px; }
 .landscape-card .ep-card > b, .landscape-card .ep-card > span { padding-right: 38px; }
 .summary-card .card-action { right: 12px; bottom: 12px; }
@@ -417,34 +419,35 @@ dialog[open]::backdrop { opacity: 1; }
 /* list tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap); margin-top: 18px; }
 .list-tile { display: block; min-width: 0; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; transition: border-color var(--fast), background var(--fast); }
-.list-tile:hover { border-color: var(--accent); }
+@media (hover: hover) { .list-tile:hover { border-color: var(--accent); } }
 .list-tile b { display: -webkit-box; font-size: 16px; font-weight: 600; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .list-tile span { color: var(--muted); font-size: 13px; }
 .list-tile p { margin: 8px 0 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .list-picker { display: flex; flex-direction: column; gap: 8px; }
 .list-picker .btn { justify-content: flex-start; text-transform: none; }
 
-/* title header: no backdrop, and poster, details and the vibe cloud side by side */
+/* title header: poster, details and the vibe cloud side by side. Only phones show the backdrop. */
+.hero-back, body:has(.hero-back) .topbar-title { display: none; }
 .summary { position: relative; overflow: hidden; container-type: inline-size; margin-top: calc(var(--topbar) * -1); padding-top: var(--topbar); }
 .summary-inner { position: relative; z-index: 1; display: flex; gap: 32px; max-width: 1280px; margin-inline: auto; min-height: 400px; padding: 38px var(--gutter) 24px; }
 .hero-poster { position: relative; flex: none; width: 320px; align-self: flex-start; }
 .hero-poster > a, .hero-poster > div:first-child { display: block; }
 .summary-poster { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); transition: filter var(--fast), outline-color var(--fast); }
-.hero-poster a:hover .summary-poster { filter: saturate(.3); outline: 2px solid var(--text); outline-offset: -2px; }
+@media (hover: hover) { .hero-poster a:hover .summary-poster { filter: saturate(.3); outline: 2px solid var(--text); outline-offset: -2px; } }
 .no-poster { display: grid; place-items: center; padding: 16px; background: var(--surface-2); color: var(--muted); font-weight: 600; text-align: center; }
 .no-poster .i { width: 40%; height: 40%; }
 .summary-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .summary-info h1 { margin: 0 0 8px; font-size: clamp(24px, 4cqw, 48px); line-height: 1.1; font-weight: 600; }
 .credit-line { margin: 0 0 4px; }
 .credit-line a { text-decoration: none; }
-.credit-line a:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .credit-line a:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; } }
 .meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; }
 .link-btn { height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 600; }
 .overview { max-width: 60ch; margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .drawer .overview { display: block; }
 .action-bar { display: flex; align-items: center; gap: 4px; min-width: 280px; min-height: 56px; margin-top: 28px; padding: 8px; background: var(--surface); border-radius: 28px; box-shadow: var(--shadow); }
 .action-play { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 20px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: background var(--fast); }
-.action-play:hover { background: var(--accent-hover); }
+@media (hover: hover) { .action-play:hover { background: var(--accent-hover); } }
 .action-btn { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: var(--text); text-decoration: none; }
 .action-btn:active { transform: scale(.92); }
 .action-btn.on { color: var(--accent-text); }
@@ -481,7 +484,7 @@ dialog[open]::backdrop { opacity: 1; }
 .stat-bar small { text-align: right; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .links a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 999px; }
-.links a:hover { color: var(--text); border-color: var(--muted); }
+@media (hover: hover) { .links a:hover { color: var(--text); border-color: var(--muted); } }
 .list-picker .btn { height: auto; min-height: 40px; padding: 8px 18px; }
 .list-picker .btn small { margin-left: auto; font-weight: 400; }
 .list-picker .filter-field { border: 0; padding: 4px 0; }
@@ -497,7 +500,7 @@ dialog[open]::backdrop { opacity: 1; }
 .episode-card b { display: block; margin-top: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .episode-card small { font-size: 12px; }
 a.person { display: block; text-decoration: none; }
-a.person:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) { a.person:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; } }
 
 /* player: a toolbar above the iframe, never on top of it */
 .player-page { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #000; }
@@ -692,7 +695,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 .vibes-genre { text-transform: capitalize; }
 .vibes-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .vibe-pill { text-decoration: none; padding: 6px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; text-transform: capitalize; transition: all .15s; }
-.vibe-pill:hover { background: var(--surface-2); color: var(--text); border-color: var(--line-2); }
+@media (hover: hover) { .vibe-pill:hover { background: var(--surface-2); color: var(--text); border-color: var(--line-2); } }
 .vibe-pill.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
 /* Ratings: a chip per source on cards, a strip on title pages, and the grid's sort line */
@@ -710,8 +713,8 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 .title-rating small { color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .title-rating b { font-size: 17px; font-weight: 700; line-height: 1.1; }
 .title-rating.main { border-color: var(--accent); background: var(--accent-soft); }
-a.title-rating:hover { border-color: var(--line-2); background: var(--surface-3); }
-a.title-rating.main:hover { border-color: var(--accent-hover); }
+@media (hover: hover) { a.title-rating:hover { border-color: var(--line-2); background: var(--surface-3); } }
+@media (hover: hover) { a.title-rating.main:hover { border-color: var(--accent-hover); } }
 .title-rating.more { flex-direction: row; align-items: center; gap: 6px; border-style: dashed; background: transparent; }
 .title-rating.more .i { width: 14px; height: 14px; color: var(--muted); }
 /* On a landscape card the rating sits on the picture, which has room for it and leaves the text lines alone. */
@@ -745,12 +748,17 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
 /* ---------- phones ---------- */
 /* The rail needs room a phone does not have, so below 720px it gives way to a bottom bar. */
 .mobnav { display: none; }
+/* The rail's Home and Discover sub-pages as tabs, filled by setSubnav. */
+.subnav { display: none; }
 /* The player bar's overflow menu is only for phones, where the bar cannot hold every control at once. */
 .player-more { display: none; }
 
 @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
-  :root { --rail: 0px; --gutter: 14px; --topbar: 52px; }
-  body { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  /* Held sideways, the camera cutout is at one edge, so the gutter clears it on both. */
+  :root { --rail: 0px; --gutter: max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --topbar: 56px; --mobnav: 58px; --safe-top: env(safe-area-inset-top, 0px); }
+  body { padding-bottom: calc(var(--mobnav) + env(safe-area-inset-bottom, 0px)); -webkit-tap-highlight-color: transparent; }
+  button:active, .btn:active { background: color-mix(in srgb, var(--text) 14%, transparent); }
+  .media-card:active .art, a.person:active .art, .list-tile:active, .cta-card:active, .mobnav-item:active, .subnav a:active, .vibe-pill:active, .action-play:active, .title-rating:active { opacity: .7; }
   body.playing { padding-bottom: 0; }
   .rail { display: none; }
   main, .searchbar { margin-left: 0; }
@@ -767,30 +775,117 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
     height: calc(var(--topbar) + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: 0;
   }
-  .topbar-center { min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .topbar-center::-webkit-scrollbar { display: none; }
-  .topbar-center .segmented label { padding: 0 7px; font-size: 11.5px; }
-  /* The page already says where it is; the title only stole room from the switch. */
+  .topbar::before { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+  .topbar .icon-btn { width: 44px; height: 44px; }
+  .topbar [data-back] { margin: 0 6px 0 -10px; }
+  .topbar-right { gap: 0; margin-right: -10px; }
+  .topbar-center { min-width: 0; }
+  .topbar-center .segmented { display: grid; width: 100%; max-width: 264px; padding: 2px; }
+  .topbar-center .segmented::before { top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); }
+  .topbar-center .segmented label { height: 40px; min-width: 0; padding: 0 2px; font-size: 12.5px; }
+  /* The switch needs the room, and the tabs below it say which page this is. Without a switch, the title fits. */
   .topbar-title { display: none; }
-  .sort-btn { padding: 0 8px; }
+  .topbar.topbar:has(.topbar-center:empty) .topbar-title { display: flex; }
+  .sort-btn { width: 44px; height: 44px; padding: 0; border-color: transparent; border-radius: 50%; }
+  .sort-btn .sort-label, .sort-btn .caret { display: none; }
+  .sort-btn .i { width: 18px; height: 18px; }
   body.bar-bare .topbar { display: none; }
   body.bar-bare main { padding-top: env(safe-area-inset-top, 0px); }
   /* The search page has no title, so its five-way switch can use the room the sort button takes. */
   body.searching .topbar { grid-template-columns: 0 minmax(0, 1fr) auto; }
   body.searching #sort-btn { display: none; }
+  body.searching .topbar-center .segmented { max-width: 460px; }
+  body.searching .searchbar { padding-bottom: 10px; }
+  .search .i { left: 15px; }
+  #q { height: 44px; padding-left: 42px; font-size: 16px; }
+
+  /* A title page's bar holds only Back, so it floats over the backdrop until the page scrolls, and then it names the title. */
+  body:not(.scrolled):has(.hero-back) .topbar { pointer-events: none; }
+  body:not(.scrolled):has(.hero-back) .topbar [data-back] { pointer-events: auto; background: #0009; color: #fff; }
+  body:not(.scrolled):has(.hero-back) .topbar.topbar .topbar-title { display: none; }
+
+  .subnav.shown { display: flex; gap: 4px; margin-top: calc(var(--topbar) + var(--safe-top)); padding: 0 calc(var(--gutter) - 10px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+  .subnav.shown ~ main { padding-top: 0; }
+  .subnav a { flex: none; display: flex; align-items: center; height: 44px; padding: 0 10px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
+  .subnav a:focus-visible { outline-offset: -2px; }
+  .subnav a[aria-current] { border-color: var(--accent); color: var(--text); }
+  .subnav a[aria-current], .vibe-pill.on { scroll-initial-target: nearest; scroll-snap-align: center; }
 
   .page { padding: 4px var(--gutter) 28px; }
   h1 { font-size: 24px; }
   h2 { margin-top: 22px; }
-  .summary-inner { flex-direction: column; align-items: flex-start; min-height: 0; padding: 20px var(--gutter) 18px; gap: 18px; }
-  .hero-poster { width: min(42vw, 180px); }
-  .summary-info { width: 100%; }
-  .summary-info h1 { font-size: 26px; }
-  .action-bar { min-width: 0; width: 100%; }
-  .row-head { flex-wrap: wrap; }
-  .row-tools { width: 100%; margin-left: 0; justify-content: flex-start; }
+
+  /* Title and person pages: the name sits beside the poster, aligned with its foot, and Play comes right after, so it is
+     on screen without scrolling. `contents` puts the details' children on the same grid as the poster. */
+  .summary { margin-top: calc(-1 * (var(--topbar) + var(--safe-top))); padding-top: calc(var(--topbar) + var(--safe-top)); }
+  .summary:has(.hero-back) { padding-top: calc(40vw + var(--safe-top)); }
+  .hero-back { display: block; position: absolute; inset: 0 0 auto; height: calc(60vw + var(--safe-top)); background: var(--surface-2) center 20%/cover; }
+  .hero-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0008, #0000 30%, color-mix(in srgb, var(--bg) 55%, transparent) 68%, var(--bg)); }
+  .summary-inner { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto auto auto; gap: 0 14px; min-height: 0; padding: 8px var(--gutter) 12px; }
+  .hero-poster { grid-area: 1 / 1 / 5; width: auto; align-self: end; }
+  .summary-info { display: contents; }
+  .summary-info > *, .title-side { grid-column: 1 / -1; min-width: 0; }
+  .summary-info > :is(h1, .credit-line, .meta-line, .sk) { order: -2; }
+  .action-bar { order: -1; }
+  .summary-info > h1 { grid-area: 2 / 2; margin: 0 0 4px; font-size: 24px; overflow-wrap: anywhere; }
+  .summary-info > .credit-line { grid-area: 3 / 2; margin: 0; font-size: 13px; }
+  .credit-line a { padding-block: 12px; }
+  .summary-info > .meta-line { grid-area: 4 / 2; gap: 6px 8px; font-size: 13px; }
+  .link-btn { position: relative; height: 32px; padding: 0 12px; border-radius: 16px; }
+  .link-btn::after { content: ""; position: absolute; inset: -7px -2px; }
+  .action-bar { min-width: 0; margin-top: 18px; padding: 6px; border-radius: 30px; }
+  .action-play, .action-btn { height: 44px; border-radius: 22px; }
+  .action-btn { width: 44px; }
+  .title-ratings { flex-wrap: nowrap; margin: 14px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .title-rating { flex: none; min-height: 46px; }
+  .title-rating:focus-visible { outline-offset: -2px; }
+  .summary-info > .tagline, .summary-info > .overview { margin-top: 14px; }
+  .tagline + .overview { margin-top: 0; }
+  .sk-info > .sk-heading { grid-area: 2 / 2; width: 85%; height: 26px; margin: 0 0 10px; }
+  .sk-info > .sk-heading + p { grid-area: 3 / 2; width: 60%; margin: 0; }
+  .sk-info > p:nth-of-type(2) { height: 56px; margin-top: 18px; border-radius: 28px; }
+  .title-side { justify-self: center; width: min(100%, 300px); margin-top: 18px; }
+
+  /* Row titles read flush with the cards, so the fold button moves to the other end. */
+  .row-head { flex-wrap: wrap; min-height: 44px; margin-bottom: 4px; }
+  .row-heading { flex: 1; }
+  .row-title { align-self: flex-start; min-height: 44px; max-width: 100%; }
+  .row-collapse { position: relative; order: 1; width: 28px; height: 28px; border-color: transparent; }
+  .row-collapse::after { content: ""; position: absolute; inset: -9px; }
+  .row-tools { order: 2; width: 100%; margin-left: 0; justify-content: flex-start; }
+  .row-tools .segmented label, .filter-switch .segmented label { height: 40px; }
+  .row-tools .btn, .check { height: auto; min-height: 44px; }
+  .season-tools { flex-wrap: nowrap; margin-bottom: 6px; }
+  .season-tools select { flex: 1; min-width: 0; height: 44px; }
+
+  /* Rows run to the screen's edges and always show part of the next card, which says they scroll. */
+  .track { grid-auto-columns: min(34vw, 132px); gap: 10px; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
+  .track.kind-landscape { grid-auto-columns: min(60vw, 240px); }
+  .track.kind-list { grid-auto-columns: min(80vw, 320px); }
+  .track.locked { overflow-x: auto; }
+  .track.fade-end { mask-image: none; }
+
+  /* Cards: one line under a poster, with the rating on the picture, so every card in a grid is the same height. */
+  .card-footer { position: relative; min-height: 34px; }
+  .card-footer:not(.titled) { flex-wrap: nowrap; }
+  .card-footer .meta-tag { display: block; min-width: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+  .card-footer .rating-slot { position: absolute; left: 6px; bottom: 100%; margin-bottom: 6px; }
+  .poster:has(.status-tag) .rating-slot { margin-bottom: 15px; }
+  .card-footer .rating-chip { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+  .card-menu { top: 0; right: 0; width: 44px; height: 44px; }
+  .tags { right: 44px; }
+  .card-action { width: 40px; height: 40px; }
+  .landscape-card .ep-card > b, .landscape-card .ep-card > span, .card-footer.titled { padding-right: 46px; }
+  .summary-card:has(.card-action) .summary-score { right: 48px; }
+  .summary-card:not(:has(.card-action, .summary-score)) .summary-tags { padding-right: 0; }
+
+  .callout { padding: 22px 18px; }
+  .vibes-hero { padding: 4px 0 0; margin-bottom: 8px; border: 0; }
+  .vibes-hero > p { margin-bottom: 6px; font-size: 13px; }
+  .vibes-pills { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .vibe-pill { flex: none; display: flex; align-items: center; min-width: 44px; height: 40px; padding: 0 16px; }
 
   .grid { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 18px 10px; }
   .grid.summary-grid, .grid.list-grid { grid-template-columns: minmax(0, 1fr); }
@@ -804,11 +899,25 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
   .key-form { flex-wrap: wrap; }
   .key-form input { width: 100%; }
 
-  .drawer { width: 100vw; border-radius: 0; }
-  .drawer::after { display: none; }
-  /* A full-screen drawer starts at the top edge, so its close button must clear the status bar. */
-  .drawer-head { padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 8px 18px; }
-  .drawer-body { padding: 8px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  /* Drawers are side panels, and the page behind stays still. */
+  body:has(dialog:modal) { overflow: hidden; }
+  .drawer { width: min(400px, 100vw); padding-right: env(safe-area-inset-right, 0px); background: var(--bg); }
+  .drawer-head { padding: calc(8px + var(--safe-top)) 8px 4px 18px; }
+  .drawer-head .icon-btn, .video-head .icon-btn { flex: none; width: 44px; height: 44px; }
+  .drawer-body { padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+  /* A short screen leaves little room under or over a button, so a menu takes the corner near the thumb and the full height. */
+  .menu { inset: auto max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) auto !important; width: min(320px, calc(100vw - 24px)); max-height: calc(100dvh - var(--safe-top) - 36px) !important; overscroll-behavior: contain; }
+  .menu::backdrop { background: #0008; }
+  .menu button, .menu button[role="menuitemradio"] { min-height: 48px; }
+  /* A tap outside closes the menu; it must not also open the card it lands on. */
+  body:has(.menu:popover-open) :is(main, .topbar, .mobnav, .subnav) { pointer-events: none; }
+  .video-dialog { --w: min(calc(100vw - 16px), calc((100dvh - var(--safe-top) - 84px) * 16 / 9)); }
+  .multi summary { align-items: center; min-height: 44px; }
+  .multi-list button { height: 40px; }
+  .slider-track, .slider-track input { height: 44px; }
+  .slider-track::before { top: 20px; }
+  .slider-track input::-webkit-slider-thumb { width: 26px; height: 26px; }
+  .links a { display: flex; align-items: center; min-height: 40px; padding: 0 14px; }
 
   .no-server { margin-top: 18px; padding: 18px; gap: 18px; border-radius: 18px; }
   .no-server-poster { width: 100%; max-width: 200px; }
@@ -828,7 +937,7 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    height: calc(var(--mobnav) + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     border-top: 1px solid var(--line);
@@ -878,6 +987,60 @@ a.title-rating.main:hover { border-color: var(--accent-hover); }
   .mobnav-item .i { width: 22px; height: 22px; }
   .mobnav-item.active { color: var(--text); }
   .mobnav-item.active .i { color: var(--accent-text); }
+}
+
+/* The Android app is always held sideways. Height is scarce, so the bottom bar stands on the left as a rail instead, and
+   --rail makes room for it. */
+@media (max-height: 500px) and (pointer: coarse) {
+  :root { --rail: calc(64px + env(safe-area-inset-left, 0px)); --gutter: 16px; --topbar: 48px; --page-top: calc(var(--topbar) + var(--safe-top)); }
+  body { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0; }
+  main, .searchbar, .subnav { margin-left: var(--rail); }
+  .mobnav { grid-template: repeat(5, minmax(0, 1fr)) / 100%; inset: 0 auto 0 0; width: var(--rail); height: auto; border: 0; border-right: 1px solid var(--line);
+    padding: calc(4px + var(--safe-top)) 0 calc(4px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
+  .topbar { left: var(--rail); right: env(safe-area-inset-right, 0px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
+  .topbar .topbar-title { display: flex; }
+  .topbar-center .segmented { width: 270px; }
+  body.searching .topbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  body.searching .topbar-center .segmented { width: 400px; }
+  body.searching .searchbar { padding-bottom: 8px; }
+  #q { height: 40px; }
+  .subnav.shown { padding-inline: 6px; }
+  .subnav a { height: 40px; }
+
+  /* A heading and a whole row of posters fit under the bar and the tabs: 186px is everything in that stack but the picture. */
+  .row { margin-top: 8px; }
+  .row-head, .row-title { min-height: 40px; }
+  .row-head { flex-wrap: nowrap; margin-bottom: 0; }
+  .row-tools { order: 0; width: auto; margin-left: auto; }
+  .track { --poster: clamp(116px, calc((100vh - var(--safe-top) - 186px) / 1.5), 150px); grid-auto-columns: var(--poster); padding-bottom: 6px; }
+  .track.kind-landscape { grid-auto-columns: calc(var(--poster) * 1.5); }
+  .track.kind-list { grid-auto-columns: 280px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px 10px; }
+  .grid.summary-grid, .grid.list-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .grid.landscape-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .grid-day { margin-top: 4px; }
+
+  /* The backdrop fills the screen behind the poster and the details. Back gets a column of its own beside the poster. */
+  .summary { --hero-poster: clamp(150px, calc((100vh - var(--page-top) - 24px) / 1.5), 210px); }
+  .summary:has(.hero-back) { --hero-poster: clamp(170px, calc((100vh - var(--safe-top) - 36px) / 1.5), 232px); overflow: visible; margin-top: calc(-1 * var(--page-top)); padding: calc(var(--safe-top) + 4px) 0 0 44px; }
+  .hero-back { inset: 0 calc(-1 * env(safe-area-inset-right, 0px)) auto 0; height: 100vh; }
+  .hero-back::after { background: linear-gradient(#0000 55%, var(--bg)), linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 35%, color-mix(in srgb, var(--bg) 58%, transparent)); }
+  .summary-inner { grid-template-columns: var(--hero-poster) minmax(0, 1fr); grid-template-rows: none; gap: 0 22px; max-width: none; padding-block: 8px; }
+  .hero-poster { grid-area: 1 / 1 / 20; align-self: start; }
+  .summary-info > *, .title-side { grid-column: 2; }
+  .summary-info > h1, .summary-info > .credit-line, .summary-info > .meta-line { grid-row: auto; }
+  .sk-info > .sk-heading, .sk-info > .sk-heading + p { grid-row: auto; }
+  .action-bar { max-width: 420px; margin-top: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .title-ratings { margin: 10px 0 0; padding: 0; }
+  .summary-info > .tagline, .summary-info > .overview { margin-top: 10px; }
+  .tagline + .overview { margin-top: 0; }
+  .title-side { justify-self: start; width: 240px; }
+  .landscape-card:has(.card-action) .bar { margin-right: 48px; }
+  /* The sign-in prompt: its button beside the text. */
+  .callout:has(> p + .btn:last-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 24px; padding: 14px 18px; text-align: left; }
+  .callout:has(> p + .btn:last-child) > .btn { grid-area: 1 / 2 / 3; }
+  .callout:has(> p + .btn:last-child) > p { margin: 0; }
+  .page.title-rows { padding-top: 0; }
 }
 
 /* Pages the phone bar leaves out are linked from Settings; desktop has the rail. */

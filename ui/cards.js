@@ -178,15 +178,17 @@ const skeletonCards = (n, kind = 'portrait') => Array.from({ length: n }, (_, i)
   `<div class="sk-card sk-${kind}" style="--d:${i * 60}ms"><div class="sk"></div><p class="sk"></p></div>`).join('');
 function skeleton(kind) {
   const row = `<section class="row"><div class="row-head"><div class="sk sk-title"></div></div><div class="track">${skeletonCards(12)}</div></section>`;
+  const title = back => `<section class="summary">${back}<div class="summary-inner"><div class="hero-poster"><div class="sk summary-poster"></div></div>
+      <div class="summary-info sk-info"><div class="sk sk-heading"></div><p class="sk"></p><p class="sk"></p><p class="sk"></p></div></div></section>`;
   const body = {
     rows: `<div class="page">${row.repeat(3)}</div>`,
     grid: `<div class="page"><div class="grid">${skeletonCards(18)}</div></div>`,
-    title: `<section class="summary"><div class="summary-inner"><div class="hero-poster"><div class="sk summary-poster"></div></div>
-      <div class="summary-info sk-info"><div class="sk sk-heading"></div><p class="sk"></p><p class="sk"></p><p class="sk"></p></div></div></section>`,
+    title: title('<div class="hero-back"></div>'),
+    person: title(''),
   }[kind];
   return body ? `<div aria-hidden="true">${body}</div>` : '';
 }
-const SKELETONS = { home: 'rows', discover: 'rows', progress: 'grid', title: 'title', person: 'title', lists: 'rows', watchlist: 'grid', list: 'grid', search: 'grid', history: 'grid', library: 'grid', calendar: 'grid', hidden: 'grid' };
+const SKELETONS = { home: 'rows', discover: 'rows', progress: 'grid', title: 'title', person: 'person', lists: 'rows', watchlist: 'grid', list: 'grid', search: 'grid', history: 'grid', library: 'grid', calendar: 'grid', hidden: 'grid' };
 
 // ---------- rows
 function collapsedRows() {

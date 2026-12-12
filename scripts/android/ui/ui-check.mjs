@@ -1,5 +1,6 @@
-// Renders ui/ at a 390x844 phone viewport with mocked Tauri data and saves screenshots.
+// Renders ui/ at a 923x411 phone viewport with mocked Tauri data and saves screenshots.
 // Run: npm --prefix scripts/android/ui run check
+// Some pages only: npm --prefix scripts/android/ui run check -- title search
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -40,6 +41,29 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
+const PHONE = { width: 923, height: 411 }; // the app is landscape only
+const SMALL = { width: 800, height: 360 };
+// What mock.js leaves out because the website's screenshots don't show it.
+const extra = () => {
+  if (location.hash.endsWith('?out')) { window.__signedOut = true; location.hash = location.hash.slice(0, -4); }
+  const { core } = window.__TAURI__;
+  const { invoke } = core;
+  const WORDS = ['mystery', 'drama', 'coastal', 'slow burn', 'family', 'secrets', 'moody', 'winter', 'quest', 'town', 'memory', 'grief'];
+  core.invoke = async (cmd, a = {}) => {
+    if (cmd === 'nanocrowd_title_info') return { keywords: WORDS.map((term, i) => ({ term, fpm: 900 - i * 60 })), crowdRating: 4.1, mostLikeTitles: [] };
+    if (cmd === 'nanocrowd_tier') return { subtierList: ['tense', 'clever', 'stylish', 'gritty', 'fast', 'bleak', 'funny', 'loud', 'epic'].map(subtier => ({ subtier })), titleList: Array.from({ length: 15 }, (_, i) => ({ imdbId: `tt${2000 + i}` })) };
+    if (cmd === 'trakt' && a.path.startsWith('/search/recent_by_id/')) return invoke(cmd, { path: a.path.includes('/shows') ? '/shows/trending' : '/movies/trending' });
+    if (cmd === 'ratings') return a.items.map((_, i) => ({ nanocrowd: { rating: 3 + (i % 9) / 5 } }));
+    const r = await invoke(cmd, a);
+    if (cmd !== 'tmdb') return r;
+    const found = a.path.match(/^\/find\/tt(\d+)/);
+    if (found) return { movie_results: [{ id: +found[1], title: window.__mockTitles.get(+found[1])[1].title, release_date: '2020-01-01' }] };
+    if (a.path.startsWith('/person/')) return { name: 'Ana Lowe', birthday: '1984-03-12', place_of_birth: 'Bergen, Norway', profile_path: '/person-0.svg', biography: 'An invented actor used to show Filmie. She began on stage, moved to television with a run of quiet coastal dramas, and is best known for playing lighthouse keepers.' };
+    if (r.videos) return { ...r, external_ids: { imdb_id: 'tt1' }, vote_average: 7.6, vote_count: 900, videos: { results: [{ site: 'YouTube', type: 'Trailer', official: true, key: 'abc' }] } };
+    return r;
+  };
+};
+// name, hash ('?out' at the end: signed out), with video servers, viewport, and what to press before the picture.
 const SHOTS = [
   ['home', '#/'],
   ['discover', '#/discover'],
@@ -47,11 +71,29 @@ const SHOTS = [
   ['settings', '#/settings'],
   ['search', '#/search'],
   ['lists', '#/lists'],
+  ['home-scrolled', '#/', false, PHONE, page => page.evaluate(() => scrollTo(0, 560))],
+  ['home-signed-out', '#/?out'],
+  ['trending', '#/discover/trending'],
+  ['releases', '#/discover/releases'],
+  ['vibes', '#/discover/vibes/mystery'],
+  ['results', '#/search/a'],
+  ['movie', '#/title/movie/2003'],
+  ['person', '#/person/9000'],
+  ['title-scrolled', '#/title/tv/1000', false, PHONE, page => page.evaluate(() => scrollTo(0, 300))],
+  ['title-menu', '#/title/tv/1000', false, PHONE, page => page.tap('#more-actions')],
+  ['title-details', '#/title/tv/1000', false, PHONE, page => page.tap('#open-details')],
+  ['title-episode', '#/title/tv/1000', false, PHONE, page => page.tap('.episode-open')],
+  ['title-trailer', '#/title/tv/1000', false, PHONE, page => page.tap('.action-btn[data-video]')],
+  ['filters', '#/discover', false, PHONE, page => page.tap('#filter-btn')],
+  ['sort-menu', '#/discover', false, PHONE, page => page.tap('#sort-btn')],
   // The player bar carries the most controls, so a phone needs its own shot.
   ['player', '#/play/tv/1000/2/3', true],
-  // A phone held sideways is wider than 720px, so these guard the short-viewport layout.
-  ['landscape-home', '#/', false, { width: 844, height: 390 }],
-  ['landscape-player', '#/play/tv/1000/2/3', true, { width: 844, height: 390 }],
+  ['small-home', '#/', false, SMALL],
+  ['small-title', '#/title/tv/1000', false, SMALL],
+  ['small-person', '#/person/9000', false, SMALL],
+  ['small-search', '#/search/a', false, SMALL],
+  ['small-filters', '#/discover', false, SMALL, page => page.tap('#filter-btn')],
+  ['small-player', '#/play/tv/1000/2/3', true, SMALL],
 ];
 const SOURCES = [{ name: 'Northlight', movie: 'https://player.example/movie/{tmdb_id}', tv: 'https://player.example/tv/{tmdb_id}/{season}/{episode}', note: '1080p' }];
 
@@ -68,7 +110,9 @@ await new Promise(resolve => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 let failed = false;
 
-for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOTS) {
+const only = process.argv.slice(2);
+for (const [name, hash, sources, viewport = PHONE, act] of SHOTS) {
+  if (only.length && !only.includes(name)) continue;
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 2,
@@ -85,7 +129,9 @@ for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOT
     contentType: 'text/html',
     body: '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#555;font:600 13px system-ui">video</body>',
   }));
+  await context.route('https://www.youtube.com/**', route => route.fulfill({ contentType: 'text/html', body: '<body style="background:#000">' }));
   await context.addInitScript(mock);
+  await context.addInitScript(extra);
   await context.addInitScript(srcs => {
     localStorage.setItem('mode', 'media');
     localStorage.setItem('rail', 'narrow');
@@ -97,8 +143,12 @@ for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOT
     failed = true;
     console.error(`${name}: ${error.message}`);
   });
+  // The status bar, the gesture bar and the camera cutout, on a different side at each size.
+  const insets = { top: 24, left: viewport === PHONE ? 40 : 0, right: viewport === SMALL ? 32 : 0, bottom: 16 };
+  await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets });
   await page.goto(base + hash);
   await page.waitForTimeout(2500);
+  if (act) { await act(page); await page.waitForTimeout(700); }
   const file = path.join(out, `${name}.png`);
   await page.screenshot({ path: file });
   console.log(`${name}: ${file}`);

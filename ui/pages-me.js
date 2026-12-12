@@ -244,11 +244,11 @@ Object.assign(pages, {
             <div class="row-actions"><a class="btn" href="#/hidden">Hidden items</a><button id="sync" class="btn">${icon('sync')}Sync now</button><button id="signout" class="btn">${icon('logout')}Sign out</button></div></div>`
           : `<div class="account-row"><p class="muted">Not connected.</p><div class="row-actions"><button id="connect" class="btn primary">Sign in with Trakt</button></div></div>`}
       </section>
-      <section class="card">
+      ${isAndroid ? `<section class="card">
         <div class="card-head"><h2>Connection</h2><p class="muted">Check that this build can reach TMDB and Trakt.</p></div>
         <div class="row-actions"><button id="api-test" class="btn">Test connections</button></div>
         <p class="muted" id="api-test-out"></p>
-      </section>
+      </section>` : ''}
       <section class="card" id="servers"></section>
       <section class="card" id="ratings"></section>
       <section class="card">

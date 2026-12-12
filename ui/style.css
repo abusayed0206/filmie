@@ -1238,5 +1238,4 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 
 /* Pages the phone bar leaves out are linked from Settings; desktop has the rail. */
 .mob-only { display: none; }
-.filter-btn:disabled { display: none; }
-@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) { .mob-only { display: block; } }
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) { .filter-btn:disabled { display: none; } .mob-only { display: block; } }

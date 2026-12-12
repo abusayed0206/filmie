@@ -17,7 +17,7 @@ async function start(){
   const send=(method,params={})=>new Promise(r=>{w.set(++n,r);ws.send(JSON.stringify({id:n,method,params}))});
   const ev=async e=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true,userGesture:true});return r.exceptionDetails?'ERR '+r.exceptionDetails.exception?.description:r.result.value};
   await send('Runtime.enable');await send('Page.enable');await sleep(6000);
-  return {ev,logs,shot:async f=>fs.writeFileSync(`shots/${f}.png`,Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64')),
+  return {ev,logs,click:async(x,y)=>{for(const type of ['mouseMoved','mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1})},shot:async f=>fs.writeFileSync(`shots/${f}.png`,Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64')),
     stop:async()=>{await sleep(1500);ws.close();try{execFileSync('taskkill',['/PID',String(p.pid),'/T'])}catch{}await sleep(3000);try{execFileSync('taskkill',['/PID',String(p.pid),'/T','/F'],{stdio:'ignore'})}catch{}await sleep(2000)}};
 }
 const U='https://archive.org/embed/BigBuckBunny_124?tmdb={tmdb_id}';
@@ -31,7 +31,7 @@ for(const h of ['','discover','discover/trending','discover/vibes','search/dune'
   a.logs.length=0;await a.ev(`location.hash='#/${h}'`);await sleep(6000);
   console.log('PAGE',h||'home',JSON.stringify(await a.ev(`({err:document.querySelector('#app .error')?.textContent??null,text:document.getElementById('app').innerText.length,img:document.querySelectorAll('#app [style*="image.tmdb"],#app img').length,over:document.documentElement.scrollWidth>innerWidth,phone:getComputedStyle(document.querySelector('.mobnav')).display,rail:getComputedStyle(document.querySelector('.rail')).display})`)),a.logs.join('|'));
   await a.shot(h.replace(/\W+/g,'_')||'home');}
-await a.ev(`location.hash='#/play/movie/10378'`);await sleep(25000);await a.shot('player');
+await a.ev(`location.hash='#/play/movie/10378'`);await sleep(9000);await a.click(...await a.ev(`(()=>{const r=document.querySelector('iframe.player').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`));await sleep(20000);await a.shot('player');
 console.log('PLAYER',JSON.stringify(await a.ev(`({entry:nowPlaying?.entry,bar:getComputedStyle(document.querySelector('.player-bar')).display,panel:getComputedStyle(document.querySelector('.player-panel')).display})`)));
 console.log('FULLSCREEN',await a.ev(`(async()=>{document.querySelector('.player-bar .fs-btn').click();await new Promise(r=>setTimeout(r,2000));const on=await appWindow.isFullscreen();document.querySelector('.player-bar .fs-btn').click();await new Promise(r=>setTimeout(r,2000));return on+' then '+await appWindow.isFullscreen()})()`));
 console.log('SIGNIN',await a.ev(`__TAURI__.core.invoke('device_start').then(c=>'code issued, length '+c.user_code.length,e=>'ERR '+e)`));

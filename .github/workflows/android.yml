@@ -8,6 +8,8 @@ on:
       - "src-tauri/**"
       - "ui/**"
       - "scripts/fetch-ubol.ps1"
+      - "scripts/android/*"
+      - "scripts/android/res/**"
       - ".github/workflows/android.yml"
       - ".github/actions/setup/**"
   pull_request:
@@ -16,6 +18,8 @@ on:
       - "src-tauri/**"
       - "ui/**"
       - "scripts/fetch-ubol.ps1"
+      - "scripts/android/*"
+      - "scripts/android/res/**"
       - ".github/workflows/android.yml"
       - ".github/actions/setup/**"
   workflow_dispatch:

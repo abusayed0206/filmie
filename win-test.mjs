@@ -21,6 +21,7 @@ async function start(){
     stop:async()=>{await sleep(1500);ws.close();try{execFileSync('taskkill',['/PID',String(p.pid),'/T'])}catch{}await sleep(3000);try{execFileSync('taskkill',['/PID',String(p.pid),'/T','/F'],{stdio:'ignore'})}catch{}await sleep(2000)}};
 }
 const U='https://archive.org/embed/BigBuckBunny_124?tmdb={tmdb_id}';
+execFileSync('reg',['add','HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments','/v','filmie.exe','/d','--remote-debugging-port=9222 --autoplay-policy=no-user-gesture-required','/f']);
 install('old'); let a=await start();
 console.log('seed',await a.ev(`localStorage.setItem('sources',JSON.stringify([{name:'Open film',movie:'${U}',tv:'${U}&s={season}&e={episode}',note:'Test'}]));localStorage.setItem('server-auto','off');localStorage.setItem('quality','720p');location.href`));
 await a.ev(`location.hash='#/play/movie/10378'`);await sleep(9000);await a.shot('0-old-player');await a.stop();

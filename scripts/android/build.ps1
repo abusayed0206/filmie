@@ -33,8 +33,7 @@ if (-not (Test-Path 'src-tauri\package.json')) {
 
 if (Test-Path 'src-tauri\gen\android\app\src\main\res') {
   Copy-Item 'src-tauri\icons\android\*' 'src-tauri\gen\android\app\src\main\res' -Recurse -Force
-  # The generated project's DayNight theme left a white window and white status bar icons on a light-mode phone.
-  Copy-Item 'scripts\android\res\*' 'src-tauri\gen\android\app\src\main\res' -Recurse -Force
+  & (Join-Path $PSScriptRoot 'apply-shell.ps1')
 }
 
 Write-Host "Building the $Target debug APK..."

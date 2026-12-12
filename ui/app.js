@@ -501,10 +501,12 @@ document.addEventListener('contextmenu', ev => { if (!ev.target.closest('input, 
 // The listener replaces the webview's own behaviour, which would leave a page that has a drawer open.
 try {
   window.__TAURI__?.app?.onBackButtonPress?.(({ canGoBack }) => {
-    const top = [...document.querySelectorAll('dialog[open]')].at(-1);
-    if (top) return top.close();
     const popover = document.querySelector(':popover-open');
     if (popover) return popover.hidePopover();
+    if (document.querySelector('.server-menu:not([hidden]), .episode-menu:not([hidden])')) return closeMenus();
+    if (document.fullscreenElement) return document.exitFullscreen().catch(toast);
+    const top = [...document.querySelectorAll('dialog[open]')].at(-1);
+    if (top) return top.close();
     if (!canGoBack) return window.__TAURI__.app.exit();
     return window.navigation?.canGoBack ? navigation.back() : history.back();
   })?.catch(() => {});

@@ -27,7 +27,8 @@ const ids = id => ({ ids: { tmdb: +id } });
 const yearOf = d => (d.release_date ?? d.first_air_date ?? '').slice(0, 4);
 const num = n => (n ?? 0).toLocaleString();
 const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const fsButton = `<button class="icon-btn ghost fs-btn" title="Fullscreen (F11)" aria-label="Toggle fullscreen">
+const androidShell = /Android/i.test(navigator.userAgent);
+const fsButton = `<button class="icon-btn ghost fs-btn" title="Fullscreen${androidShell ? '' : ' (F11)'}" aria-label="Toggle fullscreen">
   <svg class="i fs-on" aria-hidden="true"><use href="#i-expand"/></svg><svg class="i fs-off" aria-hidden="true"><use href="#i-shrink"/></svg></button>`;
 
 // Runs a button's action with the button disabled; errors go to the toast.
@@ -154,19 +155,39 @@ document.addEventListener('keydown', ev => {
 
 // ---------- fullscreen: F11, the fullscreen buttons, and the player's own fullscreen button fill the screen
 const appWindow = window.__TAURI__.window.getCurrentWindow();
+function syncAndroidPlayer() {
+  const full = !!document.fullscreenElement;
+  document.body.classList.toggle('fullscreen', full);
+  window.FilmiePlayer?.postMessage(full ? 'fullscreen' : document.body.classList.contains('playing') ? 'player' : 'idle');
+}
+if (androidShell) {
+  // The router owns the playing class, including when Back removes the player.
+  new MutationObserver(syncAndroidPlayer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  syncAndroidPlayer();
+  window.addEventListener('resize', () => {
+    const field = document.activeElement;
+    if (field?.matches('input, textarea, [contenteditable]')) field.scrollIntoView({ block: 'center' });
+  });
+}
 let fullscreenByPlayer = false; // the window went fullscreen because the player iframe asked for it
 async function setFullscreen(on) {
+  if (androidShell) {
+    if (on && !document.fullscreenElement) return document.querySelector('.player-page')?.requestFullscreen();
+    if (!on && document.fullscreenElement) return document.exitFullscreen();
+    return;
+  }
   await appWindow.setFullscreen(on);
   document.body.classList.toggle('fullscreen', on);
 }
-const toggleFullscreen = () => appWindow.isFullscreen().then(on => setFullscreen(!on)).catch(toast);
+const toggleFullscreen = () => androidShell ? setFullscreen(!document.fullscreenElement).catch(toast) : appWindow.isFullscreen().then(on => setFullscreen(!on)).catch(toast);
 document.addEventListener('click', ev => { if (ev.target.closest('.fs-btn')) toggleFullscreen(); });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
+  if (!androidShell && ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
   // A press that closes a drawer or menu shouldn't also leave fullscreen.
   else if (ev.key === 'Escape' && document.body.classList.contains('fullscreen') && !document.fullscreenElement && !document.querySelector('dialog[open], [popover]:popover-open')) setFullscreen(false).catch(toast);
 });
 document.addEventListener('fullscreenchange', async () => {
+  if (androidShell) return syncAndroidPlayer();
   const el = !!document.fullscreenElement;
   if (el && !(await appWindow.isFullscreen())) { fullscreenByPlayer = true; await setFullscreen(true); }
   else if (!el && fullscreenByPlayer) { fullscreenByPlayer = false; await setFullscreen(false); }

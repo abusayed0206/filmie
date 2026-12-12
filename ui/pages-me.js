@@ -263,7 +263,7 @@ Object.assign(pages, {
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
         ${field('Ad blocking', 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
-        ${field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
+        ${androidShell ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
       </section>
       <section class="card">
         <div class="card-head"><h2>Saved on this PC</h2><p class="muted">Pages load faster and work offline from a local database.</p></div>
@@ -278,9 +278,10 @@ Object.assign(pages, {
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
         <p>Vibes and audience ratings from Nanocrowd. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
         <p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>
-        <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in Windows Credential Manager, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
+        <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${androidShell ? "the app's private storage" : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
-    busy($('connect'), () => connectTrakt($('trakt-box')).catch(e => { route(); throw e; }));
+    if (pendingTrakt) showTraktCode($('trakt-box'), pendingTrakt);
+    else busy($('connect'), () => connectTrakt($('trakt-box')));
     busy($('signout'), async () => { await invoke('sign_out'); await refreshUser(); route(); });
     busy($('sync'), async () => { lib = await invoke('sync'); await refreshProgress(); toast('Synced'); });
     const showCache = () => invoke('cache_info').then(c => {
@@ -662,22 +663,85 @@ function renderServers(card, editing = null) {
   if (!saved) form.querySelector('#server-link').focus({ preventScroll: true });
 }
 
+let pendingTrakt = null;
+
+async function copyTraktCode(code) {
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    // WebView can withhold the Clipboard API on http://tauri.localhost.
+    const el = document.querySelector('#trakt-box .code');
+    if (!el) return;
+    const selection = getSelection();
+    selection.selectAllChildren(el);
+    if (!document.execCommand('copy')) return toast('Press and hold the code to copy it.');
+    selection.removeAllRanges();
+  }
+  const button = document.getElementById('copy-trakt');
+  if (button) {
+    button.textContent = 'Copied!';
+    setTimeout(() => { button.textContent = 'Copy code'; }, 2500);
+  }
+}
+
+function showTraktCode(box, c) {
+  box.innerHTML = `<div class="card-head"><h2>Trakt account</h2><p class="muted" role="status">Enter this code on Trakt, then return to Filmie.</p></div>
+    <p class="code">${esc(c.user_code)}</p>
+    <div class="row-actions"><button class="btn primary">Open Trakt</button><button id="copy-trakt" class="btn" aria-live="polite">Copy code</button><button class="btn ghost">Cancel</button></div>`;
+  const [open, copy, cancel] = box.querySelectorAll('button');
+  busy(open, () => invoke('plugin:opener|open_url', { url: c.verification_url }));
+  busy(copy, () => copyTraktCode(c.user_code));
+  cancel.onclick = () => { pendingTrakt = null; route(); };
+  c.cancel = cancel;
+  cancel.disabled = !!c.polling;
+  if (c.finishing) box.querySelector('.row-actions').textContent = 'Signing in…';
+}
+
 async function connectTrakt(box) {
   const c = await invoke('device_start');
-  box.innerHTML = `<div class="card-head"><h2>Trakt account</h2></div><p>Open <a href="${esc(c.verification_url)}" target="_blank">${esc(c.verification_url)}</a> and enter this code (already copied):</p>
-    <p class="code">${esc(c.user_code)}</p><p class="muted">Waiting for approval…</p>`;
-  navigator.clipboard.writeText(c.user_code).catch(() => {});
-  // Android's WebView has no popup window, so the approval page goes to the system browser.
-  if (/Android/i.test(navigator.userAgent)) invoke('plugin:opener|open_url', { url: c.verification_url }).catch(() => {});
-  else window.open(c.verification_url);
+  if (androidShell) {
+    if (pendingTrakt || !document.getElementById('trakt-box')) return;
+    pendingTrakt = c;
+    showTraktCode(document.getElementById('trakt-box'), c);
+    await copyTraktCode(c.user_code).catch(toast);
+    if (pendingTrakt !== c) return;
+    invoke('plugin:opener|open_url', { url: c.verification_url }).catch(toast);
+  } else {
+    box.innerHTML = `<div class="card-head"><h2>Trakt account</h2></div><p>Open <a href="${esc(c.verification_url)}" target="_blank">${esc(c.verification_url)}</a> and enter this code (already copied):</p>
+      <p class="code">${esc(c.user_code)}</p><p class="muted">Waiting for approval…</p>`;
+    navigator.clipboard.writeText(c.user_code).catch(() => {});
+    window.open(c.verification_url);
+  }
   let interval = c.interval * 1000;
   const deadline = Date.now() + c.expires_in * 1000;
-  while (Date.now() < deadline) {
-    await new Promise(r => setTimeout(r, interval));
-    if (!box.isConnected) return; // user left the page
-    const r = await invoke('device_poll', { deviceCode: c.device_code });
-    if (r === 'ok') { await refreshUser(); runHistorySync(); toast(`Signed in as ${user?.user?.username}`); location.hash = '#/'; return; }
-    if (r === 'slow_down') interval += 1000;
+  try {
+    while (Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, interval));
+      if (androidShell ? pendingTrakt !== c : !box.isConnected) return;
+      if (androidShell && document.hidden) continue;
+      // A successful poll stores the token before returning. Don't offer cancellation mid-commit.
+      if (androidShell) c.cancel.disabled = c.polling = true;
+      const r = await invoke('device_poll', { deviceCode: c.device_code });
+      if (androidShell) c.cancel.disabled = c.polling = false;
+      if (r === 'ok') {
+        c.finishing = true;
+        const actions = document.querySelector('#trakt-box .row-actions');
+        if (androidShell && actions) actions.textContent = 'Signing in…';
+        await refreshUser();
+        runHistorySync();
+        toast(`Signed in as ${user?.user?.username}`);
+        if (!androidShell || document.getElementById('trakt-box')) location.hash = '#/';
+        return;
+      }
+      if (r === 'slow_down') interval += 1000;
+    }
+    throw new Error('The code expired. Try again.');
+  } catch (e) {
+    if (androidShell && pendingTrakt !== c) return;
+    pendingTrakt = null;
+    if (!androidShell || document.getElementById('trakt-box')) route();
+    throw e;
+  } finally {
+    if (pendingTrakt === c) pendingTrakt = null;
   }
-  throw new Error('The code expired. Try again.');
 }

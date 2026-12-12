@@ -1,4 +1,4 @@
-// Renders ui/ at a 390x844 phone viewport with mocked Tauri data and saves screenshots.
+// Renders ui/ at a landscape phone sizes with mocked Tauri data and saves screenshots.
 // Run: npm --prefix scripts/android/ui run check
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -45,13 +45,16 @@ const SHOTS = [
   ['discover', '#/discover'],
   ['title', '#/title/tv/1000'],
   ['settings', '#/settings'],
+  ['sign-in', '#/settings'],
+  ['sign-in-small', '#/settings', false, { width: 800, height: 360 }],
+  ['sign-in-wide', '#/settings', false, { width: 915, height: 412 }],
   ['search', '#/search'],
   ['lists', '#/lists'],
   // The player bar carries the most controls, so a phone needs its own shot.
   ['player', '#/play/tv/1000/2/3', true],
-  // A phone held sideways is wider than 720px, so these guard the short-viewport layout.
-  ['landscape-home', '#/', false, { width: 844, height: 390 }],
-  ['landscape-player', '#/play/tv/1000/2/3', true, { width: 844, height: 390 }],
+  // Also check the shortest supported landscape viewport.
+  ['landscape-home', '#/', false, { width: 800, height: 360 }],
+  ['landscape-player', '#/play/tv/1000/2/3', true, { width: 800, height: 360 }],
 ];
 const SOURCES = [{ name: 'Northlight', movie: 'https://player.example/movie/{tmdb_id}', tv: 'https://player.example/tv/{tmdb_id}/{season}/{episode}', note: '1080p' }];
 
@@ -68,9 +71,10 @@ await new Promise(resolve => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 let failed = false;
 
-for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOTS) {
+for (const [name, hash, sources, viewport = { width: 923, height: 411 }] of SHOTS) {
   const context = await browser.newContext({
     viewport,
+    userAgent: 'Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/158.0.0.0 Mobile Safari/537.36',
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
@@ -85,7 +89,16 @@ for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOT
     contentType: 'text/html',
     body: '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#555;font:600 13px system-ui">video</body>',
   }));
-  await context.addInitScript(mock);
+  if (name.startsWith('sign-in')) {
+    await context.addInitScript({ content: mock + `
+      window.__signedOut = true;
+      const originalInvoke = window.__TAURI__.core.invoke;
+      window.__TAURI__.core.invoke = async (cmd, args) => {
+        if (cmd === 'device_start') return { user_code: 'K4J8P7NZ', interval: 1, expires_in: 60, verification_url: 'https://trakt.tv/activate' };
+        if (cmd === 'device_poll') return window.__signedOut ? 'pending' : 'ok';
+        return originalInvoke(cmd, args);
+      };` });
+  } else await context.addInitScript(mock);
   await context.addInitScript(srcs => {
     localStorage.setItem('mode', 'media');
     localStorage.setItem('rail', 'narrow');
@@ -98,9 +111,29 @@ for (const [name, hash, sources, viewport = { width: 390, height: 844 }] of SHOT
     console.error(`${name}: ${error.message}`);
   });
   await page.goto(base + hash);
+  if (name.startsWith('sign-in')) {
+    await page.click('#connect');
+    await page.waitForSelector('#trakt-box .code');
+    await page.goto(base + '#/');
+    await page.waitForSelector('#trakt-box', { state: 'detached' });
+    await page.goto(base + hash);
+    await page.waitForSelector('#trakt-box .code');
+  }
   await page.waitForTimeout(2500);
   const file = path.join(out, `${name}.png`);
   await page.screenshot({ path: file });
+  if (name.startsWith('sign-in')) {
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+    const bounds = await cancel.boundingBox();
+    if (!bounds || bounds.y + bounds.height > viewport.height - 24) throw new Error('Sign-in actions need scrolling');
+    await page.click('#copy-trakt');
+    await page.waitForSelector('#copy-trakt:text("Copied!")');
+    await cancel.click();
+    await page.click('#connect');
+    await page.waitForSelector('#trakt-box .code');
+    await page.evaluate(() => { window.__signedOut = false; });
+    await page.waitForURL(base + '#/');
+  }
   console.log(`${name}: ${file}`);
   await context.close();
 }

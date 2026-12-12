@@ -172,7 +172,7 @@ if (androidShell) {
 let fullscreenByPlayer = false; // the window went fullscreen because the player iframe asked for it
 async function setFullscreen(on) {
   if (androidShell) {
-    if (on && !document.fullscreenElement) return document.querySelector('.player-page')?.requestFullscreen();
+    if (on && !document.fullscreenElement) return document.querySelector('.player-page .player')?.requestFullscreen();
     if (!on && document.fullscreenElement) return document.exitFullscreen();
     return;
   }

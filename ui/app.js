@@ -36,7 +36,7 @@ Object.assign(pages, {
           ${icon('list')}<span class="label">Episodes</span><span class="episode-btn-now">S${s}E${e}</span>${icon('chevron')}
         </button>
         <div class="episode-menu" id="episode-menu" hidden>
-          <div class="episode-menu-head"><b>Episodes</b><select id="episode-season" aria-label="Season">${seasonOptions}</select></div>
+          <div class="episode-menu-head"><b>Episodes</b><select id="episode-season" aria-label="Season">${seasonOptions}</select><button type="button" class="icon-btn ghost player-menu-close" aria-label="Close episodes">${icon('close')}</button></div>
           <div class="episode-list" id="episode-list"><p class="menu-note">Loading…</p></div>
         </div>
       </div>` : '';
@@ -64,6 +64,7 @@ Object.assign(pages, {
             <span class="server-btn-name">${esc(sources[server].name)}</span>${icon('chevron')}
           </button>
           <div class="server-menu" id="server-menu" role="group" aria-label="Video servers" hidden>
+            <button type="button" class="icon-btn ghost player-menu-close" aria-label="Close servers">${icon('close')}</button>
             ${autoOption}${serverOptions}
             <a class="server-menu-edit" href="#/settings">Edit servers</a>
           </div>
@@ -73,7 +74,8 @@ Object.assign(pages, {
         <button id="player-more" class="icon-btn ghost player-more" aria-haspopup="true" aria-label="More actions" title="More actions">${icon('more')}</button>
         ${fsButton}
       </div>
-      <iframe class="player" src="${esc(src)}" title="Video player" allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *" allowfullscreen referrerpolicy="origin"></iframe></div>`;
+      <iframe class="player" src="${esc(src)}" title="Video player" allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *" allowfullscreen referrerpolicy="origin"></iframe>
+      <div class="player-panel"><div class="player-actions"></div></div></div>`;
     nowPlaying = {
       entry: { kind: type, id, title: d.title ?? d.name, season: type === 'tv' ? s : null, episode: type === 'tv' ? e : null, position: 0, duration: 0 },
       runtime: type === 'movie' ? d.runtime : episode?.runtime,
@@ -83,6 +85,24 @@ Object.assign(pages, {
     const serverMenu = document.getElementById('server-menu');
     const playerPage = app.querySelector('.player-page');
     const playerFrame = app.querySelector('.player');
+    // On a phone the bar's controls move into a strip beside the video (see the phones section of style.css);
+    // the same buttons keep their ids and handlers, and only they move, never the iframe, so nothing reloads.
+    const phoneMq = matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse)');
+    let panelMoved = false;
+    const ensurePanel = () => {
+      if (panelMoved || !phoneMq.matches) return;
+      panelMoved = true;
+      const panel = playerPage.querySelector('.player-panel');
+      const actions = panel.querySelector('.player-actions');
+      const backLink = playerPage.querySelector('[data-player-back]');
+      backLink && panel.prepend(backLink);
+      [playerPage.querySelector('a.player-extra[href^="#/play/"]'), document.getElementById('mark'), document.getElementById('wl'),
+        playerPage.querySelector('a.player-extra[href^="#/title/"]')].forEach(el => el && actions.append(el));
+      playerPage.querySelector('.fs-btn') && actions.append(playerPage.querySelector('.fs-btn'));
+      [playerPage.querySelector('.server-picker'), playerPage.querySelector('.episode-picker'), document.getElementById('player-more')].forEach(el => el && panel.append(el));
+    };
+    ensurePanel();
+    phoneMq.addEventListener?.('change', ensurePanel);
     // Changing episode replaces the player's history entry, so Back leaves the player instead of replaying earlier episodes.
     // navigation.back() also steps over the entries the video iframe adds, which history.back() would walk through.
     playerPage.addEventListener('click', ev => {
@@ -106,6 +126,7 @@ Object.assign(pages, {
       serverMenu.hidden = !serverMenu.hidden;
       serverBtn.setAttribute('aria-expanded', String(!serverMenu.hidden));
     };
+    serverMenu.querySelector('.player-menu-close').onclick = closeMenu;
     const srcFor = i => fillTemplate(sources[i][type === 'movie' ? 'movie' : 'tv'], { tmdb_id: id, season: s, episode: e });
     let current = server;
     const switchTo = i => {
@@ -182,8 +203,9 @@ Object.assign(pages, {
       setAutoServer(false); // a server picked by hand stays until Auto is picked again
       setServer(+option.dataset.server);
       switchTo(+option.dataset.server);
+      toast(`Loading ${sources[+option.dataset.server].name}`);
     };
-    // A phone bar keeps only Back, the episode picker, the server and fullscreen, so the rest move into this menu.
+    // The overflow menu is a shortcut to the same buttons, for anything the strip leaves out.
     // The hidden buttons still hold the state and the Trakt calls, so each item just presses one.
     const moreBtn = document.getElementById('player-more');
     moreBtn.onclick = () => {
@@ -194,7 +216,7 @@ Object.assign(pages, {
         { label: 'Details', icon: 'info', onClick: () => { location.hash = backHref; } },
         ...(hidden('mark') ? [{ label: on('mark') ? 'Watched' : 'Mark watched', icon: 'check', onClick: () => hidden('mark').click() }] : []),
         ...(hidden('wl') ? [{ label: on('wl') ? 'On watchlist' : 'Watchlist', icon: 'plus', onClick: () => hidden('wl').click() }] : []),
-        ...(next ? [{ label: `Next: S${next[0]} · E${next[1]}`, icon: 'next', onClick: () => { location.hash = `#/play/tv/${id}/${next[0]}/${next[1]}`; } }] : []),
+        ...(next ? [{ label: `Next: S${next[0]} · E${next[1]}`, icon: 'next', onClick: () => { location.replace(`#/play/tv/${id}/${next[0]}/${next[1]}`); } }] : []),
       ]);
     };
     const episodePicker = app.querySelector('.episode-picker');
@@ -223,8 +245,10 @@ Object.assign(pages, {
               ? `<div class="episode-option current" aria-current="page">${row}</div>`
               : `<a class="episode-option" href="#/play/tv/${id}/${n}/${ep.episode_number}">${row}</a>`;
           }).join('') : '<p class="menu-note">No episodes in this season.</p>';
+          // Scroll only the list itself, so showing it in the phone panel does not also scroll the page.
           episodeList.scrollTop = 0;
-          episodeList.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+          const cur = episodeList.querySelector('.current');
+          if (cur) episodeList.scrollTop = Math.max(0, cur.getBoundingClientRect().top - episodeList.getBoundingClientRect().top - (episodeList.clientHeight - cur.clientHeight) / 2);
         } catch (err) {
           if (episodeMenu.isConnected) episodeList.innerHTML = `<p class="menu-note">${esc(err)}</p>`;
         }
@@ -237,6 +261,10 @@ Object.assign(pages, {
         if (open) loadEpisodes(+episodeSeason.value);
       };
       episodeSeason.onchange = () => loadEpisodes(+episodeSeason.value);
+      episodeMenu.querySelector('.player-menu-close').onclick = () => { episodeMenu.hidden = true; episodeBtn.setAttribute('aria-expanded', 'false'); };
+      // On a phone the side sheet opens over the video, so load the list before it is asked for.
+      if (phoneMq.matches) loadEpisodes(+episodeSeason.value);
+      phoneMq.addEventListener?.('change', () => { if (phoneMq.matches) loadEpisodes(+episodeSeason.value); });
     }
     if (!user) return;
 

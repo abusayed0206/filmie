@@ -50,13 +50,21 @@ const SHOTS = [
   ['sign-in-wide', '#/settings', false, { width: 915, height: 412 }],
   ['search', '#/search'],
   ['lists', '#/lists'],
-  // The player bar carries the most controls, so a phone needs its own shot.
-  ['player', '#/play/tv/1000/2/3', true],
-  // Also check the shortest supported landscape viewport.
-  ['landscape-home', '#/', false, { width: 800, height: 360 }],
-  ['landscape-player', '#/play/tv/1000/2/3', true, { width: 800, height: 360 }],
+  // The player is landscape-only: a control strip beside a full-height video, at the phone sizes it must fit.
+  ['landscape-player', '#/play/tv/1000/2/3', true, { width: 923, height: 411 }],
+  ['player-servers', '#/play/tv/1000/2/3', true, { width: 923, height: 411 }, '#server'],
+  ['player-episodes', '#/play/tv/1000/2/3', true, { width: 800, height: 360 }, '#episode-btn'],
+  ['player-finish', '#/play/tv/1000/2/3', true, { width: 923, height: 411 }, 'finish'],
+  ['player-800', '#/play/tv/1000/2/3', true, { width: 800, height: 360 }],
+  ['player-915', '#/play/tv/1000/2/3', true, { width: 915, height: 412 }],
+  // A phone held sideways is wider than 720px, so this guards the short-viewport browse layout.
+  ['landscape-home', '#/', false, { width: 844, height: 390 }],
+  ['landscape-no-server', '#/play/movie/2000', false, { width: 800, height: 360 }],
 ];
-const SOURCES = [{ name: 'Northlight', movie: 'https://player.example/movie/{tmdb_id}', tv: 'https://player.example/tv/{tmdb_id}/{season}/{episode}', note: '1080p' }];
+const SOURCES = [
+  { name: 'Northlight', movie: 'https://player.example/movie/{tmdb_id}', tv: 'https://player.example/tv/{tmdb_id}/{season}/{episode}', note: '1080p' },
+  { name: 'Harbourlight', movie: 'https://player.example/movie/{tmdb_id}', tv: 'https://player.example/tv/{tmdb_id}/{season}/{episode}', note: '720p' },
+];
 
 let browser;
 try {
@@ -71,7 +79,7 @@ await new Promise(resolve => server.listen(0, resolve));
 const base = `http://127.0.0.1:${server.address().port}/`;
 let failed = false;
 
-for (const [name, hash, sources, viewport = { width: 923, height: 411 }] of SHOTS) {
+for (const [name, hash, sources, viewport = { width: 923, height: 411 }, open] of SHOTS) {
   const context = await browser.newContext({
     viewport,
     userAgent: 'Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/158.0.0.0 Mobile Safari/537.36',
@@ -120,6 +128,9 @@ for (const [name, hash, sources, viewport = { width: 923, height: 411 }] of SHOT
     await page.waitForSelector('#trakt-box .code');
   }
   await page.waitForTimeout(2500);
+  if (open === 'finish') await page.evaluate(() => window.dispatchEvent(new MessageEvent('message', { data: { __filmieProgress: { t: 2700, d: 2760 } } })));
+  else if (open) await page.click(open);
+  if (open) await page.waitForTimeout(900);
   const file = path.join(out, `${name}.png`);
   await page.screenshot({ path: file });
   if (name.startsWith('sign-in')) {

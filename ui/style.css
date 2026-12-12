@@ -960,8 +960,8 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
     .row-empty:has([data-retry-lists]) + .cta-card { display: none; }
     .list-meta { overflow-wrap: anywhere; margin: 0 0 6px; }
     .profile { padding: 12px; gap: 10px; }
-    .profile .who { flex: 1; overflow-wrap: anywhere; }
-    .profile .stats { flex: 1 1 64%; }
+    .profile .who { flex: 1 1 60%; }
+    .profile .stats { flex: 1 1 100%; }
     .profile .who h1 { font-size: 19px; }
     .profile .avatar { width: 52px; height: 52px; }
     .stats div { flex: 1; padding: 8px 4px; min-width: 76px; }
@@ -1156,7 +1156,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   :root { --rail: calc(64px + env(safe-area-inset-left, 0px)); --gutter: 16px; --topbar: 48px; --page-top: calc(var(--topbar) + var(--safe-top)); }
   body { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0; }
   main, .searchbar, .subnav { margin-left: var(--rail); }
-  .mobnav { grid-template: repeat(5, minmax(0, 1fr)) / 100%; inset: 0 auto 0 0; width: var(--rail); height: auto; border: 0; border-right: 1px solid var(--line);
+  .mobnav { grid-template: repeat(5, minmax(48px, 1fr)) / 100%; overflow: hidden; inset: 0 auto 0 0; width: var(--rail); height: auto; border: 0; border-right: 1px solid var(--line);
     padding: calc(4px + var(--safe-top)) 0 calc(4px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
   .topbar { left: var(--rail); right: env(safe-area-inset-right, 0px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
   .topbar .topbar-title { display: flex; }

@@ -39,3 +39,10 @@ The website uses the Latin subset of League Gothic for its headings. The app doe
 - Copyright 2020 The League Gothic Project Authors
 - Version: 5.3.1 of `@fontsource-variable/league-gothic`, file `site/public/fonts/league-gothic-latin-wdth-normal.woff2`
 - Source: <https://github.com/theleagueof/league-gothic>
+
+## HaGeZi DNS blocklists
+
+The Android app downloads the pop-up ads and light lists while it runs. They are not included in the app.
+
+- License: [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE)
+- Source: <https://github.com/hagezi/dns-blocklists>

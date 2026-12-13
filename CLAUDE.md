@@ -114,6 +114,10 @@ How pages work:
 - Auto server (`server-auto` in `localStorage`, on until a server is picked by hand) loads every other server in hidden `.player-probe` frames. They get `{ __filmieProbe }`, which keeps them muted and silent about progress, and every frame posts `{ __filmieVideo: { h } }` with its tallest video. After 8 seconds `betterServer` in `lib.js` decides whether to switch.
 - Changing episode or server inside the player replaces history instead of adding to it, and Back uses `navigation.back()`, which skips the entries the iframe adds.
 
+**Ad blocking on Android**
+- The WebView runs no extensions, so `scripts/android/AdBlocker.kt` wraps Tauri's `WebViewClient` and answers requests to listed domains with an empty response. `adblock.rs` downloads the list (HaGeZi's pop-up and light lists, GPLv3, so never bundle them) to `adblock.txt` in the data folder, and `core.js` renews it weekly.
+- `syncAdblock` sends the on/off setting and the hosts of the person's own servers, which are never blocked. Requests made by YouTube frames pass untouched, for the same reason as `INJECT_PLAYER`.
+
 **Window lockdown (`main.rs`)**
 - `on_navigation` keeps the top frame on app pages, and `on_new_window` denies every pop-up.
 - Links only open, in the system browser, if their host is in `EXTERNAL_HOSTS`. A new `target="_blank"` destination must be added there.

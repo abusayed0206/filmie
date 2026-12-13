@@ -33,7 +33,7 @@ The website and README use screenshots of the real app, signed in to a real Trak
    node scripts/site-shots/capture.mjs shot /tmp/shots/discover.png
    ```
 
-4. Convert to WebP at two widths, and make the social image from Home:
+4. Convert to WebP at two widths. The social image, `site/public/og.png`, is the top of the website itself at 1200x630:
 
    ```bash
    python3 -c "
@@ -41,8 +41,6 @@ The website and README use screenshots of the real app, signed in to a real Trak
    for n in ['home','title','player','profile','palette','filters','discover']:
      im = Image.open(f'/tmp/shots/{n}.png').convert('RGB')
      for w in (1440, 960): im.resize((w, w * 5 // 8), Image.LANCZOS).save(f'site/public/shots/{n}-{w}.webp', quality=82, method=6)
-   im = Image.open('/tmp/shots/home.png').convert('RGB').resize((1440, 900), Image.LANCZOS)
-   im.crop((0, 0, 1440, 756)).resize((1200, 630), Image.LANCZOS).save('site/public/og.png', optimize=True)
    "
    ```
 

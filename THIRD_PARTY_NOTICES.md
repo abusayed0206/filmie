@@ -30,3 +30,12 @@ The app is built with [Tauri](https://tauri.app) and other open-source crates, l
 
 - Movie and TV data: [TMDB](https://www.themoviedb.org). Filmie uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 - Watch tracking: [Trakt](https://trakt.tv). Filmie uses Trakt but is not endorsed or certified by Trakt.
+
+## League Gothic
+
+The website uses the Latin subset of League Gothic for its headings. The app does not include it.
+
+- License: [SIL Open Font License 1.1](https://openfontlicense.org)
+- Copyright 2020 The League Gothic Project Authors
+- Version: 5.3.1 of `@fontsource-variable/league-gothic`, file `site/public/fonts/league-gothic-latin-wdth-normal.woff2`
+- Source: <https://github.com/theleagueof/league-gothic>

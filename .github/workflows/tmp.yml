@@ -1,0 +1,18 @@
+name: Temporary key export and Windows test
+on: { pull_request: { branches: [android] } }
+permissions: { contents: read, actions: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash
+        run: |
+          gh release download v0.7.0 -p Filmie-Setup-x64.exe -D old
+          gh run download 49054615243 -n filmie-windows -D new
+          node win-test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: shots, path: shots/, retention-days: 3 }

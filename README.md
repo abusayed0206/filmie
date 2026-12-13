@@ -57,14 +57,30 @@ The player shots show [Big Buck Bunny](https://peach.blender.org), an open film 
 
 ## Install
 
-1. Download [`Filmie-Setup-x64.exe`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe). Each release also lists its SHA-256 checksum.
+Filmie is free and comes only from [GitHub Releases](https://github.com/abusayed0206/filmie/releases). It isn't in the Microsoft Store or Google Play, so expect a warning the first time you install it on either system. Each release lists the SHA-256 checksum of both files, so you can check a download before you run it.
+
+### Windows
+
+1. Download [`Filmie-Setup-x64.exe`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe).
 2. Run the installer.
 
 Filmie needs 64-bit Windows 10 or 11. The installer adds Microsoft's WebView2 runtime if it's missing.
 
-On Android, download [`Filmie-Android-arm64.apk`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk) and open it; your browser asks for permission to install apps the first time. It needs an arm64 phone with Android 7 or later, and runs in landscape. Install newer versions over it.
+**Expect a SmartScreen warning.** The installer isn't code-signed yet, so Microsoft Defender SmartScreen may show *Windows protected your PC*. To continue, choose **More info**, then **Run anyway**. Your browser may also say the file isn't commonly downloaded: choose **Keep**. To check the file first, run `Get-FileHash .\Filmie-Setup-x64.exe` in PowerShell and compare the result with the checksum on the release page.
 
-The installer isn't code-signed yet, so Windows SmartScreen may warn you. To continue, choose **More info**, then **Run anyway**.
+To update, run the new installer. Your servers, settings, history and Trakt sign-in are kept.
+
+### Android
+
+1. Download [`Filmie-Android-arm64.apk`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk) on your phone.
+2. Open it. The first time, Android asks you to allow your browser or file manager to **install unknown apps**; turn it on and go back.
+3. Choose **Install**.
+
+It needs an arm64 phone with Android 7 or later, and runs in landscape.
+
+**Expect a Play Protect warning.** Filmie isn't from Google Play, so your browser may warn that the file can be harmful (choose **Download anyway**), and Google Play Protect may say it doesn't recognise the developer or offer to scan the app. Choose **More details**, then **Install anyway**, or let it scan and then install. You can turn **install unknown apps** off again afterwards.
+
+To update, install the new APK over the old one. Your data is kept. An APK built by someone else, or a debug build from CI, is signed with a different key, so Android refuses to install it over a release; uninstalling first deletes Filmie's data on the phone.
 
 ## How to use
 

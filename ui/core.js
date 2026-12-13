@@ -172,13 +172,17 @@ function syncAndroidPlayer() {
   window.FilmiePlayer?.postMessage(full ? 'fullscreen' : document.body.classList.contains('playing') ? 'player' : 'idle');
 }
 if (isAndroid) {
-  // MainActivity.kt calls this when the camera's side changes, and once when asked.
+  // MainActivity.kt's answer to 'camera'. The app is landscape, but at start-up the screen can still report its upright size.
   window.setCamera = hole => {
-    const at = cameraCurve(hole, screen.height);
+    const at = cameraCurve(hole, Math.min(screen.width, screen.height));
     document.body.classList.toggle('cam', !!at);
     if (at) { document.body.style.setProperty('--cam-y', `${at.y}px`); document.body.style.setProperty('--cam-x', `${at.x}px`); }
   };
-  window.FilmiePlayer?.postMessage('camera');
+  // Turning the phone over changes no size, so this watches the cutout's own inset. It also fires once at the start.
+  const cutout = document.createElement('div');
+  cutout.style.cssText = 'position:fixed;visibility:hidden;height:1px;width:env(safe-area-inset-left)';
+  document.body.append(cutout);
+  new ResizeObserver(() => window.FilmiePlayer?.postMessage('camera')).observe(cutout);
   syncAdblock();
   // Ad addresses change all the time, so the list renews itself weekly. Without one yet, this is the first download.
   invoke('adblock_info').then(i => { if (getAdblock() && Date.now() / 1000 - i.updated > 7 * 86400) return updateAdblock(); }).catch(console.warn);

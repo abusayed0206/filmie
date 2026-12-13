@@ -19,8 +19,8 @@ import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
     private var playerMode = false
-    private var camera = "null"
     private var adBlocker: AdBlocker? = null
+    private var adSetting: JSONObject? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -40,27 +40,21 @@ class MainActivity : TauriActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
             val bottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             view.setPadding(0, 0, 0, bottom)
-            // CSS knows how deep the cutout is but not where along the edge, so the page gets the left one's bounds in CSS pixels.
-            // Turning the phone over changes no size, so this is also what tells the page about it.
-            val hole = insets.displayCutout?.boundingRects?.firstOrNull { it.left == 0 && it.top > 0 && it.width() < view.width / 2 }
-            val density = resources.displayMetrics.density
-            camera = hole?.let { "{top:${it.top / density},bottom:${it.bottom / density},right:${it.right / density}}" } ?: "null"
-            sendCamera(webView)
             WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), androidx.core.graphics.Insets.NONE).build()
         }
         // Posted, because Tauri sets its own client right after this call.
         webView.post {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_CLIENT)) return@post
             adBlocker = AdBlocker(WebViewCompat.getWebViewClient(webView), File(applicationInfo.dataDir, "adblock.txt")).also { webView.webViewClient = it }
+            applyAdSetting()
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         WebViewCompat.addWebMessageListener(webView, "FilmiePlayer", setOf("http://tauri.localhost")) { _, message, _, mainFrame, _ ->
             if (mainFrame && message.type == WebMessageCompat.TYPE_STRING) {
                 val data = message.data.orEmpty()
                 if (data.startsWith("adblock ")) {
-                    val setting = JSONObject(data.removePrefix("adblock "))
-                    val allow = setting.getJSONArray("allow")
-                    adBlocker?.configure(setting.getBoolean("on"), List(allow.length()) { allow.getString(it) }.toSet())
+                    adSetting = JSONObject(data.removePrefix("adblock "))
+                    applyAdSetting()
                 } else when (data) {
                     "fullscreen", "player" -> showImmersive(true)
                     "idle" -> showImmersive(false)
@@ -70,7 +64,21 @@ class MainActivity : TauriActivity() {
         }
     }
 
-    private fun sendCamera(webView: WebView) = webView.evaluateJavascript("window.setCamera?.($camera)", null)
+    // The page can send its setting before the blocker exists, so whichever comes second applies it.
+    private fun applyAdSetting() {
+        val setting = adSetting ?: return
+        val allow = setting.getJSONArray("allow")
+        adBlocker?.configure(setting.getBoolean("on"), List(allow.length()) { allow.getString(it) }.toSet())
+    }
+
+    // CSS knows how deep the cutout is but not where along the edge, so the page asks for the left one's bounds in CSS pixels.
+    private fun sendCamera(webView: WebView) {
+        val metrics = resources.displayMetrics
+        val hole = ViewCompat.getRootWindowInsets(webView)?.displayCutout?.boundingRects
+            ?.firstOrNull { it.left == 0 && it.top > 0 && it.width() < metrics.widthPixels / 2 }
+        val camera = hole?.let { "{top:${it.top / metrics.density},bottom:${it.bottom / metrics.density},right:${it.right / metrics.density}}" }
+        webView.evaluateJavascript("window.setCamera?.($camera)", null)
+    }
 
     private fun showImmersive(on: Boolean) {
         if (playerMode == on) return

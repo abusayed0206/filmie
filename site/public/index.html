@@ -76,14 +76,17 @@
         <p class="lede">Browse what's on, keep your Trakt history in step and play from servers you add yourself. Nothing is marked as watched until you say so.</p>
         <div class="cta">
           <a class="btn primary" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
-          <a class="btn" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
+          <a class="btn for-android" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
         </div>
         <p class="fine">Version 0.7 · Free and open source · Windows 10 or 11, 64-bit · Android 7 or later, arm64 · <a href="https://github.com/abusayed0206/filmie/releases">All releases</a></p>
       </div>
       <div class="wrap">
-        <figure class="screen">
+        <figure class="devices">
+          <div class="screen">
           <img src="/shots/home-1440.webp" srcset="/shots/home-960.webp 960w, /shots/home-1440.webp 1440w" sizes="(max-width: 1180px) 100vw, 1120px"
-              width="1440" height="900" fetchpriority="high" alt="Filmie's Home page: the side rail, a Media, Shows and Movies switch, Continue Watching with The Mandalorian, The X-Files and Criminal Minds, and Start Watching posters, each with a play button.">
+              width="1440" height="900" fetchpriority="high" alt="Filmie's Home page: the side rail, a Media, Shows and Movies switch, Continue Watching with The Mandalorian, The X-Files and Criminal Minds, and Start Watching posters, each with a play button."></div>
+          <div class="phone"><img src="/shots/android-home-960.webp" srcset="/shots/android-home-960.webp 960w, /shots/android-home-1440.webp 1440w" sizes="(max-width: 620px) 100vw, 500px"
+              width="1440" height="642" fetchpriority="high" alt="The same Home page on an Android phone held sideways, with a menu on the left and a row of shows with play buttons."></div>
         </figure>
       </div>
     </section>
@@ -106,7 +109,7 @@
             </ul>
           </div>
           <figure class="window">
-            <img src="/shots/title-1440.webp" srcset="/shots/title-960.webp 960w, /shots/title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
+            <img class="title" src="/shots/title-1440.webp" srcset="/shots/title-960.webp 960w, /shots/title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
               width="1440" height="900" loading="lazy" decoding="async" alt="Inception's title page: poster, overview, ratings, a play button, and a word cloud of its vibes led by dream, action and complex.">
           </figure>
         </article>
@@ -122,7 +125,7 @@
             </ul>
           </div>
           <figure class="window">
-            <img src="/shots/player-1440.webp" srcset="/shots/player-960.webp 960w, /shots/player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
+            <img class="player" src="/shots/player-1440.webp" srcset="/shots/player-960.webp 960w, /shots/player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
               width="1440" height="900" loading="lazy" decoding="async" alt="The player showing the open film Big Buck Bunny, with buttons above the video for Details, the server, Mark Watched, Watchlist and fullscreen.">
           </figure>
         </article>
@@ -138,7 +141,7 @@
             </ul>
           </div>
           <figure class="window">
-            <img src="/shots/profile-1440.webp" srcset="/shots/profile-960.webp 960w, /shots/profile-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
+            <img class="profile" src="/shots/profile-1440.webp" srcset="/shots/profile-960.webp 960w, /shots/profile-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
               width="1440" height="900" loading="lazy" decoding="async" alt="The Profile page: 870 movies, 150 shows, 5,054 episodes and 244 days watched, with top genres, ratings and a 24-month activity chart.">
           </figure>
         </article>
@@ -146,14 +149,14 @@
         <div class="duo">
           <figure class="duo-item">
             <div class="window">
-              <img src="/shots/palette-1440.webp" srcset="/shots/palette-960.webp 960w, /shots/palette-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              <img class="palette" src="/shots/palette-1440.webp" srcset="/shots/palette-960.webp 960w, /shots/palette-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
               width="1440" height="900" loading="lazy" decoding="async" alt="The Ctrl+K palette over Home, listing movies and shows that match the word 'breaking'.">
             </div>
             <figcaption><svg class="i" aria-hidden="true"><use href="#i-keyboard"/></svg><span><b>Ctrl+K.</b> Search titles and pages from the keyboard.</span></figcaption>
           </figure>
           <figure class="duo-item">
             <div class="window">
-              <img src="/shots/filters-1440.webp" srcset="/shots/filters-960.webp 960w, /shots/filters-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              <img class="filters" src="/shots/filters-1440.webp" srcset="/shots/filters-960.webp 960w, /shots/filters-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
               width="1440" height="900" loading="lazy" decoding="async" alt="The Sort and filter drawer, with a sort order and a range for each rating source.">
             </div>
             <figcaption><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span><b>Sort and filter.</b> By any rating source, genre, decade, runtime and more, saved as your default.</span></figcaption>
@@ -168,24 +171,26 @@
           <h2 id="android-title">On Android</h2>
           <p class="sub">The same library on your phone, held sideways. Every page is built for landscape, with a slim menu at your thumb and the video at full height.</p>
         </header>
-        <figure class="window">
-          <img src="/shots/android-home-1440.webp" srcset="/shots/android-home-960.webp 960w, /shots/android-home-1440.webp 1440w" sizes="(max-width: 1180px) 100vw, 1120px"
-              width="1440" height="642" loading="lazy" decoding="async" alt="Filmie's Home on an Android phone held sideways: a menu on the left, tabs for Continue Watching, Calendar and Recommended, and a row of shows with play buttons.">
-        </figure>
-        <div class="duo">
+        <div class="phones">
           <figure class="duo-item">
-            <div class="window">
-              <img src="/shots/android-title-1440.webp" srcset="/shots/android-title-960.webp 960w, /shots/android-title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
-              width="1440" height="642" loading="lazy" decoding="async" alt="Inception's title page on a phone, with the poster, ratings and a play button over the film's backdrop.">
-            </div>
-            <figcaption><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><b>Title pages.</b> Poster, ratings and Play on one screen.</span></figcaption>
+            <div class="phone"><img src="/shots/android-discover-960.webp" srcset="/shots/android-discover-960.webp 960w, /shots/android-discover-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="The Trending page on a phone: cards with posters, ratings and how many people are watching."></div>
+            <figcaption><span><b>Discover.</b> Trending, releases and more, with the same ratings and filters.</span></figcaption>
           </figure>
           <figure class="duo-item">
-            <div class="window">
-              <img src="/shots/android-player-1440.webp" srcset="/shots/android-player-960.webp 960w, /shots/android-player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
-              width="1440" height="642" loading="lazy" decoding="async" alt="The Android player showing the open film Big Buck Bunny, with a strip of buttons beside the video.">
-            </div>
-            <figcaption><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><b>Player.</b> Controls sit beside the video, never on top of it.</span></figcaption>
+            <div class="phone"><img src="/shots/android-title-960.webp" srcset="/shots/android-title-960.webp 960w, /shots/android-title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="Inception's title page on a phone, with the poster, ratings and a play button over the film's backdrop."></div>
+            <figcaption><span><b>Title pages.</b> Poster, ratings and Play on one screen.</span></figcaption>
+          </figure>
+          <figure class="duo-item">
+            <div class="phone"><img src="/shots/android-player-960.webp" srcset="/shots/android-player-960.webp 960w, /shots/android-player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="The Android player showing the open film Big Buck Bunny, with a strip of buttons beside the video."></div>
+            <figcaption><span><b>Player.</b> The controls sit beside the video, never on top of it.</span></figcaption>
+          </figure>
+          <figure class="duo-item">
+            <div class="phone"><img src="/shots/android-profile-960.webp" srcset="/shots/android-profile-960.webp 960w, /shots/android-profile-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="The Profile page on a phone: 870 movies, 150 shows and 5,054 episodes, with top genres and ratings."></div>
+            <figcaption><span><b>Stats.</b> Your totals, genres and ratings, worked out on your phone.</span></figcaption>
           </figure>
         </div>
       </div>
@@ -246,7 +251,7 @@
         </div>
         <div class="cta">
           <a class="btn primary" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
-          <a class="btn" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
+          <a class="btn for-android" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
         </div>
       </div>
     </section>

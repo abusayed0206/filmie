@@ -32,7 +32,7 @@ p { margin: 0; text-wrap: pretty; }
 /* Top bar */
 .top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
 .top-inner { display: flex; align-items: center; gap: 16px; height: 56px; }
-.logo { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 650; text-decoration: none; }
+.logo { display: inline-flex; align-items: center; min-height: 40px; gap: 10px; font-size: 18px; font-weight: 650; text-decoration: none; }
 .logo img { width: 24px; height: 24px; }
 .top nav { display: flex; gap: 2px; margin-left: auto; }
 nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--muted); text-decoration: none; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: color .15s, background .15s; }
@@ -44,7 +44,7 @@ nav a:hover { color: var(--text); background: var(--surface-2); }
 .btn:hover { background: var(--surface-3); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
 
 /* Hero */
 .hero { padding-top: 72px; }
@@ -54,11 +54,21 @@ nav a:hover { color: var(--text); background: var(--surface-2); }
 .fine { color: var(--muted); font-size: 14px; margin-top: 16px; }
 .fine a { color: var(--soft); }
 .screen, .window { margin: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.screen { margin-top: 48px; }
 .screen img, .window img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-/* Phone screenshots are wider than the Windows ones. */
-#android .window img { aspect-ratio: 1440 / 642; }
-#android .duo { margin-top: 24px; }
+
+/* A phone held sideways, drawn in CSS so it stays sharp. Every size is a share of its width, so it scales as one piece. */
+.phone { position: relative; isolation: isolate; aspect-ratio: 2.16; border-radius: 6.2% / 13.4%; background: linear-gradient(#2b2a30, #121115 12% 88%, #26252b);
+  box-shadow: 0 0 0 1.5px #6b6875, inset 0 0 0 1.5px #000, 0 24px 48px -16px #000c; }
+.phone img { position: absolute; inset: 3.3% 1.5%; width: 97%; height: 93.4%; object-fit: cover; border-radius: 4.8% / 10.8%; }
+/* The camera hole; the screenshots were taken with it on this side. */
+.phone::after { content: ""; position: absolute; right: 3.2%; top: 50%; width: 2.9%; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #2c3040 0 18%, #050506 45%); box-shadow: 0 0 0 1px #0008; }
+/* Power and volume, on what is the bottom edge this way round */
+.phone::before { content: ""; position: absolute; right: 22%; bottom: -.7%; z-index: -1; width: 23%; height: 2.5%; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #45434c 62%, #0000 62% 76%, #45434c 76%); }
+
+.devices { position: relative; margin: 48px 0 0; }
+.devices .screen { margin: 0; }
+.devices .phone { position: absolute; right: -1.5%; bottom: -9%; width: 45%; }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 48px 32px; }
 
 /* Sections */
 .section { padding-block: 96px; }
@@ -128,7 +138,7 @@ footer p { max-width: 80ch; }
   .feature { grid-template-columns: 1fr; gap: 24px; }
   .feature.flip .feature-text { order: 0; }
   .feature + .feature, .duo { margin-top: 64px; }
-  .duo { grid-template-columns: 1fr; gap: 40px; }
+  .duo, .phones { grid-template-columns: 1fr; gap: 40px; }
   .steps { grid-template-columns: 1fr; }
   .section { padding-block: 72px; }
 }
@@ -137,8 +147,19 @@ footer p { max-width: 80ch; }
   .section { padding-block: 56px; }
   .top nav a:not(:last-child) { display: none; }
   .nav-text { display: none; }
-  .cta .btn { flex: 1 1 100%; }
-  .screen { margin-top: 36px; }
+  .cta .btn { flex: 1 1 100%; min-height: 48px; }
+  /* Someone reading this on a phone is more likely after the Android app. */
+  .cta .for-android { order: -1; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cta .primary { background: var(--surface-2); border-color: var(--line-2); color: var(--text); }
+  .devices { display: flex; flex-direction: column-reverse; gap: 28px; margin-top: 36px; }
+  .devices .phone { position: relative; inset: auto; width: 100%; }
+  /* A whole Windows window is unreadable at this width, so show the part that matters, larger. */
+  .screen img, .window img { aspect-ratio: 1; object-position: 0 0; }
+  .window .title { object-position: 45% 0; }
+  .window .profile { object-position: 45% 0; }
+  .window .player { aspect-ratio: 4 / 3; object-position: 50% 0; }
+  .window .palette { object-position: 48% 0; }
+  .window .filters { object-position: 100% 0; }
   .section-head { margin-bottom: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {

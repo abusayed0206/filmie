@@ -1,6 +1,6 @@
 # Filmie: plan
 
-Windows desktop app for browsing movies and TV (TMDB), tracking what you watch (Trakt), seeing ratings and links (IMDb, Letterboxd, Rotten Tomatoes, Metacritic, Trakt), and playing video in a built-in player with adblocking.
+Windows and Android app for browsing movies and TV (TMDB), tracking what you watch (Trakt), seeing ratings and links (IMDb, Letterboxd, Rotten Tomatoes, Metacritic, Trakt), and playing video in a built-in player with adblocking.
 
 Last verified against official docs: **2026-11-01**. Re-check the sources at the bottom before changing an integration.
 
@@ -12,7 +12,7 @@ Last verified against official docs: **2026-11-01**. Re-check the sources at the
 |---|---|---|
 | Shell | **Tauri 2** (2.12.x) | Rust backend, uses Windows' WebView2 (installer ~10 MB), and has built-in hooks for loading extensions and blocking pop-ups. Pure-Rust UI kits (egui, iced, Slint) can't host web video players. |
 | Backend | Rust: `tauri`, `reqwest` (rustls), `serde`, `tokio`, `rusqlite` (bundled), `keyring`, `tauri-plugin-opener` | All network calls happen in Rust: no browser cross-origin errors, one place for keys, one cache. |
-| Frontend | **Open decision**: Svelte + TS (recommended) or Leptos | See §8. |
+| Frontend | Plain HTML, CSS and JavaScript in `ui/` | Embedded by Tauri without a frontend build. |
 | TMDB client | Small hand-written `reqwest` client | `tmdb-client-rs` is generated from an unofficial spec, untested, and requires every parameter. We need about 8 endpoints. |
 | Trakt client | Small hand-written `reqwest` client | Trakt changed auth in 2026. Old crates still use client secrets and `api.trakt.tv` for OAuth. |
 
@@ -27,15 +27,18 @@ filmie/
   src-tauri/
     build.rs          reads .env.local, embeds keys at compile time
     src/
-      main.rs         window setup, adblock hooks, commands
-      tmdb.rs         TMDB client
+      main.rs         desktop entry point
+      lib.rs          window setup, player injection, TMDB and other commands
+      keys.rs         compile-time API keys
+      adblock.rs      Android blocklist updates
       trakt.rs        Trakt auth, sync, write queue
       ratings.rs      Nanocrowd + MDBList ratings (built 2026-11-24)
-      links.rs        external link builder
-      db.rs           SQLite: cache, library mirror, settings
+      nanocrowd.rs    catalog, vibes and similar titles
+      db.rs           SQLite: cache, local history and Trakt stats data
     extensions/ubol/  uBlock Origin Lite, unpacked (GPLv3, shipped unmodified)
     capabilities/     IPC allowed only for local app pages
-  src/                frontend
+  ui/                 frontend and external links
+  scripts/android/    Android activity, ad blocking and fullscreen video
 ```
 
 The Trakt client ID is public by design (it appears in every sign-in URL), so embedding it is fine. No client secret is used anywhere.
@@ -43,9 +46,9 @@ The Trakt client ID is public by design (it appears in every sign-in URL), so em
 ## 3. TMDB
 
 - Base `https://api.themoviedb.org/3`, v3 API key from `TMDB`.
-- Detail page in one call: `/movie/{id}` or `/tv/{id}` with `append_to_response=external_ids,videos,credits,recommendations,watch/providers`.
-- Also: `/search/multi`, `/trending/all/week`, `/tv/{id}/season/{n}`.
-- Cache in SQLite for 7 days. TMDB terms allow up to 6 months.
+- Detail page in one call: `/movie/{id}` or `/tv/{id}` with `append_to_response=external_ids,videos,credits`.
+- Also: `/find/{imdb_id}`, `/person/{id}`, `/tv/{id}/season/{n}`.
+- `tmdb_cached` in `lib.rs` caches ID lookups for 30 days, movie details for 7 days and other responses for 1 day. TMDB terms allow up to 6 months.
 - Required: TMDB logo and "uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB" on the About page. "Where to watch" data comes from JustWatch and needs JustWatch credit.
 
 ## 4. Trakt (2026 API)
@@ -68,7 +71,7 @@ The Trakt client ID is public by design (it appears in every sign-in URL), so em
 - **Images:** hotlinking Trakt images is blocked and they must be cached. We use TMDB images instead.
 - **Up Next** has limited access for Standard apps, so next-episode logic is computed locally.
 - **App terms:**
-  - Trakt data can't be used in apps that promote piracy.
+  - [Trakt's API use policy](https://developer.trakt.tv/docs/api-use-policy) bans apps that promote piracy.
   - Watch the `trakt/trakt-api` GitHub discussions.
   - Add "Filmie uses Trakt but is not endorsed or certified by Trakt" to the About page.
   - Write a privacy note.
@@ -83,7 +86,7 @@ A desktop app has no `https://` callback address it owns, so PKCE's redirect rul
    - `400` pending: keep polling.
    - `429` slow down: increase the interval.
    - `404`, `409`, `410`, `418`: stop and show the reason.
-4. Store tokens in **Windows Credential Manager** (`keyring` crate), not in a file.
+4. Store tokens in **Windows Credential Manager** (`keyring` crate) or Android's private `secrets.json`.
 5. Sign out: `POST auth.trakt.tv/oauth/revoke` with `{token, client_id}`, then delete the stored tokens.
 
 **Refresh rules:**
@@ -164,14 +167,14 @@ MDBList, checked live 2026-11-24 with a free key: rating `source` names are `imd
 
 A rating from fewer votes than its source's `minVotes` in `lib.js` is left out, so a new title with one 10/10 vote doesn't top a sorted page.
 
-Links: IMDb from `imdb_id`. Rotten Tomatoes, Metacritic and Trakt come from Wikidata properties P1258, P1712 and P8013, found through TMDB `wikidata_id`. A search URL is the fallback.
+Links: IMDb from `imdb_id`. `ui/pages-title.js` uses the Trakt slug when available and search URLs for Rotten Tomatoes and Metacritic.
 
 Trakt's policy allows combining scores only if the app labels the result as its own combined score and names the sources. The Filmie score does both: it is labeled as Filmie's, and its tooltip names every source in it.
 
 ## 6. Player and adblocking
-- **Player:** an iframe loading user-configured URL templates (`{tmdb_id}`, `{season}`, `{episode}`). No sources are bundled. TMDB "where to watch" and trailers are shown on every detail page.
-- **Adblock A (recommended):** uBlock Origin Lite through `browser_extensions_enabled(true)` + `extensions_path(...)`.
-- **Adblock B (fallback):** Brave's `adblock` crate in WebView2's `WebResourceRequested` event, using the iframe-aware filter API (`RequestSourceKinds`).
+- **Player:** an iframe loading user-configured URL templates (`{tmdb_id}`, `{season}`, `{episode}`). No sources are bundled. Title pages link to a trailer when available.
+- **Windows ad blocking:** uBlock Origin Lite through `browser_extensions_enabled(true)` + `extensions_path(...)`.
+- **Android ad blocking:** `AdBlocker.kt` filters WebView requests using the lists merged by `adblock.rs`.
 - **Always:**
   - `on_new_window` denies pop-ups; external links open in the system browser.
   - `on_navigation` keeps the main window on app pages.
@@ -184,13 +187,13 @@ Trakt's policy allows combining scores only if the app labels the result as its 
 - **Still needed:** TMDB's terms ask for its logo as well as the attribution text, and the app only shows the text.
 
 ### Local database and performance (checked 2026-11-02)
-- **SQLite:** `filmie.sqlite3` caches TMDB and Trakt GET responses and holds Recently played. Lifetimes are in `cache_policy` (`trakt.rs`) and the `tmdb` command (`main.rs`): movies 7 days, TV 1 day, public Trakt lists 1 hour, search and related 1 day, user data 1 day but cleared by any write or activity change.
+- **SQLite:** `filmie.sqlite3` caches TMDB and Trakt GET responses and holds Recently played. Lifetimes are in `cache_policy` (`trakt.rs`) and the `tmdb_cached` (`lib.rs`): movies 7 days, TV 1 day, public Trakt lists 1 hour, search and related 1 day, user data 1 day but cleared by any write or activity change.
 - **Trakt sync:** `/sync/last_activities` has a timestamp per area (`movies.watched_at`, `movies.rated_at`, `movies.watchlisted_at`, `movies.paused_at`, `episodes.watched_at`, `episodes.paused_at`, `shows.rated_at`, `shows.watchlisted_at`), so only changed sections refetch: https://github.com/trakt/trakt-api/blob/main/projects/api/src/contracts/sync/schema/response/lastActivitiesResponseSchema.ts
 - **Local progress:** the player is cross-origin, so `app.js` can't read it. WebView2 runs `INJECT_PLAYER` in every frame, and that script reports the longest `<video>` over 60 seconds. Nothing is reported for players that hide their video, such as those using closed shadow DOM or DRM-only pages.
 - **Measured:** 1,000 cache lookups of 20 KB took about 10 ms in a release test. Time to first page in a browser test with 300 ms of simulated network delay fell from about 1,350 ms to about 290 ms, with no network call blocking the first page once the cache is warm. Lighthouse on the website scored 100 in all four categories on mobile and desktop (7 KB total, LCP 1.0 s on mobile).
 - **CI:** compiling the Tauri CLI took 20 of the first release run's 31 minutes, so the workflow now installs Tauri's prebuilt binary.
 
-## 7. Phases
+## 7. Original phases (see §8 for later decisions)
 0. **Test (about 1 day):**
    - uBO Lite blocks requests inside cross-origin iframes.
    - `on_new_window` stops pop-ups.
@@ -257,7 +260,7 @@ Run tests with `cargo test` (in `src-tauri/`) and `node --test tests/ui.test.js`
 - Full table in `specs/002-trakt-design-parity/contracts/api-usage.md`.
 
 **Original options:**
-1. **Video sources:** user-configured templates, nothing bundled. TMDB and Trakt terms both forbid use in apps that promote piracy, and Trakt can revoke the client ID.
+1. **Video sources:** user-configured templates, nothing bundled. Checked 2026-12-13. The [TMDB API terms](https://www.themoviedb.org/api-terms-of-use) prohibit API use that violates laws, regulations or anyone's rights, including intellectual property rights. They do not explicitly mention piracy. [Trakt's API use policy](https://developer.trakt.tv/docs/api-use-policy) explicitly bans apps that promote piracy. Trakt can revoke the client ID.
 2. **Frontend:** Svelte + TypeScript (recommended) or Leptos (all Rust).
 3. **Watch tracking:** manual "Mark watched" (chosen), estimated scrobble B, or real scrobble C later.
 4. **Adblock:** A, falling back to B if the test fails.

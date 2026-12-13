@@ -122,7 +122,7 @@ My server | https://example.com/movie/{tmdb_id} | https://example.com/tv/{tmdb_i
 
 ## How it works
 
-Filmie is a Tauri app: the window is a web page (WebView2 on Windows, WebView on Android) made of plain scripts in `ui/`, and everything that touches the network or the disk is a Rust command in `src-tauri/src/`. The page never makes a web request itself; it asks Rust, and Rust answers from a local SQLite cache when it can.
+Filmie is a Tauri app: the window is a web page (WebView2 on Windows, WebView on Android) made of plain scripts in `ui/`, and the page calls Rust commands in `src-tauri/src/` for API requests. Rust answers from a local SQLite cache when it can.
 
 ```mermaid
 flowchart LR
@@ -168,7 +168,7 @@ flowchart LR
 - **Browsing:** a page asks `core.js` for data, which calls the `tmdb` or `trakt` command. `db.rs` returns a fresh cached answer, or fetches one and keeps it, and falls back to an old copy when you're offline.
 - **Trakt:** signing in uses a device code, tokens live in Windows Credential Manager or, on Android, the app's private storage, and writes are sent at most once a second. A copy of your history in SQLite powers Profile stats without VIP.
 - **Nanocrowd:** a title's vibes, similar titles and audience rating come from Nanocrowd's catalog, matched to TMDB by title, year and IMDb id. Cards get their rating from an index of its 25 genre lists, rebuilt weekly. Its guest token is saved and renewed only when refused.
-- **Ratings:** `ratings.rs` answers for up to 100 cards at a time: Nanocrowd from that index, and every other source from MDBList in one batch request per 100 titles, once you've added a key. The key is stored the same way as the Trakt tokens, and only TMDB ids are sent. Sorting and filtering by rating runs in the page, on the numbers it got back.
+- **Ratings:** `ratings.js` sends up to 100 cards per call to `ratings.rs` (which accepts up to 200): Nanocrowd from that index, and every other source from MDBList in one batch request per 100 titles, once you've added a key. The key is stored the same way as the Trakt tokens, and only TMDB ids are sent. Sorting and filtering by rating runs in the page, on the numbers it got back.
 - **Playing:** the player loads your server in an iframe it can't read, so tracking stays manual. A script injected into the player's frames blocks ads and reports progress for Recently played.
 
 The diagram follows a graph of the code made with [graphify](https://github.com/safishamsi/graphify): 487 functions, types and files in 25 groups. Its most connected parts are the backend's shared `State` (42 links) and the SQLite store `Db` (29), which every TMDB, Trakt and Nanocrowd request goes through. To explore it yourself, run `/graphify` in Claude Code at the repository root; it writes an interactive `graphify-out/graph.html` (git-ignored).
@@ -214,12 +214,13 @@ flowchart LR
 | Workflow | Runs on | What it does |
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | Pushes to `main` and pull requests, except docs and `site/` | `cargo fmt --check` and the UI tests on Linux first, then `cargo clippy --all-targets -- -D warnings` and `cargo test` on Windows |
+| [`android.yml`](.github/workflows/android.yml) | Android, app or shared setup changes on `main` and `android`, pull requests to those branches, or a call from `release.yml` | Builds the arm64 debug APK or signs the release APK for publication. |
 | [`audit.yml`](.github/workflows/audit.yml) | Changes to `Cargo.toml` or `Cargo.lock`, and every Monday | `cargo audit` against the RustSec advisory database |
 | [`release.yml`](.github/workflows/release.yml) | `v*` tags, or by hand | Checks the tag matches the app version, builds the installer and the signed APK with the real keys and publishes them with SHA-256 checksums. A manual run only builds |
 | [`ubol.yml`](.github/workflows/ubol.yml) | Every Monday, or by hand | Opens a pull request when a newer uBlock Origin Lite is out, after checking its hash and permissions. |
 | [`site.yml`](.github/workflows/site.yml) | Changes in `site/` | `npm ci` and `wrangler deploy --dry-run`, to check the website's config and assets |
 
-CI compiles with placeholder keys, so forks and pull requests need no secrets. Only `release.yml` uses the `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` repository secrets.
+`ci.yml` compiles with placeholder keys. `release.yml` and `android.yml` use the `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` repository secrets when available.
 
 ### Publish a release
 

@@ -22,7 +22,7 @@ node --test --test-name-pattern=episodeAfter tests/ui.test.js # one UI test
 ```
 
 - A debug build with `FILMIE_DATA_DIR` set keeps its data in that folder, logs each real request to `requests.log` there, and refuses Trakt writes, so a real account can be tested safely. Add `WEBVIEW2_USER_DATA_FOLDER` for an empty profile, and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` to drive the window.
-- `.env.local` in the repo root is required to compile. `build.rs` bakes `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` into the binary, so never print their values. `TMDB` and `TRAKT` are XOR-masked with a per-build pad and read through `keys.rs`, so they don't appear as plain strings in the exe; they still travel in every request, so this only stops casual scraping.
+- `.env.local` in the repo root is required to compile. `build.rs` bakes `TMDB`, `TRAKT` and the optional `TRAKT_REDIRECT_URI` into the binary, so never print their values. `TMDB` and `TRAKT` are XOR-masked with a per-build pad and read through `keys.rs`, so they don't appear as plain strings in the exe; they still travel in every request, so this only stops casual scraping.
 - `scripts/fetch-ubol.ps1` downloads the pinned uBlock Origin Lite into the git-ignored `src-tauri/extensions/`. Without it the app still runs, with no extension adblocking.
 - The installer needs the Tauri CLI: `cargo install tauri-cli --version "^2" --locked`, then `cargo tauri build --bundles nsis`. Crates.io's newest tauri-cli is a 3.x alpha, so keep the `^2`.
 - `cargo fmt` uses `src-tauri/rustfmt.toml` (140 columns). CI runs `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`.
@@ -70,7 +70,7 @@ How pages work:
 
 **Local database (`src-tauri/src/db.rs`, `filmie.sqlite3` in the app data folder)**
 - Cards get pictures from the `art` command, a small entry per title lasting a month. `loadArt` in `cards.js` asks a few at a time, for cards still near the screen. Don't call `tmdb` per card.
-- `Db::through` caches `tmdb` and `trakt` GET responses, and falls back to an expired copy when a fetch fails, except on 401. Callers asking for the same key at once share one fetch (single-flight), so Rust-side callers need no deduping of their own. `ui/app.js` keeps no response cache of its own and only shares in-flight requests.
+- `Db::through` caches `tmdb` and `trakt` GET responses, and falls back to an expired copy when a fetch fails, except on 401. Callers asking for the same key at once share one fetch (single-flight), so Rust-side callers need no deduping of their own. `ui/core.js` keeps no response cache of its own and only shares in-flight requests.
 - User-specific Trakt responses are cleared by any Trakt write, a change in `/sync/last_activities`, and sign-out. `cache_policy` in `trakt.rs` sets the lifetimes.
 - The `history` table holds Recently played, one row per movie or show, and survives sign-out. The script in `INJECT_PLAYER` posts `{ __filmieProgress: { t, d } }` to the top frame, where `validProgress` in `lib.js` checks it. It stays at 0 for players that hide their `<video>`.
 - `trakt_history`, `trakt_ratings` and `sync_state` are a copy of the Trakt account, because `/users/{id}/stats` is VIP only. The `stats` command works everything out from them with no network. Signing out or signing in deletes them, and every write to them goes through `while_signed_in` so a fetch in flight can't restore them after sign-out.
@@ -80,9 +80,9 @@ How pages work:
 
 **Trakt (`src-tauri/src/trakt.rs`)**
 - Sign-in is the device-code flow, with no client secret.
-- Tokens live in Windows Credential Manager. Refresh tokens are single-use.
+- Tokens live in Windows Credential Manager or Android's private `secrets.json`. Refresh tokens are single-use.
 - `State::request` serializes writes to Trakt's limit of 1 per second and retries once on 429.
-- `sync` keeps a library mirror in `library.json`. It compares `/sync/last_activities` and refetches only the sections whose timestamps moved. The frontend's `write()` re-syncs after every write, and the lookups in `app.js` read that mirror.
+- `sync` keeps a library mirror in `library.json`. It compares `/sync/last_activities` and refetches only the sections whose timestamps moved. The frontend's `write()` re-syncs after every write, and the lookups in `core.js` read that mirror.
 - Items are identified by TMDB id.
 - Up next comes from `/sync/progress/watched`, because `/sync/watched/shows` no longer includes episodes.
 
@@ -97,7 +97,7 @@ How pages work:
 
 **Ratings (`src-tauri/src/ratings.rs`, `ui/ratings.js`)**
 - The `ratings` command takes up to 200 `{ kind, id, imdb, title, year }` and returns Nanocrowd's and, with `mdblist: true` and a saved key, MDBList's for each. MDBList entries are cached 8 hours per title under `mdblist <kind> <id>`, fetched 100 per request (`POST /tmdb/{movie,show}/`), and an expired copy is used when MDBList fails or asked Filmie to wait.
-- The MDBList key is the person's own, from Settings, kept in Windows Credential Manager as `mdblist-key` and sent only as the `apikey` query, which `log_request` never logs. reqwest names the URL in its errors, so errors from a request carrying a key (TMDB's `api_key` too) go through `without_url()`. A 401 or 403 pauses MDBList for an hour. `mdblist_status` reports the quota from response headers and `GET /user`.
+- The MDBList key is the person's own, from Settings, kept in Windows Credential Manager or Android's private `secrets.json` as `mdblist-key` and sent only as the `apikey` query, which `log_request` never logs. reqwest names the URL in its errors, so errors from a request carrying a key (TMDB's `api_key` too) go through `without_url()`. A 401 or 403 pauses MDBList for an hour. `mdblist_status` reports the quota from response headers and `GET /user`.
 - `RATING_SOURCES` in `lib.js` lists every source with its scale; `ratingsOf` puts each on 0-100 and adds the Filmie score, the average of the others. A rating sort weighs each score by its votes toward an average (`rankScore`, each source's `trust`), as IMDb's Top 250 does, unless `rank` ends in `.raw`. Trakt's terms allow a combined score only labeled as the app's own and naming its sources, so its tooltip names them. Ratings with fewer votes than the source's `minVotes` are left out.
 - MDBList's quota is spent only where its numbers show or decide the order: rich summary cards, title pages, a card source or rating sort or filter that needs it. `rateOne` joins the requests made within 30 ms into calls of 100 and keeps answers for 10 minutes, the one place the page keeps responses itself, so ranking and then painting the same cards asks once. `observeRatings` rates cards added together (a grid page, a row) as one group when any of them nears the screen, so pass it the whole batch (`observeArt` takes a list). In `requests.log` each MDBList batch shows how many ids it carried.
 
@@ -105,7 +105,7 @@ How pages work:
 
 **Player**
 - The iframe is cross-origin, so `app.js` can't read or change it. The toolbar sits above the iframe, and menus overlay it only while open.
-- `INJECT_PLAYER` in `main.rs` runs in every frame through `initialization_script_for_all_frames` and does nothing in the top frame or on YouTube. It removes ad nodes, retries autoplay and applies the preferred quality. It also wraps a global `window.Hls` so hls.js buffers 3 minutes ahead; players that bundle hls.js privately keep their own buffer.
+- `INJECT_PLAYER` in `src-tauri/src/lib.rs` runs in every frame through `initialization_script_for_all_frames` and does nothing in the top frame or on YouTube. It removes ad nodes, retries autoplay and applies the preferred quality. It also wraps a global `window.Hls` so hls.js buffers 3 minutes ahead; players that bundle hls.js privately keep their own buffer.
 - Trailers and videos play in `playVideo` in `controls.js`, an embedded YouTube player in a dialog. YouTube's terms require the `Referer` it gets from `strict-origin-when-cross-origin`, and forbid covering or changing the player.
 - `app.js` sends the quality as a `{ __filmieQuality }` `postMessage`, which the script relays to nested frames.
 - With Auto on, `rememberServer` keeps the server that won a title's race, by name, in `server-for`, and that title's next plays start there with no race. Picking Auto in the menu races again.
@@ -117,24 +117,25 @@ How pages work:
 **Ad blocking**
 - On Windows it is the bundled uBlock Origin Lite. The switch in Settings writes `adblock-off` in the data folder, which `run` reads before making the window, so it counts from the next start. `ubol.yml` opens a pull request every Monday if a newer version is out. uBOL has no supported way for a host to change its mode or lists, so don't build one.
 - Android's WebView runs no extensions, so `scripts/android/AdBlocker.kt` wraps Tauri's `WebViewClient` and answers requests to listed domains with an empty response. `adblock.rs` merges the lists (HaGeZi's pop-up and Pro++, AdGuard's DNS filter, all GPLv3, so never bundle them) into `adblock.txt` in the data folder, with AdGuard's exceptions as `@domain`, and `core.js` renews it weekly. `AdBlocker.kt` keeps it as sorted 64-bit hashes, about 3 MB for 374,000 addresses. Don't move up to HaGeZi's Ultimate: it also blocks IP lookups and bot checks that players need.
+- `scripts/android/Fullscreen.kt` wraps Tauri's `WebChromeClient` because wry's `onShowCustomView` immediately dismisses fullscreen video.
 - `syncAdblock` sends the on/off setting and the hosts of the person's own servers, which are never blocked. Requests made by YouTube frames pass untouched, for the same reason as `INJECT_PLAYER`.
 
-**Window lockdown (`main.rs`)**
+**Window lockdown (`src-tauri/src/lib.rs`)**
 - `on_navigation` keeps the top frame on app pages, and `on_new_window` denies every pop-up.
 - Links only open, in the system browser, if their host is in `EXTERNAL_HOSTS`. A new `target="_blank"` destination must be added there.
 - `capabilities/default.json` grants IPC to local pages only. Any new Tauri JS API needs its permission added.
 
-**Server list and preferences** live in `localStorage` (`sources`, `server`, `server-auto`, `quality`). `DEFAULT_SOURCES` is empty: Filmie ships with no video servers and users add their own. The README, `TERMS.md` and the website all state this, so keep them in step with the code. A saved `sources` value replaces the defaults entirely. `renderServers` in `app.js` is the Settings form: `buildServer` in `lib.js` joins the server link and structures into the saved `{ name, movie, tv, note, accent }` shape, and `MOVIE_STRUCTURES` and `TV_STRUCTURES` are host-free suggestions only.
+**Server list and preferences** live in `localStorage` (`sources`, `server`, `server-auto`, `quality`). `DEFAULT_SOURCES` is empty: Filmie ships with no video servers and users add their own. The README, `TERMS.md` and the website all state this, so keep them in step with the code. A saved `sources` value replaces the defaults entirely. `renderServers` in `pages-me.js` is the Settings form: `buildServer` in `lib.js` joins the server link and structures into the saved `{ name, movie, tv, note, accent }` shape, and `MOVIE_STRUCTURES` and `TV_STRUCTURES` are host-free suggestions only.
 
 ## Docs
 
 - `docs/PLAN.md` is the running record of API facts, decisions and sources. Before changing a Trakt, TMDB, Tauri or WebView2 integration, re-check the official docs, since Trakt changed a lot in 2026 and older sources are often wrong. Record what you find there with links. For Trakt, the source is the guides and contracts in github.com/trakt/trakt-api.
 - `specs/002-trakt-design-parity/` holds the spec, contracts and task list for the Trakt redesign, and `contracts/api-usage.md` lists which endpoint each page uses.
-- Parts of the plan describe the original design, not the code. `tmdb.rs`, `links.rs` and a `src/` frontend don't exist, and `ratings.rs` uses Nanocrowd and MDBList, not OMDb and Wikidata. Trust the code. The plan also records that TMDB and Trakt terms forbid use in apps that promote piracy, and that Trakt can revoke the client ID.
+- The plan preserves the original options and dated decisions. Trakt forbids apps that promote piracy and can revoke the client ID. TMDB prohibits API use that violates laws, regulations or anyone's rights, including intellectual property rights.
 - Known limits are marked in code with `shortcut:` comments.
 
 ## CI and releases
 
 - `.github/workflows/`: `ci.yml` (format, UI tests, Clippy, Rust tests), `audit.yml` (`cargo audit`), `release.yml` (`v*` tags) and `site.yml` (website dry-run deploy check). `.github/actions/setup` holds the shared Rust, cache, uBlock and key setup.
-- CI compiles with placeholder keys. Only `release.yml` uses the real `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` secrets.
+- `ci.yml` compiles with placeholder keys. `release.yml` and `android.yml` use the `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` secrets when available.
 - A release tag must match `version` in `src-tauri/tauri.conf.json`. `release.yml` publishes `Filmie-Setup-x64.exe` and `Filmie-Android-arm64.apk`, and the website and README link to those fixed names through `releases/latest/download/`.

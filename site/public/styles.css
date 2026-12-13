@@ -3,7 +3,7 @@
 
 /* The page runs like a film: a red title card, a dark screening, end credits, then the lights come up. Yellow is for subtitles only. */
 :root {
-  --red: #c8313a; --deep: #7d1820; --black: #000; --white: #fff; --subtitle: #ffdc5e; --ink: #1c1114; --ink-soft: #5d4d51; --dim: #a9a2a4;
+  --red: #c8313a; --black: #000; --white: #fff; --subtitle: #ffdc5e; --ink: #1c1114; --ink-soft: #5d4d51; --dim: #a9a2a4;
   --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
   --text: Roboto, system-ui, -apple-system, sans-serif;
   font: 17px/1.55 var(--text);

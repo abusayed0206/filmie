@@ -56,6 +56,9 @@ nav a:hover { color: var(--text); background: var(--surface-2); }
 .screen, .window { margin: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .screen { margin-top: 48px; }
 .screen img, .window img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+/* Phone screenshots are wider than the Windows ones. */
+#android .window img { aspect-ratio: 1440 / 642; }
+#android .duo { margin-top: 24px; }
 
 /* Sections */
 .section { padding-block: 96px; }
@@ -103,6 +106,7 @@ details p { padding-bottom: 20px; max-width: 64ch; }
 .closing { border-top: 1px solid var(--line); }
 .closing-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
 .closing-inner p { color: var(--muted); margin-top: 8px; }
+.closing-inner .cta { margin-top: 0; }
 
 footer { padding-block: 32px 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 footer nav { display: flex; flex-wrap: wrap; margin: 0 -12px 12px; }

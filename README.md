@@ -4,9 +4,9 @@
 [![Latest release](https://img.shields.io/github/v/release/abusayed0206/filmie)](https://github.com/abusayed0206/filmie/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Filmie is a lightweight Windows app for browsing movies and TV shows and keeping your [Trakt](https://trakt.tv) history up to date. It can also play video in a built-in player from servers you add yourself.
+Filmie is a lightweight app for Windows and Android for browsing movies and TV shows and keeping your [Trakt](https://trakt.tv) history up to date. It can also play video in a built-in player from servers you add yourself.
 
-**[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
+**[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
 > **Filmie doesn't host, store or serve any content.** It includes no video servers. It only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
@@ -20,7 +20,7 @@ These are the real app, signed in to a real Trakt account.
 
 | Title page | Player |
 |---|---|
-| <img src="site/public/shots/title-960.webp" alt="Inception's title page with its play button and a word cloud of its vibes"> | <img src="site/public/shots/player-960.webp" alt="The player with the episode menu open"> |
+| <img src="site/public/shots/title-960.webp" alt="Inception's title page with its play button and a word cloud of its vibes"> | <img src="site/public/shots/player-960.webp" alt="The player showing the open film Big Buck Bunny"> |
 | **Stats** | **Discover** |
 | <img src="site/public/shots/profile-960.webp" alt="The Profile page with totals, top genres, ratings and activity"> | <img src="site/public/shots/discover-960.webp" alt="Discover with Trending, Releases and Anticipated rows"> |
 | **Ctrl+K palette** | **Filters** |
@@ -53,6 +53,8 @@ The player shows a trailer because Filmie ships with no video servers.
 2. Run the installer.
 
 Filmie needs 64-bit Windows 10 or 11. The installer adds Microsoft's WebView2 runtime if it's missing.
+
+On Android, download [`Filmie-Android-arm64.apk`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk) and open it; your browser asks for permission to install apps the first time. It needs an arm64 phone with Android 7 or later, and runs in landscape. Install newer versions over it.
 
 The installer isn't code-signed yet, so Windows SmartScreen may warn you. To continue, choose **More info**, then **Run anyway**.
 
@@ -181,14 +183,15 @@ flowchart LR
   ui --> rust
   deps[Cargo.lock change<br/>or weekly] --> audit[cargo audit]
   site[Change in site/] --> dry[wrangler deploy --dry-run]
-  tag[v* tag] --> build[Build NSIS installer<br/>windows] --> release[GitHub release<br/>Filmie-Setup-x64.exe]
+  tag[v* tag] --> build[Build NSIS installer<br/>windows] --> release[GitHub release<br/>Filmie-Setup-x64.exe<br/>Filmie-Android-arm64.apk]
+  tag --> apk[Build and sign the APK<br/>linux] --> release
 ```
 
 | Workflow | Runs on | What it does |
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | Pushes to `main` and pull requests, except docs and `site/` | `cargo fmt --check` and the UI tests on Linux first, then `cargo clippy --all-targets -- -D warnings` and `cargo test` on Windows |
 | [`audit.yml`](.github/workflows/audit.yml) | Changes to `Cargo.toml` or `Cargo.lock`, and every Monday | `cargo audit` against the RustSec advisory database |
-| [`release.yml`](.github/workflows/release.yml) | `v*` tags, or by hand | Checks the tag matches the app version, builds the installer with the real keys and publishes it with its SHA-256 checksum. A manual run only builds |
+| [`release.yml`](.github/workflows/release.yml) | `v*` tags, or by hand | Checks the tag matches the app version, builds the installer and the signed APK with the real keys and publishes them with SHA-256 checksums. A manual run only builds |
 | [`site.yml`](.github/workflows/site.yml) | Changes in `site/` | `npm ci` and `wrangler deploy --dry-run`, to check the website's config and assets |
 
 CI compiles with placeholder keys, so forks and pull requests need no secrets. Only `release.yml` uses the `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` repository secrets.
@@ -198,7 +201,7 @@ CI compiles with placeholder keys, so forks and pull requests need no secrets. O
 1. Set `version` in `src-tauri/tauri.conf.json`.
 2. Push a matching tag, such as `v0.2.0`.
 
-The installer is always named `Filmie-Setup-x64.exe`, so the download links on the website and in this README always point to the latest release.
+The installer is always named `Filmie-Setup-x64.exe`, and the APK `Filmie-Android-arm64.apk`, so the download links on the website and in this README always point to the latest release.
 
 ### Deploy the website
 

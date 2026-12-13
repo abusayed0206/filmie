@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Filmie is a Windows desktop app (Tauri 2, WebView2) for browsing movies and TV via TMDB, tracking with Trakt, and playing video from configurable servers in an iframe.
+Filmie is a Windows and Android app (Tauri 2) for browsing movies and TV via TMDB, tracking with Trakt, and playing video from configurable servers in an iframe.
 
 ## Commands
 
@@ -132,4 +132,4 @@ How pages work:
 
 - `.github/workflows/`: `ci.yml` (format, UI tests, Clippy, Rust tests), `audit.yml` (`cargo audit`), `release.yml` (`v*` tags) and `site.yml` (website dry-run deploy check). `.github/actions/setup` holds the shared Rust, cache, uBlock and key setup.
 - CI compiles with placeholder keys. Only `release.yml` uses the real `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` secrets.
-- A release tag must match `version` in `src-tauri/tauri.conf.json`. The installer is published as `Filmie-Setup-x64.exe`, and the website and README link to that fixed name through `releases/latest/download/`.
+- A release tag must match `version` in `src-tauri/tauri.conf.json`. `release.yml` publishes `Filmie-Setup-x64.exe` and `Filmie-Android-arm64.apk`, and the website and README link to those fixed names through `releases/latest/download/`.

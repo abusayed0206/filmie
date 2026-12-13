@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Filmie: Movie and TV Tracker for Windows with Trakt Sync</title>
-  <meta name="description" content="Filmie is a free, open-source Windows app to browse movies and TV shows, sync your Trakt history, see your stats and play from servers you add yourself. No telemetry.">
+  <title>Filmie: Movie and TV Tracker for Windows and Android</title>
+  <meta name="description" content="Filmie is a free, open-source app for Windows and Android to browse movies and TV shows, sync your Trakt history, see your stats and play from servers you add yourself. No telemetry.">
   <link rel="canonical" href="https://filmie.sayed.app/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#16141a">
@@ -16,7 +16,7 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Filmie">
-  <meta property="og:title" content="Filmie: Movie and TV Tracker for Windows">
+  <meta property="og:title" content="Filmie: Movie and TV Tracker for Windows and Android">
   <meta property="og:description" content="Browse movies and TV shows, sync your Trakt history, see your stats and stay in control of what gets marked as watched. Free and open source.">
   <meta property="og:url" content="https://filmie.sayed.app/">
   <meta property="og:image" content="https://filmie.sayed.app/og.png">
@@ -31,12 +31,12 @@
     "@type": "SoftwareApplication",
     "name": "Filmie",
     "url": "https://filmie.sayed.app/",
-    "description": "A free, open-source Windows app to browse movies and TV shows, sync your Trakt history and play from servers you add yourself.",
+    "description": "A free, open-source app for Windows and Android to browse movies and TV shows, sync your Trakt history and play from servers you add yourself.",
     "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Windows 10, Windows 11",
-    "processorRequirements": "x64",
-    "softwareVersion": "0.6.0",
-    "downloadUrl": "https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe",
+    "operatingSystem": "Windows 10, Windows 11, Android 7.0 or later",
+    "processorRequirements": "x64 on Windows, arm64 on Android",
+    "softwareVersion": "0.7.0",
+    "downloadUrl": "https://github.com/abusayed0206/filmie/releases/latest",
     "screenshot": "https://filmie.sayed.app/shots/home-1440.webp",
     "license": "https://github.com/abusayed0206/filmie/blob/main/LICENSE",
     "isAccessibleForFree": true,
@@ -60,29 +60,30 @@
       <a class="logo" href="/" aria-label="Filmie home"><img src="/favicon.svg" width="24" height="24" alt="">Filmie</a>
       <nav aria-label="Main">
         <a href="#tour">Tour</a>
+        <a href="#android">Android</a>
         <a href="#features">Features</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/abusayed0206/filmie" aria-label="Filmie on GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg><span class="nav-text">GitHub</span></a>
       </nav>
-      <a class="btn primary small" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe">Download</a>
+      <a class="btn primary small" href="#download">Download</a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero">
       <div class="wrap hero-copy">
-        <h1>A movie and TV tracker for Windows, with Trakt sync</h1>
+        <h1>A movie and TV tracker for Windows and Android, with Trakt sync</h1>
         <p class="lede">Browse what's on, keep your Trakt history in step and play from servers you add yourself. Nothing is marked as watched until you say so.</p>
         <div class="cta">
           <a class="btn primary" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
-          <a class="btn" href="#tour">See the tour</a>
+          <a class="btn" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
         </div>
-        <p class="fine">Version 0.6 · Free and open source · Windows 10 or 11, 64-bit · <a href="https://github.com/abusayed0206/filmie/releases">All releases</a></p>
+        <p class="fine">Version 0.7 · Free and open source · Windows 10 or 11, 64-bit · Android 7 or later, arm64 · <a href="https://github.com/abusayed0206/filmie/releases">All releases</a></p>
       </div>
       <div class="wrap">
         <figure class="screen">
           <img src="/shots/home-1440.webp" srcset="/shots/home-960.webp 960w, /shots/home-1440.webp 1440w" sizes="(max-width: 1180px) 100vw, 1120px"
-              width="1440" height="900" fetchpriority="high" alt="Filmie's Home page: the side rail, a Media, Shows and Movies switch, Continue Watching with Criminal Minds, Elementary and Fargo, and Start Watching posters, each with a play button.">
+              width="1440" height="900" fetchpriority="high" alt="Filmie's Home page: the side rail, a Media, Shows and Movies switch, Continue Watching with The Mandalorian, The X-Files and Criminal Minds, and Start Watching posters, each with a play button.">
         </figure>
       </div>
     </section>
@@ -106,7 +107,7 @@
           </div>
           <figure class="window">
             <img src="/shots/title-1440.webp" srcset="/shots/title-960.webp 960w, /shots/title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
-              width="1440" height="900" loading="lazy" decoding="async" alt="Inception's title page: poster, overview, a play button, and a word cloud of its vibes led by dream, action and complex.">
+              width="1440" height="900" loading="lazy" decoding="async" alt="Inception's title page: poster, overview, ratings, a play button, and a word cloud of its vibes led by dream, action and complex.">
           </figure>
         </article>
 
@@ -122,14 +123,14 @@
           </div>
           <figure class="window">
             <img src="/shots/player-1440.webp" srcset="/shots/player-960.webp 960w, /shots/player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
-              width="1440" height="900" loading="lazy" decoding="async" alt="The player on Fargo season 3 with the episode menu open, and buttons for Details, Episodes, the server, Mark Watched, Watchlist and Next.">
+              width="1440" height="900" loading="lazy" decoding="async" alt="The player showing the open film Big Buck Bunny, with buttons above the video for Details, the server, Mark Watched, Watchlist and fullscreen.">
           </figure>
         </article>
 
         <article class="feature">
           <div class="feature-text">
             <h3>Stats</h3>
-            <p>Filmie keeps a copy of your Trakt history on your PC and works out your totals, top genres, ratings and monthly activity from it. No VIP needed, and it works offline.</p>
+            <p>Filmie keeps a copy of your Trakt history on your device and works out your totals, top genres, ratings and monthly activity from it. No VIP needed, and it works offline.</p>
             <ul class="ticks">
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Movies, shows, episodes and time watched</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>A daily streak on Home</li>
@@ -138,7 +139,7 @@
           </div>
           <figure class="window">
             <img src="/shots/profile-1440.webp" srcset="/shots/profile-960.webp 960w, /shots/profile-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 640px"
-              width="1440" height="900" loading="lazy" decoding="async" alt="The Profile page: 862 movies, 148 shows, 5,035 episodes and 243 days watched, with top genres, ratings and a 24-month activity chart.">
+              width="1440" height="900" loading="lazy" decoding="async" alt="The Profile page: 870 movies, 150 shows, 5,054 episodes and 244 days watched, with top genres, ratings and a 24-month activity chart.">
           </figure>
         </article>
 
@@ -153,46 +154,76 @@
           <figure class="duo-item">
             <div class="window">
               <img src="/shots/filters-1440.webp" srcset="/shots/filters-960.webp 960w, /shots/filters-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
-              width="1440" height="900" loading="lazy" decoding="async" alt="The filter drawer with genre, availability, decade, runtime, Trakt rating, certification, region and status filters.">
+              width="1440" height="900" loading="lazy" decoding="async" alt="The Sort and filter drawer, with a sort order and a range for each rating source.">
             </div>
-            <figcaption><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span><b>Filters.</b> Genre, decade, runtime, rating and more on every chart, saved as your default.</span></figcaption>
+            <figcaption><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span><b>Sort and filter.</b> By any rating source, genre, decade, runtime and more, saved as your default.</span></figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <section id="features" class="section alt" aria-labelledby="features-title">
+    <section id="android" class="section alt" aria-labelledby="android-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="android-title">On Android</h2>
+          <p class="sub">The same library on your phone, held sideways. Every page is built for landscape, with a slim menu at your thumb and the video at full height.</p>
+        </header>
+        <figure class="window">
+          <img src="/shots/android-home-1440.webp" srcset="/shots/android-home-960.webp 960w, /shots/android-home-1440.webp 1440w" sizes="(max-width: 1180px) 100vw, 1120px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="Filmie's Home on an Android phone held sideways: a menu on the left, tabs for Continue Watching, Calendar and Recommended, and a row of shows with play buttons.">
+        </figure>
+        <div class="duo">
+          <figure class="duo-item">
+            <div class="window">
+              <img src="/shots/android-title-1440.webp" srcset="/shots/android-title-960.webp 960w, /shots/android-title-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="Inception's title page on a phone, with the poster, ratings and a play button over the film's backdrop.">
+            </div>
+            <figcaption><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><b>Title pages.</b> Poster, ratings and Play on one screen.</span></figcaption>
+          </figure>
+          <figure class="duo-item">
+            <div class="window">
+              <img src="/shots/android-player-1440.webp" srcset="/shots/android-player-960.webp 960w, /shots/android-player-1440.webp 1440w" sizes="(max-width: 900px) 100vw, 548px"
+              width="1440" height="642" loading="lazy" decoding="async" alt="The Android player showing the open film Big Buck Bunny, with a strip of buttons beside the video.">
+            </div>
+            <figcaption><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><b>Player.</b> Controls sit beside the video, never on top of it.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section" aria-labelledby="features-title">
       <div class="wrap">
         <header class="section-head">
           <h2 id="features-title">Features</h2>
         </header>
         <dl class="facts">
           <div><dt>Browse what's on</dt><dd>Trending, popular, anticipated, box office and the weekly charts, plus a calendar of what's coming out.</dd></div>
+          <div><dt>Ratings side by side</dt><dd>Nanocrowd, Trakt and TMDB scores on title pages, and IMDb, Rotten Tomatoes, Metacritic and Letterboxd with your own free MDBList key.</dd></div>
           <div><dt>Browse by vibe</dt><dd>Nanocrowd's genres with the words viewers use for them, and each movie's vibes as a word cloud.</dd></div>
           <div><dt>Sync with Trakt</dt><dd>Up next, continue watching, watchlist, lists, history and recommendations, kept in step in the background.</dd></div>
           <div><dt>Marked only when you say</dt><dd>No check-ins and no scrobbling. Near the end of a video Filmie asks; your history changes only when you press it.</dd></div>
           <div><dt>Bring your own servers</dt><dd>Filmie ships with none. Add the servers you have the right to use; Auto picks the sharpest and remembers it for each title.</dd></div>
           <div><dt>Fast and offline-ready</dt><dd>Pages come from a local cache first, so they open instantly and still work when the network doesn't.</dd></div>
-          <div><dt>Private by default</dt><dd>No accounts, analytics or telemetry of its own. Your data stays on your PC and with services you choose.</dd></div>
+          <div><dt>Private by default</dt><dd>No accounts, analytics or telemetry of its own. Your data stays on your device and with services you choose.</dd></div>
           <div><dt>Free and open source</dt><dd>MIT licensed, with the code and every release on GitHub.</dd></div>
         </dl>
       </div>
     </section>
 
-    <section id="how" class="section" aria-labelledby="how-title">
+    <section id="how" class="section alt" aria-labelledby="how-title">
       <div class="wrap">
         <header class="section-head">
           <h2 id="how-title">Get started</h2>
         </header>
         <ol class="steps">
-          <li><h3>Install</h3><p>Download the installer and run it. It adds Microsoft's WebView2 runtime if your PC needs it.</p></li>
+          <li><h3>Install</h3><p>On Windows, run the installer; it adds Microsoft's WebView2 runtime if your PC needs it. On Android, open the APK and allow your browser to install apps.</p></li>
           <li><h3>Connect Trakt</h3><p>Sign in with a short code to bring in your library. It's optional, so you can browse without an account.</p></li>
           <li><h3>Add a server</h3><p>Filmie includes none. Add yours in Settings with its link and how its addresses are built.</p></li>
         </ol>
       </div>
     </section>
 
-    <section id="faq" class="section alt" aria-labelledby="faq-title">
+    <section id="faq" class="section" aria-labelledby="faq-title">
       <div class="wrap narrow">
         <header class="section-head">
           <h2 id="faq-title">FAQ</h2>
@@ -201,18 +232,22 @@
         <details><summary>Is it free?</summary><p>Yes. Filmie is free and open source under the MIT License.</p></details>
         <details><summary>Do I need a Trakt account?</summary><p>No, you can browse without one. You need a free Trakt account for your library, recommendations, stats and watch tracking. Trakt VIP isn't needed.</p></details>
         <details><summary>Why does Windows show a warning when I install it?</summary><p>The installer isn't code-signed yet, so SmartScreen may warn you. To continue, choose More info, then Run anyway. Each release lists a SHA-256 checksum you can verify first.</p></details>
-        <details><summary>Does it work on Mac or Linux?</summary><p>Not at the moment. Filmie runs on 64-bit Windows 10 and 11.</p></details>
-        <details><summary>Are the screenshots real?</summary><p>Yes. They're taken from the app itself, signed in to the developer's own Trakt account, playing from a server the developer added. Filmie itself ships with no video servers.</p></details>
+        <details><summary>Is the Android app on Google Play?</summary><p>No. Download the APK here or from GitHub, and install newer versions over it the same way. It needs an arm64 phone with Android 7 or later. It removes known ads inside players and blocks pop-ups, but unlike the Windows app it doesn't include uBlock Origin Lite.</p></details>
+        <details><summary>Does it work on iPhone, Mac or Linux?</summary><p>Not at the moment. Filmie runs on 64-bit Windows 10 and 11 and on Android.</p></details>
+        <details><summary>Are the screenshots real?</summary><p>Yes. They're taken from the app itself, signed in to the developer's own Trakt account. The player shows Big Buck Bunny, an open film by the Blender Foundation, from the Internet Archive. Filmie itself ships with no video servers.</p></details>
       </div>
     </section>
 
-    <section class="section closing">
+    <section id="download" class="section closing">
       <div class="wrap closing-inner">
         <div>
           <h2>Download Filmie</h2>
-          <p>Version 0.6 for Windows 10 and 11. Free, open source, about a minute to install.</p>
+          <p>Version 0.7 for Windows 10 and 11, and Android 7 or later. Free, open source, about a minute to install.</p>
         </div>
-        <a class="btn primary" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
+          <a class="btn" href="https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Android</a>
+        </div>
       </div>
     </section>
   </main>

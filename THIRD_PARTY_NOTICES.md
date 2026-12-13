@@ -42,7 +42,14 @@ The website uses the Latin subset of League Gothic for its headings. The app doe
 
 ## HaGeZi DNS blocklists
 
-The Android app downloads the pop-up ads and light lists while it runs. They are not included in the app.
+The Android app downloads the pop-up ads and Pro++ lists while it runs. They are not included in the app.
 
 - License: [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE)
 - Source: <https://github.com/hagezi/dns-blocklists>
+
+## AdGuard DNS filter
+
+The Android app downloads this list while it runs. It is not included in the app.
+
+- License: [GPL-3.0](https://github.com/AdguardTeam/AdGuardSDNSFilter/blob/master/LICENSE)
+- Source: <https://github.com/AdguardTeam/AdGuardSDNSFilter>

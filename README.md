@@ -53,7 +53,7 @@ The player shots show [Big Buck Bunny](https://peach.blender.org), an open film 
 - **Use your own servers:** add as many as you like and switch between them while watching. Auto picks the sharpest and remembers it for each title.
 - **Finish and record:** near the end of a movie or episode, Filmie offers to add it to your Trakt history. Nothing is sent unless you press it.
 - **Find more info:** links to IMDb, Letterboxd, TMDB, Rotten Tomatoes, Metacritic and Trakt.
-- **Watch distraction-free:** fullscreen mode, and pop-ups from embedded pages are blocked. On Windows, the bundled uBlock Origin Lite blocks ads too. On Android, Filmie only removes ads it recognizes inside the player, so some can get through.
+- **Watch distraction-free:** fullscreen mode, and pop-ups from embedded pages are blocked. Ads inside players are blocked too: by the bundled uBlock Origin Lite on Windows, and on Android by a list of over 370,000 ad and pop-up addresses that renews itself weekly. You can turn either off in **Settings → Playback**. Ads built into a video, or served from the same address as it, can still show.
 
 ## Install
 
@@ -200,6 +200,7 @@ flowchart LR
 | [`ci.yml`](.github/workflows/ci.yml) | Pushes to `main` and pull requests, except docs and `site/` | `cargo fmt --check` and the UI tests on Linux first, then `cargo clippy --all-targets -- -D warnings` and `cargo test` on Windows |
 | [`audit.yml`](.github/workflows/audit.yml) | Changes to `Cargo.toml` or `Cargo.lock`, and every Monday | `cargo audit` against the RustSec advisory database |
 | [`release.yml`](.github/workflows/release.yml) | `v*` tags, or by hand | Checks the tag matches the app version, builds the installer and the signed APK with the real keys and publishes them with SHA-256 checksums. A manual run only builds |
+| [`ubol.yml`](.github/workflows/ubol.yml) | Every Monday, or by hand | Opens a pull request when a newer uBlock Origin Lite is out, after checking its hash and permissions. |
 | [`site.yml`](.github/workflows/site.yml) | Changes in `site/` | `npm ci` and `wrangler deploy --dry-run`, to check the website's config and assets |
 
 CI compiles with placeholder keys, so forks and pull requests need no secrets. Only `release.yml` uses the `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` repository secrets.

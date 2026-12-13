@@ -114,8 +114,9 @@ How pages work:
 - Auto server (`server-auto` in `localStorage`, on until a server is picked by hand) loads every other server in hidden `.player-probe` frames. They get `{ __filmieProbe }`, which keeps them muted and silent about progress, and every frame posts `{ __filmieVideo: { h } }` with its tallest video. After 8 seconds `betterServer` in `lib.js` decides whether to switch.
 - Changing episode or server inside the player replaces history instead of adding to it, and Back uses `navigation.back()`, which skips the entries the iframe adds.
 
-**Ad blocking on Android**
-- The WebView runs no extensions, so `scripts/android/AdBlocker.kt` wraps Tauri's `WebViewClient` and answers requests to listed domains with an empty response. `adblock.rs` downloads the list (HaGeZi's pop-up and light lists, GPLv3, so never bundle them) to `adblock.txt` in the data folder, and `core.js` renews it weekly.
+**Ad blocking**
+- On Windows it is the bundled uBlock Origin Lite. The switch in Settings writes `adblock-off` in the data folder, which `run` reads before making the window, so it counts from the next start. `ubol.yml` opens a pull request every Monday if a newer version is out. uBOL has no supported way for a host to change its mode or lists, so don't build one.
+- Android's WebView runs no extensions, so `scripts/android/AdBlocker.kt` wraps Tauri's `WebViewClient` and answers requests to listed domains with an empty response. `adblock.rs` merges the lists (HaGeZi's pop-up and Pro++, AdGuard's DNS filter, all GPLv3, so never bundle them) into `adblock.txt` in the data folder, with AdGuard's exceptions as `@domain`, and `core.js` renews it weekly. `AdBlocker.kt` keeps it as sorted 64-bit hashes, about 3 MB for 374,000 addresses. Don't move up to HaGeZi's Ultimate: it also blocks IP lookups and bot checks that players need.
 - `syncAdblock` sends the on/off setting and the hosts of the person's own servers, which are never blocked. Requests made by YouTube frames pass untouched, for the same reason as `INJECT_PLAYER`.
 
 **Window lockdown (`main.rs`)**

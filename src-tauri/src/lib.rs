@@ -1,3 +1,4 @@
+mod adblock;
 mod db;
 mod keys;
 mod nanocrowd;
@@ -274,6 +275,7 @@ const EXTERNAL_HOSTS: &[&str] = &[
     "youtube.com",
     "myanimelist.net",
     "mdblist.com",
+    "github.com",
 ];
 
 fn is_external_allowed(url: &Url) -> bool {
@@ -461,7 +463,9 @@ pub fn run() {
             ratings::ratings,
             ratings::mdblist_status,
             ratings::mdblist_set_key,
-            ratings::mdblist_forget_key
+            ratings::mdblist_forget_key,
+            adblock::adblock_info,
+            adblock::adblock_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Filmie");

@@ -14,10 +14,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import java.io.File
+import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
     private var playerMode = false
     private var camera = "null"
+    private var adBlocker: AdBlocker? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -45,10 +48,20 @@ class MainActivity : TauriActivity() {
             sendCamera(webView)
             WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), androidx.core.graphics.Insets.NONE).build()
         }
+        // Posted, because Tauri sets its own client right after this call.
+        webView.post {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_CLIENT)) return@post
+            adBlocker = AdBlocker(WebViewCompat.getWebViewClient(webView), File(applicationInfo.dataDir, "adblock.txt")).also { webView.webViewClient = it }
+        }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         WebViewCompat.addWebMessageListener(webView, "FilmiePlayer", setOf("http://tauri.localhost")) { _, message, _, mainFrame, _ ->
             if (mainFrame && message.type == WebMessageCompat.TYPE_STRING) {
-                when (message.data) {
+                val data = message.data.orEmpty()
+                if (data.startsWith("adblock ")) {
+                    val setting = JSONObject(data.removePrefix("adblock "))
+                    val allow = setting.getJSONArray("allow")
+                    adBlocker?.configure(setting.getBoolean("on"), List(allow.length()) { allow.getString(it) }.toSet())
+                } else when (data) {
                     "fullscreen", "player" -> showImmersive(true)
                     "idle" -> showImmersive(false)
                     "camera" -> sendCamera(webView)

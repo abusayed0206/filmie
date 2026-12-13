@@ -255,7 +255,10 @@ Object.assign(pages, {
         <div class="card-head"><h2>Playback</h2><p class="muted">Nothing is marked watched on Trakt until you press Mark watched.</p></div>
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
-        ${field('Ad blocking', isAndroid ? 'Filmie removes known ad elements from embedded players and blocks new windows.' : 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
+        ${isAndroid
+          ? field('Ad blocking', '<span id="adblock-info">Checking…</span>', `<button id="adblock-update" class="btn">Update now</button>
+            <select id="adblock" aria-label="Ad blocking"><option value="on">On</option><option value="off" ${getAdblock() ? '' : 'selected'}>Off</option></select>`)
+          : field('Ad blocking', 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
         ${isAndroid ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
       </section>
       <section class="card">
@@ -270,7 +273,7 @@ Object.assign(pages, {
         <a href="https://www.themoviedb.org/" target="_blank">themoviedb.org</a></p>
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
         <p>Vibes and audience ratings from Nanocrowd. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
-        ${isAndroid ? '' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
+        ${isAndroid ? '<p>Ad block list by HaGeZi (GPLv3), <a href="https://github.com/hagezi/dns-blocklists" target="_blank">source</a>. Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
         <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${isAndroid ? 'private app storage until removed or uninstalled' : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
     if (pendingTrakt) showTraktCode($('trakt-box'), pendingTrakt);
@@ -293,6 +296,18 @@ Object.assign(pages, {
     }, console.warn);
     busy($('clear-cache'), async () => { await invoke('cache_clear'); await showCache(); toast('Cache cleared'); });
     busy($('clear-recent'), async () => { await invoke('history_clear'); toast('Recently played cleared'); });
+    if (isAndroid) {
+      const showAdblock = async () => {
+        const i = await invoke('adblock_info');
+        const info = $('adblock-info');
+        if (info) info.textContent = !getAdblock() ? 'Off. Ads from known addresses can load.'
+          : i.count ? `Blocks ${num(i.count)} known ad and pop-up addresses inside players. List updated ${shortDate(new Date(i.updated * 1000).toISOString())}, and weekly by itself.`
+            : 'The block list has not downloaded yet. Press Update now.';
+      };
+      showAdblock().catch(console.warn);
+      busy($('adblock-update'), async () => { await updateAdblock(); await showAdblock(); toast('Ad block list updated'); });
+      $('adblock').onchange = ev => { setAdblock(ev.target.value === 'on'); showAdblock().catch(console.warn); toast(`Ad blocking ${ev.target.value}`); };
+    }
     $('quality').onchange = ev => { setQuality(ev.target.value); toast('Preferred quality saved'); };
     busy($('api-test'), async () => {
       const out = $('api-test-out');

@@ -1,7 +1,7 @@
 // Run: node --test tests/ui.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
+const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
 test('norm', () => {
   const ids = { trakt: 1, tmdb: 272 };
@@ -511,6 +511,11 @@ test('sorting weighs a rating by its votes, unless asked not to', () => {
   assert.equal(rankScore('nanocrowd', { score: 90 }), 90); // no votes to weigh
   assert.equal(rankValue({ sort: 'imdb', asc: true, raw: true }), 'imdb.asc.raw');
   assert.deepEqual(rankSpec({ rank: rankValue({ sort: 'tomatoes', raw: true }) }).raw, true);
+});
+
+test('sourceHosts lists each server host once', () => {
+  const s = { movie: 'https://a.example/m/{tmdb_id}', tv: 'https://b.example/t/{tmdb_id}/{season}/{episode}' };
+  assert.deepEqual(sourceHosts([s, s, { movie: 'nonsense', tv: '' }]), ['a.example', 'b.example']);
 });
 
 test('cameraCurve curves only around a small hole in the middle of the edge', () => {

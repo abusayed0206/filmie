@@ -133,7 +133,14 @@ function rememberServer(type, id, source) {
 const getVibesUnwatched = () => { try { return localStorage.getItem('vibes-show') === 'unwatched'; } catch { return false; } };
 const setVibesUnwatched = on => { try { localStorage.setItem('vibes-show', on ? 'unwatched' : 'all'); } catch {} };
 const setAutoServer = on => { try { localStorage.setItem('server-auto', on ? 'on' : 'off'); } catch {} };
-const setSources = list => localStorage.setItem('sources', JSON.stringify(list));
+const setSources = list => { localStorage.setItem('sources', JSON.stringify(list)); syncAdblock(); };
+const getAdblock = () => { try { return localStorage.getItem('adblock') !== 'off'; } catch { return true; } };
+const setAdblock = on => { localStorage.setItem('adblock', on ? 'on' : 'off'); syncAdblock(); };
+// AdBlocker.kt refuses the requests. It never blocks the servers someone added themselves, whatever the list says.
+function syncAdblock() {
+  if (isAndroid) window.FilmiePlayer?.postMessage(`adblock ${JSON.stringify({ on: getAdblock(), allow: sourceHosts(getSources()) })}`);
+}
+const updateAdblock = () => invoke('adblock_update').then(syncAdblock);
 function getQuality() {
   try { return qualityOf(localStorage.getItem('quality')); } catch { return '1080p'; }
 }
@@ -168,6 +175,9 @@ if (isAndroid) {
     if (at) { document.body.style.setProperty('--cam-y', `${at.y}px`); document.body.style.setProperty('--cam-x', `${at.x}px`); }
   };
   window.FilmiePlayer?.postMessage('camera');
+  syncAdblock();
+  // Ad addresses change all the time, so the list renews itself weekly. Without one yet, this is the first download.
+  invoke('adblock_info').then(i => { if (getAdblock() && Date.now() / 1000 - i.updated > 7 * 86400) return updateAdblock(); }).catch(console.warn);
   // The router owns the playing class, including when Back removes the player.
   new MutationObserver(syncAndroidPlayer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   syncAndroidPlayer();

@@ -103,6 +103,7 @@ const SHOTS = [
   // The player bar carries the most controls, so a phone needs its own shot.
   ['player', '#/play/tv/1000/2/3', true],
   ['small-home', '#/', false, SMALL],
+  ['adblock', '#/settings', false, PHONE, page => page.evaluate(() => { [...document.querySelectorAll('.settings-nav button')].find(b => /Playback/.test(b.textContent)).click(); })],
   ['camera', '#/', false, PHONE, page => page.evaluate(() => setCamera({ top: 184, bottom: 227, right: 58 }))],
   ['camera-player', '#/play/tv/1000/2/3', true, PHONE, page => page.evaluate(() => setCamera({ top: 184, bottom: 227, right: 58 }))],
   ['small-title', '#/title/tv/1000', false, SMALL],

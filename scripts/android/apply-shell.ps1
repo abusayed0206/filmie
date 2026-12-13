@@ -2,7 +2,7 @@
 param([string]$Main = 'src-tauri/gen/android/app/src/main')
 $ErrorActionPreference = 'Stop'
 Copy-Item "$PSScriptRoot/res/*" "$Main/res" -Recurse -Force
-Copy-Item "$PSScriptRoot/MainActivity.kt" "$Main/java/app/filmie/MainActivity.kt" -Force
+Copy-Item "$PSScriptRoot/*.kt" "$Main/java/app/filmie" -Force
 
 # Set orientation before Android draws even the launch window.
 $path = (Resolve-Path "$Main/AndroidManifest.xml").Path

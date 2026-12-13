@@ -97,6 +97,7 @@
       case 'history_save': return null;
       case 'mdblist_status': return { connected: false };
       case 'ratings': return [];
+      case 'adblock_info': return { count: 104233, updated: 1797100000 };
       case 'cache_info': return { count: 1240, bytes: 18e6 };
       case 'art': return { poster: `/poster-${a.id}.svg`, backdrop: `/backdrop-${a.id}.svg` };
       case 'tmdb': {

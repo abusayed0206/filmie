@@ -75,7 +75,7 @@ pub struct State {
     tokens: Mutex<Option<Tokens>>,
     last_write: Mutex<Instant>,
     history_step: Mutex<()>,
-    library_path: PathBuf,
+    pub(crate) library_path: PathBuf,
     pub db: Db,
 }
 

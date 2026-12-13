@@ -255,10 +255,9 @@ Object.assign(pages, {
         <div class="card-head"><h2>Playback</h2><p class="muted">Nothing is marked watched on Trakt until you press Mark watched.</p></div>
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
-        ${isAndroid
-          ? field('Ad blocking', '<span id="adblock-info">Checking…</span>', `<button id="adblock-update" class="btn">Update now</button>
-            <select id="adblock" aria-label="Ad blocking"><option value="on">On</option><option value="off" ${getAdblock() ? '' : 'selected'}>Off</option></select>`)
-          : field('Ad blocking', 'Ads and pop-ups inside embedded players are blocked by the bundled filter lists; new windows are denied.', '<span class="muted">On</span>')}
+        ${field('Ad blocking', isAndroid ? '<span id="adblock-info">Checking…</span>'
+          : 'uBlock Origin Lite blocks ads and pop-ups inside embedded players. New windows are always denied.', `${isAndroid ? '<button id="adblock-update" class="btn">Update now</button>' : ''}
+            <select id="adblock" aria-label="Ad blocking"><option value="on">On</option><option value="off" ${getAdblock() ? '' : 'selected'}>Off</option></select>`)}
         ${isAndroid ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
       </section>
       <section class="card">
@@ -273,7 +272,7 @@ Object.assign(pages, {
         <a href="https://www.themoviedb.org/" target="_blank">themoviedb.org</a></p>
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
         <p>Vibes and audience ratings from Nanocrowd. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
-        ${isAndroid ? '<p>Ad block list by HaGeZi (GPLv3), <a href="https://github.com/hagezi/dns-blocklists" target="_blank">source</a>. Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
+        ${isAndroid ? '<p>Ad block lists by <a href="https://github.com/hagezi/dns-blocklists" target="_blank">HaGeZi</a> and <a href="https://github.com/AdguardTeam/AdGuardSDNSFilter" target="_blank">AdGuard</a> (GPLv3). Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
         <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${isAndroid ? 'private app storage until removed or uninstalled' : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
     if (pendingTrakt) showTraktCode($('trakt-box'), pendingTrakt);
@@ -307,6 +306,8 @@ Object.assign(pages, {
       showAdblock().catch(console.warn);
       busy($('adblock-update'), async () => { await updateAdblock(); await showAdblock(); toast('Ad block list updated'); });
       $('adblock').onchange = ev => { setAdblock(ev.target.value === 'on'); showAdblock().catch(console.warn); toast(`Ad blocking ${ev.target.value}`); };
+    } else {
+      $('adblock').onchange = ev => setAdblock(ev.target.value === 'on').then(() => toast(`Ad blocking turns ${ev.target.value} the next time you open Filmie`), toast);
     }
     $('quality').onchange = ev => { setQuality(ev.target.value); toast('Preferred quality saved'); };
     busy($('api-test'), async () => {

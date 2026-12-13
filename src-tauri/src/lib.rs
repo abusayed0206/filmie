@@ -394,6 +394,8 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&data_dir)?;
+            #[cfg(desktop)]
+            let adblock_off = data_dir.join(adblock::OFF_FILE).exists();
             app.manage(trakt::State::new(data_dir.join("library.json"), db::Db::open(data_dir.join("filmie.sqlite3"))));
             app.manage(nanocrowd::NanocrowdState::new());
             app.manage(ratings::MdbState::default());
@@ -433,7 +435,7 @@ pub fn run() {
                     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("extensions");
                     p.is_dir().then_some(p)
                 });
-                if let Some(extensions) = extensions {
+                if let Some(extensions) = extensions.filter(|_| !adblock_off) {
                     window = window.browser_extensions_enabled(true).extensions_path(extensions);
                 }
             }
@@ -465,6 +467,7 @@ pub fn run() {
             ratings::mdblist_set_key,
             ratings::mdblist_forget_key,
             adblock::adblock_info,
+            adblock::adblock_off,
             adblock::adblock_update
         ])
         .run(tauri::generate_context!())

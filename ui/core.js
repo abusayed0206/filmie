@@ -135,7 +135,11 @@ const setVibesUnwatched = on => { try { localStorage.setItem('vibes-show', on ? 
 const setAutoServer = on => { try { localStorage.setItem('server-auto', on ? 'on' : 'off'); } catch {} };
 const setSources = list => { localStorage.setItem('sources', JSON.stringify(list)); syncAdblock(); };
 const getAdblock = () => { try { return localStorage.getItem('adblock') !== 'off'; } catch { return true; } };
-const setAdblock = on => { localStorage.setItem('adblock', on ? 'on' : 'off'); syncAdblock(); };
+const setAdblock = async on => {
+  if (!isAndroid) await invoke('adblock_off', { off: !on });
+  localStorage.setItem('adblock', on ? 'on' : 'off');
+  syncAdblock();
+};
 // AdBlocker.kt refuses the requests. It never blocks the servers someone added themselves, whatever the list says.
 function syncAdblock() {
   if (isAndroid) window.FilmiePlayer?.postMessage(`adblock ${JSON.stringify({ on: getAdblock(), allow: sourceHosts(getSources()) })}`);

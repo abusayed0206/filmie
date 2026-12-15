@@ -73,7 +73,7 @@ Keep the TMDB and Trakt line: the app shows TMDB data and uses Trakt.
 11. Up next for the shows you are watching
 12. Calendar of upcoming episodes and releases
 13. Built-in ad and pop-up blocking inside embedded players
-14. Trailers in an embedded YouTube player
+14. Embedded trailers
 15. Command palette with Ctrl+K
 16. Dark interface built for keyboard and mouse
 
@@ -129,7 +129,7 @@ Suggested answers. The questionnaire's wording changes, so answer for what the a
 | Unrestricted internet or web content | Yes | It plays web pages from video servers the user adds, which Filmie does not control. |
 | Users interact or exchange content | Yes, if asked about user-generated content | Signed in, a user can create Trakt lists and notes, which Trakt may make public, and Search shows other users' public lists. There is no chat. |
 | Shares the user's location | No | |
-| Shares personal information with third parties | Yes, if asked broadly | Title IDs go to TMDB, Nanocrowd, MDBList and the user's servers, as PRIVACY.md says. Nothing goes to other users. |
+| Shares personal information with third parties | Yes, if asked broadly | Depending on settings and playback choices, title IDs can go to TMDB, Trakt, Nanocrowd, MDBList, the demo server and user servers. Nothing goes to other users. |
 | Digital purchases | No | |
 
 If IARC gives a rating lower than what the app can show, policy 11.11.3 expects filtered content by default with an opt-in. Filmie has no content filter. Decide before the first submission whether to add one.
@@ -216,7 +216,8 @@ These are recorded, not changed in the app. The owner decides.
 - **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
 - **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
 - **Poster art in screenshots.** Resolved: the listing screenshots use invented titles and generated art, plus Big Buck Bunny (CC BY) in the player.
-- **YouTube trailers** play in an embedded player inside WebView2 while uBOL runs in the same profile. YouTube's terms forbid changing or blocking its player, and `INJECT_PLAYER` already skips YouTube frames, but uBOL does not.
+- **YouTube trailers** use a separate extension-free WebView2 profile. Verify playback on an installed package with ad blocking enabled in the main window.
+- **TV sample.** Confirm Pioneer One S1E1’s CC BY-NC-SA 3.0 non-commercial condition fits the planned distribution before submission.
 
 ## Open risks for review
 

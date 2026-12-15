@@ -14,25 +14,32 @@
   <div class="title-card small"><header class="wrap top"><a class="logo" href="/" aria-label="Filmie home">Filmie</a></header></div>
   <main class="wrap narrow doc">
     <h1>Privacy</h1>
-    <p class="updated">Last updated: 3 November 2026</p>
+    <p class="updated">Last updated: 15 December 2026</p>
     <p>Filmie has no accounts, servers, analytics or telemetry of its own. The developer receives no data from the app.</p>
+    <p>This policy covers the app from the Microsoft Store, the Windows installer from GitHub and the Android app.</p>
 
     <h2>Stored on your PC</h2>
     <ul>
       <li>Your Trakt sign-in tokens are kept in Windows Credential Manager, or in the app's private storage on Android, and removed when you sign out.</li>
+      <li>Your MDBList API key, if you add one, is kept in the same place and removed with Remove key in Settings &gt; Ratings.</li>
       <li>A copy of your Trakt library and your avatar are kept in the app's data folder and removed when you sign out.</li>
       <li>Your video servers and preferences are kept in the app's local storage and removed if you uninstall with app data removed.</li>
       <li>Your Recently played list and progress are kept in a local database. You can clear them in Settings, and they are never sent anywhere.</li>
       <li>Saved TMDB and Trakt responses are kept in the same database. Signing out removes your Trakt data, and Clear cache removes everything.</li>
       <li>A copy of your Trakt watch history and ratings is kept in the same database to work out your stats and streak on your PC. Signing out deletes it.</li>
+      <li>Whether ad blocking is off is kept in a file in the app's data folder.</li>
     </ul>
+    <p>The Microsoft Store app keeps all of this apart from the GitHub installer's: its own data folders and its own Credential Manager entries (named <code>filmie-store</code>), so the two never read each other's data. Uninstalling the Store app removes its folders. Windows keeps Credential Manager entries after uninstalling, so sign out of Trakt and remove the MDBList key first if you want them gone.</p>
 
     <h2>Sent to other services</h2>
     <ul>
       <li><strong>TMDB</strong> receives requests for movie and TV information.</li>
-      <li><strong>Trakt</strong> receives your requests and any watchlist, list or history changes you make, once you sign in.</li>
+      <li><strong>Trakt</strong> receives your requests and any watchlist, list or history changes you make, once you sign in. Filmie also loads your Trakt avatar.</li>
+      <li><strong>Nanocrowd</strong> receives the titles, years and IMDb IDs of movies and shows you look at, to show its ratings, vibes and similar titles. Filmie uses a guest token, not an account.</li>
+      <li><strong>MDBList</strong> receives the TMDB IDs of titles whose ratings are shown, together with your API key, only if you add a key in Settings &gt; Ratings.</li>
       <li><strong>YouTube</strong> loads in an embedded player when you play a trailer or video, and can see your IP address and whatever else a website normally sees.</li>
-      <li><strong>Video servers you add</strong> load in an embedded player and can see your IP address and whatever else a website normally sees.</li>
+      <li><strong>Video servers you add</strong> load in an embedded player and can see your IP address and whatever else a website normally sees. The player's address contains the title's TMDB ID and, for shows, the season and episode. With Auto server on, Filmie opens the same title on every server you added, muted and hidden, to pick the one that plays best, so each of them sees which title you chose.</li>
+      <li><strong>uBlock Origin Lite</strong>, the ad blocker bundled on Windows, filters with lists that ship inside the app.</li>
       <li><strong>Sites you open from links</strong>, such as IMDb or YouTube, open in your default browser.</li>
     </ul>
     <p>Each service handles your data under its own privacy policy.</p>

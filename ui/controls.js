@@ -46,6 +46,8 @@ function modal({ title, body = '', actions = [], onClose }) {
 // player, so the title and buttons sit above it. Leaving the iframe in place would keep the sound going until it's removed.
 function playVideo(key, title) {
   if (!/^[\w-]+$/.test(key)) return;
+  // The Store build plays it in a window of its own, whose profile runs no ad blocker, so YouTube's player is untouched.
+  if (build.store && !isAndroid) return void invoke('trailer_open', { key, title: title ?? '' }).catch(toast);
   const d = openDialog('video-dialog', `<div class="video-head"><h2>${esc(title)}</h2>
       <a class="btn" href="https://www.youtube.com/watch?v=${key}" target="_blank">Open on YouTube</a>
       <button type="button" class="icon-btn ghost" data-close aria-label="Close">${icon('close')}</button></div>

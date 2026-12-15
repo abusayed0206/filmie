@@ -498,12 +498,70 @@ fn history_diverged(total: i64, gap: i64, stored: i64) -> bool {
 // Ends a paging loop even if Trakt keeps sending full pages: 200,000 items at 100 a page.
 const MAX_PAGES: usize = 2000;
 
+const PRIVATE_ONLY: &str = "Only your own private lists are available in this build";
+
+fn private_lists(mut lists: Value) -> Result<Value, String> {
+    let rows = lists.as_array_mut().ok_or(PRIVATE_ONLY)?;
+    rows.retain(|l| l["privacy"] == "private" && l["ids"]["trakt"].is_u64());
+    Ok(lists)
+}
+
+// A list may have been published on another device. Never authorize from cached metadata.
+async fn store_lists(s: &State, method: Method, path: &str, body: Option<Value>) -> Result<Value, String> {
+    const MINE: &str = "/users/me/lists";
+    let route = path.split('?').next().unwrap_or_default();
+    if path == MINE && method == Method::POST && body.as_ref().is_some_and(|b| b["privacy"] == "private") {
+        return s.request(method, path, body).await;
+    }
+    if path == MINE && method == Method::GET {
+        return private_lists(s.request(Method::GET, MINE, None).await?);
+    }
+    let parts: Vec<_> = route.split('/').collect();
+    let ["", "users", "me", "lists", id, tail @ ..] = parts.as_slice() else {
+        return Err(PRIVATE_ONLY.into());
+    };
+    let parsed = id.parse::<u64>().map_err(|_| PRIVATE_ONLY)?;
+    if parsed.to_string() != *id {
+        return Err(PRIVATE_ONLY.into());
+    }
+    let mine = private_lists(s.request(Method::GET, MINE, None).await?)?;
+    let list = mine.as_array().and_then(|rows| rows.iter().find(|l| l["ids"]["trakt"] == parsed)).ok_or(PRIVATE_ONLY)?;
+    match tail {
+        [] if method == Method::GET => return Ok(list.clone()),
+        [] if method == Method::PUT && body.as_ref().is_some_and(|b| b.get("privacy").is_none()) => {}
+        [] if method == Method::DELETE => {}
+        ["items"] | ["items", "remove"] if method == Method::POST => {}
+        ["items", "movie" | "show" | "movie,show", _, "asc" | "desc"] if method == Method::GET => {}
+        _ => return Err(PRIVATE_ONLY.into()),
+    }
+    s.request(method, path, body).await
+}
+
+fn store_list_path(path: &str) -> bool {
+    let route = path.split('?').next().unwrap_or_default();
+    route.split(['/', ',']).any(|part| part.eq_ignore_ascii_case("list") || part.eq_ignore_ascii_case("lists"))
+}
+
 #[tauri::command]
 pub async fn trakt(s: tauri::State<'_, State>, method: String, path: String, body: Option<Value>) -> Result<Value, String> {
     if !path.starts_with('/') {
         return Err("bad path".into());
     }
     let method = Method::from_bytes(method.to_ascii_uppercase().as_bytes()).map_err(err)?;
+    if crate::STORE {
+        let route = path.split('?').next().unwrap_or_default();
+        if route.contains(['%', '\\', '#']) || route.contains("..") {
+            return Err("bad path".into());
+        }
+        if store_list_path(&path) {
+            let write = method != Method::GET;
+            let result = store_lists(&s, method, &path, body).await;
+            if write {
+                s.db.clear_user();
+            }
+            return result;
+        }
+    }
     if method == Method::GET {
         let (ttl, user_scoped) = cache_policy(&path);
         return s.db.through(&format!("trakt {path}"), ttl, user_scoped, s.request(Method::GET, &path, None)).await;
@@ -671,6 +729,25 @@ pub async fn history_sync(s: tauri::State<'_, State>) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn store_list_access_excludes_other_visibility_and_does_not_match_watchlist() {
+        for path in ["/lists/popular", "/search/list?q=a", "/movies/1/lists/personal", "/users/me/lists/1/items", "/users/likes/lists"] {
+            assert!(store_list_path(path));
+        }
+        assert!(!store_list_path("/sync/watchlist"));
+        assert!(!store_list_path("/search/movie?query=list"));
+        let mine = json!({ "privacy": "private", "ids": { "trakt": 12 } });
+        let lists = json!([
+            mine,
+            {"ids": {"trakt": 1}, "privacy": "public"},
+            {"ids": {"trakt": 2}, "privacy": "friends"},
+            {"ids": {"trakt": 3}, "privacy": "link"},
+            {"ids": {"trakt": 4}},
+            {}
+        ]);
+        assert_eq!(private_lists(lists).unwrap(), json!([mine]));
+    }
 
     #[test]
     fn history_paths_page_back_and_pick_up_newer_plays() {

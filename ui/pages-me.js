@@ -158,11 +158,11 @@ Object.assign(pages, {
 
   async lists(kind) {
     if (!user) { app.innerHTML = signInPrompt('lists'); return; }
-    if (Object.hasOwn(LIST_KINDS, kind ?? '')) return listsOfKind(kind);
+    if (Object.hasOwn(LIST_KINDS, kind ?? '')) return listsOfKind(build.store ? 'personal' : kind);
     const token = routeToken;
-    const shared = await traktGet('/users/me/lists/collaborations').catch(() => null);
+    const shared = !build.store && await traktGet('/users/me/lists/collaborations').catch(() => null);
     if (token !== routeToken) return;
-    const options = Object.entries(LIST_KINDS).filter(([key]) => key !== 'shared' || shared).map(([value, k]) => ({ value, label: k.switch }));
+    const options = build.store ? [] : Object.entries(LIST_KINDS).filter(([key]) => key !== 'shared' || shared).map(([value, k]) => ({ value, label: k.switch }));
     if (!options.some(o => o.value === listsKind)) listsKind = 'personal';
     app.innerHTML = '<div class="page"><h1 class="sr-only">Lists</h1></div>';
     await renderRows([
@@ -171,8 +171,8 @@ Object.assign(pages, {
         load: () => traktGet(`/sync/watchlist/${syncTypes()}/rank/asc?limit=${rowLimit(ROW_ITEMS)}&extended=full`).then(posters).catch(listLoadError),
       },
       {
-        id: 'lists-mine', title: 'My Lists', more: `#/lists/${listsKind}`, kind: 'list', empty: LIST_KINDS[listsKind].empty,
-        actions: `${segmented('lists-kind', options, listsKind, v => { listsKind = v; route({ soft: true }); }, 'List type')}<button type="button" class="btn" data-create-list>${icon('plus')}New list</button>`,
+        id: 'lists-mine', title: build.store ? 'My Private Lists' : 'My Lists', more: `#/lists/${listsKind}`, kind: 'list', empty: LIST_KINDS[listsKind].empty,
+        actions: `${build.store ? '' : segmented('lists-kind', options, listsKind, v => { listsKind = v; route({ soft: true }); }, 'List type')}<button type="button" class="btn" data-create-list>${icon('plus')}New list</button>`,
         load: () => loadLists(listsKind).then(lists => lists.map(l => listTile(l, listHref(l, listsKind))).join('')).catch(listLoadError),
       },
     ], app.firstElementChild);
@@ -193,6 +193,7 @@ Object.assign(pages, {
   // scope is "public" for lists reached from a title or person, which may belong to anyone,
   // and "user" for a list someone else shares with this account.
   async list(id, scope, owner) {
+    if (build.store && scope) { app.innerHTML = '<div class="page">Only your own private lists are available.</div>'; return; }
     if (!user && scope !== 'public') { app.innerHTML = signInPrompt('lists'); return; }
     const token = routeToken;
     const own = !scope;
@@ -373,7 +374,7 @@ pages.profile.bar = sub => {
   const view = Object.hasOwn(PROFILE_VIEWS, sub ?? '') ? PROFILE_VIEWS[sub] : null;
   return view ? { title: view.title, back: true, mode: view.mode, ...view.bar } : { title: 'Profile', mode: user ? 'bar' : false };
 };
-pages.lists.bar = kind => ({ title: Object.hasOwn(LIST_KINDS, kind ?? '') ? LIST_KINDS[kind].title : 'Lists', mode: 'bar', filters: 'local', trakt: false });
+pages.lists.bar = kind => ({ title: build.store ? (kind ? 'My Private Lists' : 'Lists') : Object.hasOwn(LIST_KINDS, kind ?? '') ? LIST_KINDS[kind].title : 'Lists', mode: 'bar', filters: 'local', trakt: false });
 pages.watchlist.bar = () => {
   const count = forMode(['movies', 'shows'], ['shows'], ['movies']).reduce((n, t) => n + (lib?.[`watchlist_${t}`]?.length ?? 0), 0);
   return { title: 'Watchlist', meta: user ? `${num(count)} items` : '', mode: 'bar', filters: 'local', trakt: false, sorts: WATCHLIST_SORTS };
@@ -446,7 +447,7 @@ function openListForm(list) {
     body: `<form id="list-form" novalidate>
       <label class="form-field"><b>Name</b><input id="list-name" value="${esc(list?.name)}" required autocomplete="off"></label>
       <label class="form-field"><b>Description (optional)</b><textarea id="list-description" rows="3">${esc(list?.description)}</textarea></label>
-      <label class="form-field"><b>Privacy</b><select id="list-privacy">${[['private', 'Private'], ['link', 'Anyone with the link'], ['friends', 'Friends'], ['public', 'Public']].map(([v, label]) => `<option value="${v}"${(list?.privacy ?? 'private') === v ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+      ${build.store ? '<p class="muted">Private on Trakt</p>' : `<label class="form-field"><b>Privacy</b><select id="list-privacy">${[['private', 'Private'], ['link', 'Anyone with the link'], ['friends', 'Friends'], ['public', 'Public']].map(([v, label]) => `<option value="${v}"${(list?.privacy ?? 'private') === v ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`}
       <p class="error" id="list-error" hidden></p>
       <div class="card-actions"><button type="submit" class="btn primary">${list ? 'Save list' : 'Create list'}</button></div></form>`,
   });
@@ -460,7 +461,9 @@ function openListForm(list) {
     if (!name) return fail('A list needs a name.');
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
-    const body = { name, description: form.querySelector('#list-description').value.trim(), privacy: form.querySelector('#list-privacy').value };
+    const body = { name, description: form.querySelector('#list-description').value.trim() };
+    if (!build.store) body.privacy = form.querySelector('#list-privacy').value;
+    else if (!list) body.privacy = 'private';
     try {
       await (list ? trakt('PUT', `/users/me/lists/${+list.ids.trakt}`, body) : trakt('POST', '/users/me/lists', body));
       d.close();

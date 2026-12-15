@@ -372,7 +372,7 @@ function setBar(next = {}) {
   if (center.dataset.shown !== shown) {
     center.dataset.shown = shown;
     center.innerHTML = shown === 'bar' ? segmented('mode', MODE_OPTIONS, getMode(), setMode, 'Media type')
-      : shown === 'search' ? segmented('search-mode', SEARCH_OPTIONS, getSearchMode(), setSearchMode, 'Search for') : '';
+      : shown === 'search' ? segmented('search-mode', SEARCH_OPTIONS.filter(o => !build.store || o.value !== 'list'), getSearchMode(), setSearchMode, 'Search for') : '';
   } else if (shown) center.querySelector(`input[value="${shown === 'search' ? getSearchMode() : getMode()}"]`).checked = true;
   updateFilterButton();
   // A phone page with no mode switch, back button or list controls does not need the bar at all.

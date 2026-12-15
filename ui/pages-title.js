@@ -266,7 +266,7 @@ async function showTitle(type, id, season = null) {
   const rows = renderRows([
     cast.length && { id: 'cast', title: 'Cast', load: async () => cast.map(personCard).join('') },
     similar && { id: 'similar', title: 'More like this', bright: true, load: similar },
-    t && { id: 'lists', title: 'Lists', kind: 'list', load: async () => (await traktGet(`${base}/lists/personal/popular?limit=10`)).map(publicListCard).join('') },
+    !build.store && t && { id: 'lists', title: 'Lists', kind: 'list', load: async () => (await traktGet(`${base}/lists/personal/popular?limit=10`)).map(publicListCard).join('') },
   ], into);
   await rows;
 }

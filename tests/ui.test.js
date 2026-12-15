@@ -15,6 +15,31 @@ test('Store shows only direct ratings even with saved keys, deep recommendations
   assert.deepEqual(filterQuery(filters, true), filterQuery({ ratings: '30-100' }));
 });
 
+test('Store rejects shared list links and only sets privacy on creation', async () => {
+  const calls = [];
+  const form = { querySelector: () => ({ value: 'sample', focus() {} }) };
+  const ctx = {
+    pages: {}, app: {}, build: { store: true }, document: { addEventListener() {} }, esc,
+    drawer({ body }) {
+      assert.doesNotMatch(body, /list-privacy/);
+      return { querySelector: () => form, close() {} };
+    },
+    trakt: async (...args) => calls.push(args), toast() {}, route() {},
+  };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(`${__dirname}/../ui/pages-me.js`, 'utf8'), ctx);
+  for (const scope of ['public', 'user']) {
+    await ctx.pages.list('1', scope);
+    assert.match(ctx.app.innerHTML, /private lists/);
+  }
+  for (const list of [null, { ids: { trakt: 1 }, privacy: 'private' }]) {
+    ctx.openListForm(list);
+    await form.onsubmit({ preventDefault() {} });
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][2].privacy, 'private');
+  assert.equal(Object.hasOwn(calls[1][2], 'privacy'), false);
+});
+
 test('Store ad blocking reports the running extension separately from the next-launch preference', () => {
   assert.match(blockerStatus('failed', true), /Ads may load/);
   assert.match(blockerStatus('off', true), /off.*Restart/);

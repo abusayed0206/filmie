@@ -62,6 +62,7 @@ const forMode = (media, show, movie) => ({ media, show, movie })[getMode()];
 let searchOnly = null;
 const getSearchMode = () => searchOnly ?? getMode();
 function setSearchMode(m) {
+  if (build.store && m === 'list') return;
   searchOnly = MODES.includes(m) ? null : m;
   if (!searchOnly) saveMode(m);
   route({ soft: true });
@@ -137,6 +138,7 @@ const refreshBuild = async () => {
     build.blockerWanted = build.ubol !== 'off';
     if (build.ubol === 'failed') toast(blockerStatus(build.ubol, true));
   }
+  if (build.store) document.querySelectorAll('[data-nav="lists/liked"], [data-nav="lists/shared"]').forEach(a => a.remove());
   showNanocrowd();
 };
 // Vibes lists only Nanocrowd's films, so its rail item goes while Nanocrowd is off.

@@ -9,7 +9,7 @@
   /* Filmie's red, in the roles Trakt gives its accent */
   --accent: #d4383e; --accent-hover: color-mix(in oklch, var(--accent) 85%, black); --accent-text: color-mix(in oklch, var(--accent) 65%, white);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --focus: var(--accent);
-  --radius: 12px; --gutter: 24px; --gap: 12px; --rail: 60px; --topbar: 56px;
+  --radius: 6px; --gutter: 24px; --gap: 12px; --rail: 60px; --topbar: 56px;
   --shadow: 0 6px 24px #0006;
   --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
   --fast: 150ms; --short: 300ms; --spring: 420ms cubic-bezier(.16, 1, .3, 1);
@@ -328,21 +328,23 @@ dialog[open]::backdrop { opacity: 1; }
 .summary-link:focus-visible, .list-tile:focus-visible, a.person:focus-visible, .cta-card:focus-visible, .episode-open:focus-visible { outline-offset: -2px; }
 .poster .art, .ep-card .art, .person .art, .summary-card .art { position: relative; border-radius: var(--radius); background: var(--surface-2) top center/cover; }
 .poster .art, .person .art { aspect-ratio: 2/3; }
-/* hover is an outline and no movement. Hover styles apply only where there is a pointer: on a touch screen they would stick after a tap. */
-.poster:focus-visible .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
-@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
- }
+/* Keyboard focus is a ring. Hover lifts the picture's light and draws a red rule along its foot; hover styles apply only
+   where there is a pointer, since on a touch screen they would stick after a tap. */
+.poster:focus-visible .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: 2px; }
+.poster .art, .ep-card .art { transition: box-shadow var(--fast), filter var(--fast); }
+@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { box-shadow: inset 0 -3px 0 var(--accent); filter: brightness(1.12); } }
 .is-watched .art { opacity: .75; }
 .bright .is-watched .art { opacity: 1; }
 .cover-title { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
 .has-art .cover-title { display: none; }
-.card-footer { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 4px; min-height: 40px; padding-top: 14px; }
+.card-footer { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 4px; min-height: 40px; padding-top: 8px; }
 .meta-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: var(--surface-2); border-radius: 6px; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .tags { position: absolute; top: 6px; left: 6px; right: 34px; display: flex; gap: 4px; flex-wrap: wrap; }
 .tag { font: 600 11px/1 Roboto, "Segoe UI", sans-serif; font-style: normal; background: #000c; color: #fff; padding: 4px 7px; border-radius: 5px; backdrop-filter: blur(4px); }
 .type-tag { display: inline-grid; place-items: center; padding: 3px 4px; }
 .type-tag .i { width: 12px; height: 12px; }
-.status-tag { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); z-index: 1; height: 20px; padding: 0 8px; display: flex; align-items: center; border-radius: 10px; background: var(--accent); color: #fff; font: 600 11px/1 Roboto, "Segoe UI", sans-serif; white-space: nowrap; }
+/* a label tabbed onto the picture's left edge, near its foot */
+.status-tag { position: absolute; left: 0; bottom: 8px; z-index: 1; height: 20px; padding: 0 8px; display: flex; align-items: center; border-radius: 0 3px 3px 0; background: var(--accent); color: #fff; font: 600 11px/1 Roboto, "Segoe UI", sans-serif; white-space: nowrap; }
 .card-menu { position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: radial-gradient(#000a, transparent 70%); }
 @media (hover: hover) { .card-menu:hover { background: radial-gradient(#000d, #0006 70%); } }
 .card-menu .i { width: 18px; height: 18px; }
@@ -512,7 +514,7 @@ dialog[open]::backdrop { opacity: 1; }
 .episode-card b { display: block; margin-top: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .episode-card small { font-size: 12px; }
 a.person { display: block; text-decoration: none; }
-@media (hover: hover) { a.person:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; } }
+@media (hover: hover) { a.person:hover .art { box-shadow: inset 0 -3px 0 var(--accent); } }
 
 /* player: a toolbar above the iframe, never on top of it */
 .player-page { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #000; }
@@ -888,7 +890,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .card-footer:not(.titled) { flex-wrap: nowrap; }
   .card-footer .meta-tag { display: block; min-width: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
   .card-footer .rating-slot { position: absolute; left: 6px; bottom: 100%; margin-bottom: 6px; }
-  .poster:has(.status-tag) .rating-slot { margin-bottom: 15px; }
+  .poster:has(.status-tag) .rating-slot { margin-bottom: 34px; }
   .card-footer .rating-chip { background: color-mix(in srgb, var(--bg) 82%, transparent); }
   .card-menu { top: 0; right: 0; width: 44px; height: 44px; }
   .tags { right: 44px; }

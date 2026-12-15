@@ -76,7 +76,7 @@ From the second release on, add release notes.
 
 ## Screenshots
 
-**Refresh all seven images before upload.** Existing files predate the current restrictions. Check default and opt-in views against the installed package, including account state, hidden cast, private lists, score choices and Playback settings. Omit stale images. Microsoft's [image requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images) require at least one screenshot and allow up to ten desktop shots. Target 1920×1080 PNGs. Proposed files from `docs/store/screenshots/`.
+The seven images were retaken on 2026-12-16 from the Store build's defaults: invented titles rated PG or TV-PG, higher-rated content off, Deep recommendations hidden. Retake them after any visible UI change. Microsoft's [image requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images) require at least one screenshot and allow up to ten desktop shots. Target 1920×1080 PNGs. Proposed files from `docs/store/screenshots/`.
 
 | File | Caption |
 |---|---|
@@ -88,7 +88,7 @@ From the second release on, add release notes.
 | `06-settings.png` | Starts with one demo server. Add your own server and pick the rating shown on cards. |
 | `07-profile.png` | Connect Trakt to see your stats, ratings and activity. |
 
-Check rights for all artwork, mock identities and sample frames. Preserve visible attribution and credits. The [capture script](../scripts/site-shots/shoot.js) supports `--store`, but [mock data](../scripts/site-shots/mock.js) uses PG-13 films and lacks complete adult and US release metadata. Fix fixtures before relying on captures. Reject empty rows, error screens and any mock-only features. Use approved material and remove personal data.
+Check rights for all artwork, mock identities and sample frames. Preserve visible attribution and credits. Retake them with `node scripts/site-shots/shoot.js <repo> <outdir> --store home title discover player filters settings profile`; in Store mode [mock data](../scripts/site-shots/mock.js) gives every title a PG or TV-PG US rating and `adult: false`. Reject empty rows, error screens and any mock-only features. Use approved material and remove personal data.
 
 ## Age rating (IARC)
 
@@ -167,4 +167,4 @@ Historical evidence only. Repeat on the exact upload candidate. On a test-signed
 
 - Resolve the visible test-only Deep recommendations control before public release. Remove or disable unavailable functionality. The [proxy](NANOCROWD-PROXY.md) is restricted to owner test installs. Never enroll reviewers or customers. Permission to cache and redistribute Nanocrowd data remains unresolved.
 - Complete the [rights review](STORE-RIGHTS.md) for branding, service registrations, attribution, images, demo distribution and third-party player modification. Review uBOL, injected scripts and concurrent Auto requests under Store policies 10.2.2, 11.2 and 11.8. No clearance is implied.
-- Complete market rating and account checks above, refresh screenshots, verify privacy and demo availability, and record installed candidate, update and WACK results. Resolve any default content exceeding assigned ratings before release.
+- Complete market rating and account checks above, verify privacy and demo availability, and record installed candidate, update and WACK results. Resolve any default content exceeding assigned ratings before release.

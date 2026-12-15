@@ -343,12 +343,13 @@ const ratingLabel = key => freeRating(key) ? ratingSource(key).label : `${rating
 const usableRank = (spec, usable) => ({ ...spec, sort: spec.sort && usable(spec.sort) ? spec.sort : null, ranges: spec.ranges.filter(r => usable(r.key)) });
 
 // raw: the `ratings` command's answer for one title. extra: { trakt, traktVotes, tmdb, tmdbVotes }, each rating out
-// of 10, from the title's own record. Returns { source: { value, score, votes? } } for the sources that have one.
+// of 10, from the title's own record, and `usable`, which leaves out sources the settings turned off, from the Filmie
+// score too. Returns { source: { value, score, votes? } } for the sources that have one.
 function ratingsOf(raw, extra = {}) {
   const out = {};
   const put = (key, value, votes) => {
     const { max, minVotes = 0 } = ratingSource(key);
-    if (!(value > 0) || (votes != null && votes < minVotes)) return;
+    if (!(value > 0) || (votes != null && votes < minVotes) || (extra.usable && !extra.usable(key))) return;
     const v = Math.round(Math.min(value, max) * 100) / 100;
     out[key] = { value: v, score: Math.round(v / max * 1000) / 10, ...(votes ? { votes } : {}) };
   };

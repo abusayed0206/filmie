@@ -590,3 +590,39 @@ test('cameraCurve curves only around a small hole in the middle of the edge', ()
   assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
   assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
 });
+
+test('ratingsOf leaves sources that are switched off out of the Filmie score', () => {
+  const raw = { nanocrowd: { rating: 5 }, tmdb: { rating: 6, votes: 100 } };
+  assert.deepEqual(ratingsOf(raw).filmie.from.sort(), ['nanocrowd', 'tmdb']);
+  const off = ratingsOf(raw, { usable: k => k !== 'nanocrowd' });
+  assert.equal(off.nanocrowd, undefined);
+  assert.deepEqual(off.filmie, { value: 60, score: 60, from: ['tmdb'] });
+});
+
+// ratings.js runs with stubbed globals, so its memo can be tested with a reply that arrives late.
+test('a ratings reply sent before a settings change is dropped and asked for again', async () => {
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  const replies = [];
+  const ctx = vm.createContext({
+    setTimeout, clearTimeout, console,
+    IntersectionObserver: class { observe() {} unobserve() {} },
+    document: { addEventListener() {} },
+    invoke: (cmd, args) => new Promise(resolve => replies.push({ args, resolve })),
+    build: { nanocrowd: true },
+  });
+  for (const f of ['lib.js', 'ratings.js']) vm.runInContext(fs.readFileSync(`${__dirname}/../ui/${f}`, 'utf8'), ctx);
+  const ask = { kind: 'movie', id: 1, imdb: null, title: 'A', year: 2000 };
+  const first = vm.runInContext('ask => rateOne(ask, false)', ctx)(ask);
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(replies.length, 1);
+  vm.runInContext('clearRatingMemo()', ctx); // Deep recommendations turned off while the call is out
+  replies[0].resolve([{ nanocrowd: { rating: 4 } }]); // the late, stale reply
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(replies.length, 2, 'asked again under the new settings');
+  replies[1].resolve([{ nanocrowd: null }]);
+  assert.deepEqual(await first, { nanocrowd: null });
+  // The stale answer never reached the memo: the fresh one did.
+  assert.deepEqual(await vm.runInContext('ask => rateOne(ask, false)', ctx)(ask), { nanocrowd: null });
+  assert.equal(replies.length, 2);
+});

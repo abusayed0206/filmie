@@ -210,8 +210,9 @@ test('only successes are cached, and a cached answer asks nothing upstream', asy
   assert.equal(store.size, 1);
 });
 
-test('requests arriving together share one upstream fetch', async () => {
-  const all = await Promise.all([1, 2, 3].map(() => get('/v1/tiers/western')));
+for (const count of [100, 500]) test(count + ' signed requests with cold edge caches share one upstream fetch', async () => {
+  globalThis.caches.default.match = async () => undefined;
+  const all = await Promise.all(Array.from({ length: count }, () => get('/v1/tiers/western')));
   assert.ok(all.every(r => r.status === 200));
   assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/tiers/western']);
 });

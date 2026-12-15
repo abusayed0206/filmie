@@ -438,14 +438,19 @@ dialog[open]::backdrop { opacity: 1; }
 .list-picker { display: flex; flex-direction: column; gap: 8px; }
 .list-picker .btn { justify-content: flex-start; text-transform: none; }
 
-/* title header: poster, details and the vibe cloud side by side. Only phones show the backdrop. */
-.hero-back, body:has(.hero-back) .topbar-title { display: none; }
+/* Title header: the backdrop runs across the top like a lit screen and fades into the page, with the poster, details and
+   vibe cloud over its foot. */
+body:has(.hero-back) .topbar-title { display: none; }
+.hero-back { position: absolute; inset: 0 0 auto; height: 560px; background: var(--surface-2) center 25%/cover; }
+.hero-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 20%, color-mix(in srgb, var(--bg) 40%, transparent) 70%, color-mix(in srgb, var(--bg) 60%, transparent)),
+  linear-gradient(color-mix(in srgb, var(--bg) 50%, transparent), transparent 30%, transparent 55%, var(--bg)); }
 .summary { position: relative; overflow: hidden; container-type: inline-size; margin-top: calc(var(--topbar) * -1); padding-top: var(--topbar); }
-.summary-inner { position: relative; z-index: 1; display: flex; gap: 32px; max-width: 1280px; margin-inline: auto; min-height: 400px; padding: 38px var(--gutter) 24px; }
-.hero-poster { position: relative; flex: none; width: 320px; align-self: flex-start; }
+.summary-inner { position: relative; z-index: 1; display: flex; gap: 32px; max-width: 1280px; margin-inline: auto; min-height: 400px; padding: 96px var(--gutter) 24px; }
+.summary:not(:has(.hero-back)) .summary-inner { padding-top: 38px; } /* a person's page */
+.hero-poster { position: relative; flex: none; width: 260px; align-self: flex-start; }
 .hero-poster > a, .hero-poster > div:first-child { display: block; }
-.summary-poster { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); transition: filter var(--fast), outline-color var(--fast); }
-@media (hover: hover) { .hero-poster a:hover .summary-poster { filter: saturate(.3); outline: 2px solid var(--text); outline-offset: -2px; } }
+.summary-poster { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: var(--radius); box-shadow: 0 18px 40px #000a; transition: filter var(--fast), transform var(--fast); }
+@media (hover: hover) { .hero-poster a:hover .summary-poster { filter: brightness(1.1); transform: translateY(-4px); } }
 .no-poster { display: grid; place-items: center; padding: 16px; background: var(--surface-2); color: var(--muted); font-weight: 600; text-align: center; }
 .no-poster .i { width: 40%; height: 40%; }
 .summary-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
@@ -457,10 +462,13 @@ dialog[open]::backdrop { opacity: 1; }
 .link-btn { height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 600; }
 .overview { max-width: 60ch; margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .drawer .overview { display: block; }
-.action-bar { display: flex; align-items: center; gap: 4px; min-width: 280px; min-height: 56px; margin-top: 28px; padding: 8px; background: var(--surface); border-radius: 28px; box-shadow: var(--shadow); }
-.action-play { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 20px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: background var(--fast); }
+/* Play and the title's actions come straight after the ratings, as a plain row of buttons */
+.action-bar { order: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
+.summary-info > .tagline, .summary-info > .overview { order: 2; }
+.action-play { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 26px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: background var(--fast); }
 @media (hover: hover) { .action-play:hover { background: var(--accent-hover); } }
-.action-btn { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: var(--text); text-decoration: none; }
+.action-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 8px; color: var(--text); text-decoration: none;
+  background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .action-btn:active { transform: scale(.92); }
 .action-btn.on { color: var(--accent-text); }
 .action-btn.on .i { fill: currentColor; }
@@ -478,13 +486,12 @@ dialog[open]::backdrop { opacity: 1; }
 .title-rows { padding-top: 0; }
 @container (max-width: 1020px) {
   .summary-inner { flex-wrap: wrap; }
-  .hero-poster { width: 240px; }
+  .hero-poster { width: 220px; }
   .title-side { width: 100%; }
 }
 @container (max-width: 680px) {
   .summary-inner { gap: 20px; padding-top: 24px; }
   .hero-poster { width: 130px; }
-  .action-bar { min-width: 0; }
 }
 
 /* drawers on the title page */
@@ -851,9 +858,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .summary-info > .meta-line { grid-area: 4 / 2; gap: 6px 8px; font-size: 13px; }
   .link-btn { position: relative; height: 32px; padding: 0 12px; border-radius: 16px; }
   .link-btn::after { content: ""; position: absolute; inset: -7px -2px; }
-  .action-bar { min-width: 0; margin-top: 18px; padding: 6px; border-radius: 30px; }
-  .action-play, .action-btn { height: 44px; border-radius: 22px; }
-  .action-btn { width: 44px; }
+  .action-bar { margin-top: 16px; }
   .title-ratings { flex-wrap: nowrap; margin: 14px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .title-rating { flex: none; min-height: 46px; }
   .title-rating:focus-visible { outline-offset: -2px; }
@@ -861,7 +866,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .tagline + .overview { margin-top: 0; }
   .sk-info > .sk-heading { grid-area: 2 / 2; width: 85%; height: 26px; margin: 0 0 10px; }
   .sk-info > .sk-heading + p { grid-area: 3 / 2; width: 60%; margin: 0; }
-  .sk-info > p:nth-of-type(2) { height: 56px; margin-top: 18px; border-radius: 28px; }
+  .sk-info > p:nth-of-type(2) { height: 44px; margin-top: 18px; border-radius: 8px; }
   .title-side { justify-self: center; width: min(100%, 300px); margin-top: 18px; }
 
   /* Row titles read flush with the cards, so the fold button moves to the other end. */
@@ -1207,7 +1212,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .summary-info > *, .title-side { grid-column: 2; }
   .summary-info > h1, .summary-info > .credit-line, .summary-info > .meta-line { grid-row: auto; }
   .sk-info > .sk-heading, .sk-info > .sk-heading + p { grid-row: auto; }
-  .action-bar { max-width: 420px; margin-top: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .action-bar { max-width: 420px; margin-top: 10px; }
   .title-ratings { margin: 10px 0 0; padding: 0; }
   .summary-info > .tagline, .summary-info > .overview { margin-top: 10px; }
   .tagline + .overview { margin-top: 0; }

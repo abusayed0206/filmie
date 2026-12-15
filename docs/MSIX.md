@@ -11,7 +11,7 @@ Submission steps, the listing draft and reviewer notes are in [STORE.md](STORE.m
 | Package/Identity/Name | `abusayed.dev.FilmieApp` |
 | Package/Identity/Publisher | `CN=8EA73F0A-0DC1-449F-A896-493A34649C49` |
 | PublisherDisplayName | `abusayed.dev` |
-| DisplayName | `Filmie` |
+| DisplayName | `Filmie App`, the reserved Store name. The app's window and pages still say Filmie. |
 | Store ID | `9NTFN324HFS0` ([listing](https://apps.microsoft.com/detail/9NTFN324HFS0)) |
 | Package family name | `abusayed.dev.FilmieApp_a7ccwk4vg4vf2` |
 

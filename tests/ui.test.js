@@ -351,6 +351,7 @@ test('playedNote', () => {
 // The README, TERMS.md and the website all state this, so a bundled server fails CI.
 test('Filmie ships with no video servers', () => assert.deepEqual(DEFAULT_SOURCES, []));
 
+
 test('preferred quality is 1080p unless chosen', () => {
   assert.deepEqual(QUALITIES, ['auto', '1080p', '720p', '480p']);
   assert.equal(qualityOf('1080p'), '1080p');
@@ -435,8 +436,33 @@ test('ratingsOf puts every source on its own scale and on 0-100', () => {
   });
   assert.equal(ratingsOf({ mdblist: { ratings: { trakt: { value: 70 } } } }, { trakt: 9 }).trakt.value, 70);
   assert.equal(ratingsOf(null, { tmdb: 7.9, tmdbVotes: 300 }).tmdb.value, 79);
+  // A card's TMDB rating comes in the answer, from the card's own TMDB entry; MDBList's copy wins when there is one.
+  assert.deepEqual(ratingsOf({ tmdb: { rating: 7.9, votes: 300 } }).tmdb, { value: 79, score: 79, votes: 300 });
+  assert.equal(ratingsOf({ tmdb: { rating: 7.9, votes: 300 }, mdblist: { ratings: { tmdb: { value: 81, votes: 400 } } } }).tmdb.value, 81);
+  assert.equal(ratingsOf({ tmdb: { rating: 9, votes: 3 } }).tmdb, undefined); // too few votes
   assert.deepEqual(ratingsOf(undefined), {});
   assert.deepEqual(ratingsOf({ nanocrowd: { rating: 0 }, mdblist: null }), {});
+});
+
+test('without an MDBList key or Nanocrowd only TMDB, Trakt and the Filmie score are offered', () => {
+  const { ratingUsable, defaultCardRating, ratingLabel, usableRank } = require('../ui/lib.js');
+  const usable = opts => RATING_SOURCES.filter(s => ratingUsable(s.key, opts)).map(s => s.key);
+  assert.deepEqual(usable({ mdb: false, nanocrowd: false }), ['filmie', 'trakt', 'tmdb']);
+  assert.deepEqual(usable({ mdb: false, nanocrowd: true }), ['filmie', 'nanocrowd', 'trakt', 'tmdb']);
+  assert.deepEqual(usable({ mdb: true, nanocrowd: false }), RATING_SOURCES.map(s => s.key).filter(k => k !== 'nanocrowd'));
+  assert.equal(ratingUsable('nope', { mdb: true }), false);
+  assert.equal(defaultCardRating(false), 'tmdb');
+  assert.equal(defaultCardRating(true), 'nanocrowd');
+  assert.equal(ratingLabel('imdb'), 'IMDb (via MDBList)');
+  assert.equal(ratingLabel('tmdb'), 'TMDB');
+  // A saved sort or filter on a source that's gone is dropped, so it doesn't hide every title.
+  const spec = rankSpec({ rank: 'imdb.asc', rate_nanocrowd: '3-5', rate_tmdb: '60-100' });
+  const kept = usableRank(spec, k => ratingUsable(k, { mdb: false, nanocrowd: false }));
+  assert.equal(kept.sort, null);
+  assert.deepEqual(kept.ranges, [{ key: 'tmdb', lo: 60, hi: 100 }]);
+  assert.ok(rankActive(kept));
+  // With Nanocrowd off the Filmie score is the average of what is left: the answer has no Nanocrowd rating.
+  assert.deepEqual(ratingsOf({ nanocrowd: null, tmdb: { rating: 8, votes: 100 } }, { trakt: 7, traktVotes: 50 }).filmie.from, ['tmdb', 'trakt']);
 });
 
 test('ratingText and ratingTitle write each source its own way', () => {
@@ -445,8 +471,9 @@ test('ratingText and ratingTitle write each source its own way', () => {
   assert.equal(ratingText('tomatoes', { value: 87.4 }), '87%');
   assert.equal(ratingText('metacritic', { value: 74 }), '74');
   assert.equal(ratingText('imdb', null), '');
-  assert.equal(ratingTitle('imdb', { value: 8.8, votes: 2600000 }), 'IMDb: 8.8 out of 10 from 2.6M votes');
-  assert.equal(ratingTitle('tomatoes', { value: 87 }), 'Rotten Tomatoes: 87% (critics)');
+  assert.equal(ratingTitle('imdb', { value: 8.8, votes: 2600000 }), 'IMDb: 8.8 out of 10 from 2.6M votes, via MDBList');
+  assert.equal(ratingTitle('tomatoes', { value: 87 }), 'Rotten Tomatoes: 87% (critics), via MDBList');
+  assert.equal(ratingTitle('tmdb', { value: 79, votes: 300 }), 'TMDB: 79% from 300 votes');
   assert.equal(ratingTitle('filmie', { value: 80, from: ['nanocrowd', 'imdb'] }), 'Filmie score: 80 out of 100, the average of Nanocrowd, IMDb');
   assert.equal(compactNumber(1500), '1.5K');
   assert.equal(compactNumber(12), '12');

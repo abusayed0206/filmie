@@ -103,7 +103,7 @@ function setActiveFilters(filters) {
 }
 const saveDefaultFilters = f => { try { localStorage.setItem('filters-default', JSON.stringify(keepHidden(savedDefaultFilters(), f))); } catch {} };
 const defaultFiltersHere = () => Object.fromEntries(Object.entries(savedDefaultFilters()).filter(([k]) => filterApplies(k)));
-const withFilters = path => addQuery(path, filterQuery(activeFilters()));
+const withFilters = path => addQuery(path, filterQuery(activeFilters(), build.store));
 // The local rating sort and filters on this page.
 const currentRank = () => usableRank(rankSpec(activeFilters()), usableRating);
 // Trakt's own sort orders, where a page has them (`bar.sorts`). Each page remembers its choice until the app closes,

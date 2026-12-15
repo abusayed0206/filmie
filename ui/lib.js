@@ -340,7 +340,8 @@ const ratingSource = key => RATING_SOURCES.find(s => s.key === key);
 const freeRating = key => !!ratingSource(key)?.free;
 // Whether a source can be offered at all: Nanocrowd only while its switch is on, and the sources only MDBList provides
 // only with the person's own key.
-function ratingUsable(key, { mdb = false, nanocrowd = true } = {}) {
+function ratingUsable(key, { mdb = false, nanocrowd = true, store = false } = {}) {
+  if (store) return key === 'tmdb' || key === 'trakt';
   const src = ratingSource(key);
   return !!src && (key === 'nanocrowd' ? nanocrowd : !!src.free || mdb);
 }
@@ -363,7 +364,7 @@ function ratingsOf(raw, extra = {}) {
     out[key] = { value: v, score: Math.round(v / max * 1000) / 10, ...(votes ? { votes } : {}) };
   };
   put('nanocrowd', raw?.nanocrowd?.rating);
-  const m = raw?.mdblist;
+  const m = extra.store ? null : raw?.mdblist;
   for (const src of RATING_SOURCES.filter(s => s.mdb)) {
     const r = src.mdb.map(name => m?.ratings?.[name]).find(Boolean);
     // Batch answers can give Letterboxd out of 10 rather than 5.
@@ -375,7 +376,7 @@ function ratingsOf(raw, extra = {}) {
   if (!out.tmdb && extra.tmdbVotes) put('tmdb', extra.tmdb * 10, extra.tmdbVotes);
   // Filmie's own combined score. Trakt's terms allow one only labeled as Filmie's and naming its sources: `from` does.
   const from = Object.keys(out).filter(k => k !== 'mdblist');
-  if (from.length) {
+  if (from.length && (!extra.usable || extra.usable('filmie'))) {
     const avg = from.reduce((n, k) => n + out[k].score, 0) / from.length;
     out.filmie = { value: Math.round(avg), score: Math.round(avg * 10) / 10, from };
   }
@@ -500,7 +501,7 @@ function cleanFilters(filters) {
 }
 
 // Commas separate multiple values in Trakt's query strings, so they stay readable.
-const filterQuery = filters => Object.entries(cleanFilters(filters)).filter(([k]) => !filterDef(k).local)
+const filterQuery = (filters, store = false) => Object.entries(cleanFilters(filters)).filter(([k]) => !filterDef(k).local && !(store && filterDef(k).alias))
   .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`).join('&');
 const filterCount = filters => Object.keys(cleanFilters(filters)).filter(k => !filterDef(k).alias).length;
 const addQuery = (path, query) => query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path;

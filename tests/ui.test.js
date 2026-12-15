@@ -3,6 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { blockerStatus, rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
+test('Store shows only direct ratings even with saved keys, deep recommendations and stale results', () => {
+  const { ratingUsable } = require('../ui/lib.js');
+  const usable = key => ratingUsable(key, { store: true, mdb: true, nanocrowd: true });
+  assert.deepEqual(RATING_SOURCES.map(s => s.key).filter(usable).sort(), ['tmdb', 'trakt']);
+  const raw = { nanocrowd: { rating: 5 }, tmdb: { rating: 6, votes: 100 }, mdblist: { ratings: { trakt: { value: 95, votes: 100 } } } };
+  const result = ratingsOf(raw, { store: true, usable, trakt: 7, traktVotes: 100 });
+  assert.deepEqual(Object.keys(result).sort(), ['tmdb', 'trakt']);
+  assert.equal(result.trakt.value, 70);
+  const filters = { ratings: '30-100', imdb_ratings: '3-10', rt_meters: '30-100' };
+  assert.deepEqual(filterQuery(filters, true), filterQuery({ ratings: '30-100' }));
+});
+
 test('Store ad blocking reports the running extension separately from the next-launch preference', () => {
   assert.match(blockerStatus('failed', true), /Ads may load/);
   assert.match(blockerStatus('off', true), /off.*Restart/);

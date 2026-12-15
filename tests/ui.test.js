@@ -360,9 +360,11 @@ test('only the Store build starts with the demo server, in the shape Settings sa
   assert.equal(fillTemplate(demo.movie, { tmdb_id: 27205 }), 'https://filmie.sayed.app/server/movie/27205');
   assert.equal(fillTemplate(demo.tv, { tmdb_id: 1396, season: 5, episode: 14 }), 'https://filmie.sayed.app/server/tv/1396/5/14');
   assert.match(demo.note, /Big Buck Bunny/);
-  // Settings can edit it like a server added by hand.
-  assert.deepEqual(buildServer({ ...splitServer(demo), name: demo.name, note: demo.note }), demo);
-  assert.deepEqual(parseSources(formatSources([demo])), [demo]);
+  // Settings can edit it like a server added by hand. The id doesn't survive that, but its address keeps it the demo.
+  const { id, ...plain } = demo;
+  assert.equal(id, 'demo');
+  assert.deepEqual(buildServer({ ...splitServer(demo), name: demo.name, note: demo.note }), plain);
+  assert.deepEqual(parseSources(formatSources([demo])), [plain]);
 });
 
 test('preferred quality is 1080p unless chosen', () => {
@@ -391,6 +393,31 @@ test('every script parses, loads from index.html (trailer.js from trailer.html),
     assert.ok((file === 'trailer.js' ? read('trailer.html') : html).includes(`src="${file}"`), `${file} is not loaded`);
     for (const [, name] of js.matchAll(/icon\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="i-${name}"`), `missing icon ${name} in ${file}`);
   }
+});
+
+test('once a real server exists, Auto never races, probes or starts on the demo', () => {
+  const { defaultSources, serverChoice, isDemo } = require('../ui/lib.js');
+  const [demo] = defaultSources(true);
+  const real = { name: 'Mine', movie: 'https://example.com/movie/{tmdb_id}', tv: 'https://example.com/tv/{tmdb_id}/{season}/{episode}' };
+  const urls = ({ server, auto, pool }, list) => [server, ...(auto ? pool : [])].map(i => list[i].movie);
+  // Demo first with one real server: the real one plays, nothing is raced, and a remembered demo win is ignored.
+  for (const remembered of [undefined, demo.name]) {
+    const pick = serverChoice([demo, real], 0, true, remembered);
+    assert.deepEqual(pick, { server: 1, auto: false, remembered: null, pool: [1] });
+    assert.ok(urls(pick, [demo, real]).every(u => !isDemo({ movie: u })));
+  }
+  // With two real servers the race leaves the demo out.
+  const two = [demo, real, { ...real, name: 'Other', movie: 'https://example.org/m/{tmdb_id}' }];
+  assert.deepEqual(serverChoice(two, 0, true, undefined), { server: 1, auto: true, remembered: null, pool: [1, 2] });
+  assert.equal(serverChoice(two, 0, true, 'Other').server, 2);
+  assert.equal(serverChoice(two, 0, true, demo.name).remembered, null);
+  // An old saved demo must not open the next title even with Auto disabled.
+  assert.equal(serverChoice(two, 0, false, undefined).server, 1);
+  assert.equal(serverChoice(two, 2, false, undefined).server, 2);
+  // On its own, or edited and saved without its id, it is still the demo.
+  assert.deepEqual(serverChoice([demo], 0, true, undefined), { server: 0, auto: false, remembered: null, pool: [0] });
+  assert.ok(isDemo({ name: 'Renamed', movie: demo.movie }));
+  assert.ok(!isDemo(real));
 });
 
 test('betterServer switches only to a taller video', () => {
@@ -563,4 +590,50 @@ test('cameraCurve curves only around a small hole in the middle of the edge', ()
   assert.equal(cameraCurve(null, 411), null);
   assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
   assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
+});
+
+test('ratingsOf leaves sources that are switched off out of the Filmie score', () => {
+  const raw = { nanocrowd: { rating: 5 }, tmdb: { rating: 6, votes: 100 } };
+  assert.deepEqual(ratingsOf(raw).filmie.from.sort(), ['nanocrowd', 'tmdb']);
+  const off = ratingsOf(raw, { usable: k => k !== 'nanocrowd' });
+  assert.equal(off.nanocrowd, undefined);
+  assert.deepEqual(off.filmie, { value: 60, score: 60, from: ['tmdb'] });
+});
+
+// ratings.js runs with stubbed globals, so its memo can be tested with a reply that arrives late.
+test('a ratings reply sent before a settings change is dropped and asked for again', async () => {
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  const replies = [];
+  const ctx = vm.createContext({
+    setTimeout, clearTimeout, console,
+    IntersectionObserver: class { observe() {} unobserve() {} },
+    document: { addEventListener() {} },
+    invoke: (cmd, args) => new Promise(resolve => replies.push({ args, resolve })),
+    build: { nanocrowd: true },
+  });
+  for (const f of ['lib.js', 'ratings.js']) vm.runInContext(fs.readFileSync(`${__dirname}/../ui/${f}`, 'utf8'), ctx);
+  const ask = { kind: 'movie', id: 1, imdb: null, title: 'A', year: 2000 };
+  const first = vm.runInContext('ask => rateOne(ask, false)', ctx)(ask);
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(replies.length, 1);
+  vm.runInContext('clearRatingMemo()', ctx); // Deep recommendations turned off while the call is out
+  replies[0].resolve([{ nanocrowd: { rating: 4 } }]); // the late, stale reply
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(replies.length, 2, 'asked again under the new settings');
+  replies[1].resolve([{ nanocrowd: null }]);
+  assert.deepEqual(await first, { nanocrowd: null });
+  // The stale answer never reached the memo: the fresh one did.
+  assert.deepEqual(await vm.runInContext('ask => rateOne(ask, false)', ctx)(ask), { nanocrowd: null });
+  assert.equal(replies.length, 2);
+});
+
+test('build discovery tries twice, then fails instead of guessing', async () => {
+  const { retryOnce } = require('../ui/lib.js');
+  let calls = 0;
+  const flaky = () => ++calls === 1 ? Promise.reject(new Error('ipc')) : Promise.resolve({ store: true });
+  assert.deepEqual(await retryOnce(flaky), { store: true });
+  calls = 0;
+  await assert.rejects(retryOnce(() => { calls++; return Promise.reject(new Error('refused')); }), /refused/);
+  assert.equal(calls, 2);
 });

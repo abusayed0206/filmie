@@ -36,7 +36,10 @@ const rateMemo = new Map(); // 'movie:27205' -> { at, mdb, raw }
 const ratePending = new Map(); // 'movie:27205|1' -> promise
 let rateQueue = [];
 let rateQueueTimer = null;
-const clearRatingMemo = () => rateMemo.clear();
+// Raised when the sources change (Deep recommendations, the MDBList key), so an answer to a call sent before then is
+// never kept, and whoever waits for it is asked for again under the new settings.
+let rateEpoch = 0;
+const clearRatingMemo = () => { rateEpoch++; rateMemo.clear(); ratePending.clear(); };
 // One title's ratings. `wantMdb` adds MDBList's; an answer that has them also serves a request that doesn't.
 function rateOne(ask, wantMdb) {
   const key = `${ask.kind}:${ask.id}`;
@@ -59,7 +62,9 @@ function flushRateQueue() {
     const jobs = queue.filter(j => j.wantMdb === wantMdb);
     for (let i = 0; i < jobs.length; i += 100) {
       const chunk = jobs.slice(i, i + 100);
+      const epoch = rateEpoch;
       invoke('ratings', { items: chunk.map(j => j.ask), mdblist: wantMdb }).then(raws => chunk.forEach((j, n) => {
+        if (epoch !== rateEpoch) return j.resolve(rateOne(j.ask, j.wantMdb));
         const old = rateMemo.get(j.key);
         if (!(old?.mdb && !wantMdb && Date.now() - old.at < RATE_MEMO_MS)) rateMemo.set(j.key, { at: Date.now(), mdb: wantMdb, raw: raws[n] });
         j.resolve(raws[n]);
@@ -79,7 +84,7 @@ function rateAttrs(it) {
 // A rich slot (summary cards) shows a few sources; the others, the card's one.
 const ratingSlot = (rich = false) => cardSource() ? `<span class="rating-slot${rich ? ' rich' : ''}" hidden></span>` : '';
 const cardItem = c => ({ type: c.dataset.rk, id: +c.dataset.rid, imdb: c.dataset.rimdb, title: c.dataset.rtitle, year: c.dataset.ryear });
-const cardRatings = (c, raw) => ratingsOf(raw, { trakt: +c.dataset.rtrakt || 0, traktVotes: +c.dataset.rvotes || 0 });
+const cardRatings = (c, raw) => ratingsOf(raw, { trakt: +c.dataset.rtrakt || 0, traktVotes: +c.dataset.rvotes || 0, usable: usableRating });
 const ratingChip = (key, r, main) => `<span class="rating-chip${main ? ' main' : ''}" title="${esc(ratingTitle(key, r))}">${key === 'nanocrowd'
   ? icon('star') : `<small>${esc(ratingSource(key).tag)}</small>`}<b>${esc(ratingText(key, r))}</b></span>`;
 // A summary card's main rating comes first, then up to two of these: three chips fit a narrow card in two lines.
@@ -270,7 +275,7 @@ async function titleRatings(box, { type, id, imdb, name, year, t, d, links, info
   const own = await info;
   if (token !== routeToken || !box.isConnected) return;
   const crowd = raw?.nanocrowd ?? (own?.crowdRating ? { rating: own.crowdRating } : null);
-  const r = ratingsOf({ ...raw, nanocrowd: crowd }, { trakt: t?.rating, traktVotes: t?.votes, tmdb: d.vote_average, tmdbVotes: d.vote_count });
+  const r = ratingsOf({ ...raw, nanocrowd: crowd }, { trakt: t?.rating, traktVotes: t?.votes, tmdb: d.vote_average, tmdbVotes: d.vote_count, usable: usableRating });
   const link = key => links.find(([n]) => n === TITLE_LINKS[key])?.[1];
   const chips = TITLE_ORDER.filter(k => r[k]).map(k => {
     const src = ratingSource(k);

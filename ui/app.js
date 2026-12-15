@@ -19,9 +19,7 @@ Object.assign(pages, {
           <p class="muted">Only add servers you have the right to use.</p></div></section></div>`;
       return;
     }
-    const auto = sources.length > 1 && getAutoServer();
-    const remembered = auto ? rememberedServer(type, id, sources) : null;
-    const server = remembered ?? getServer(sources.length);
+    const { server, auto, remembered, pool } = serverChoice(sources, getServer(sources.length), getAutoServer(), rememberedServer(type, id));
     const tt = traktType(type);
     const d = await tmdb(`/${type}/${id}`);
     const next = type === 'tv' ? episodeAfter(d, s, e) : null;
@@ -45,7 +43,7 @@ Object.assign(pages, {
         <span class="server-option-text"><b>${esc(x.name)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>
         ${icon('check')}
       </button>`).join('');
-    const autoOption = sources.length > 1 ? `<button type="button" class="server-option" data-server="auto" aria-pressed="${auto}">
+    const autoOption = pool.length > 1 ? `<button type="button" class="server-option" data-server="auto" aria-pressed="${auto}">
         <span class="server-option-text"><b>Auto</b><small>Tries every server and plays the sharpest</small></span>
         ${icon('check')}
       </button>` : '';
@@ -136,7 +134,7 @@ Object.assign(pages, {
       try { playerFrame.contentWindow.location.replace(srcFor(i)); } catch { playerFrame.src = srcFor(i); }
       syncQuality();
       serverBtn.querySelector('.server-btn-name').textContent = sources[i].name;
-      serverMenu.querySelectorAll('[data-server]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.server === String(i) || (o.dataset.server === 'auto' && getAutoServer()))));
+      serverMenu.querySelectorAll('[data-server]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.server === String(i) || (o.dataset.server === 'auto' && pool.includes(i) && getAutoServer()))));
     };
     // The race: every other server loads in a hidden, muted frame, each frame's injected script reports its video height,
     // and after a few seconds the player moves to the tallest if it beats the current one, or to any that played if it didn't.
@@ -144,8 +142,10 @@ Object.assign(pages, {
     let stopRace = () => {};
     const race = () => {
       stopRace();
+      if (!pool.includes(current)) switchTo(pool[0]);
       const frames = sources.map((_, i) => {
         if (i === current) return playerFrame;
+        if (!pool.includes(i)) return null; // the demo, once a real server exists
         const f = document.createElement('iframe');
         f.className = 'player-probe';
         f.tabIndex = -1;
@@ -163,8 +163,8 @@ Object.assign(pages, {
         if (!Number.isFinite(h) || h <= 0 || h > 10000) return;
         // The report comes from whichever nested frame holds the video, so climb to the frame this page made.
         for (let w = ev.source; w; w = w.parent) {
-          const i = frames.findIndex(f => f.contentWindow === w);
-          if (i >= 0) { heights[i] = Math.max(heights[i], h); return; }
+          const i = frames.findIndex(f => f?.contentWindow === w);
+          if (i >= 0) { if (pool.includes(i)) heights[i] = Math.max(heights[i], h); return; }
           if (w === w.parent) return;
         }
       };
@@ -184,7 +184,7 @@ Object.assign(pages, {
       stopRace = () => {
         clearTimeout(timer);
         removeEventListener('message', onMessage);
-        frames.forEach(f => { if (f !== playerFrame) f.remove(); });
+        frames.forEach(f => { if (f && f !== playerFrame) f.remove(); });
         stopRace = () => {};
       };
     };
@@ -200,8 +200,11 @@ Object.assign(pages, {
         return;
       }
       stopRace();
-      setAutoServer(false); // a server picked by hand stays until Auto is picked again
-      setServer(+option.dataset.server);
+      // A manual demo plays only this time. Keep the real default and Auto preference.
+      if (pool.includes(+option.dataset.server)) {
+        setAutoServer(false);
+        setServer(+option.dataset.server);
+      }
       switchTo(+option.dataset.server);
       if (isAndroid) toast(`Loading ${sources[+option.dataset.server].name}`);
     };
@@ -556,4 +559,9 @@ try {
 } catch {}
 setInterval(() => syncInBackground().catch(console.warn), 15 * 60e3);
 // The MDBList status comes from memory and the credential store, so it costs no request.
-Promise.all([refreshUser().catch(toast), refreshMdb(), refreshBuild()]).finally(() => { route(); syncInBackground().catch(console.warn); });
+Promise.all([refreshUser().catch(toast), refreshMdb(), refreshBuild()]).then(() => { route(); syncInBackground().catch(console.warn); }, e => {
+  app.innerHTML = `<div class="page"><section class="no-server"><div class="no-server-text"><h1>Filmie couldn't start</h1>
+    <p>It couldn't learn which build this is, so it stopped rather than guess its settings.</p><p class="muted">${esc(e?.message ?? e)}</p>
+    <div class="no-server-actions"><button type="button" class="btn primary" id="start-again">Try again</button></div></div></section></div>`;
+  document.getElementById('start-again').onclick = () => location.reload();
+});

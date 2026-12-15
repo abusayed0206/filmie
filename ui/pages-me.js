@@ -271,7 +271,7 @@ Object.assign(pages, {
         <p><a href="https://www.themoviedb.org/" target="_blank"><img class="tmdb-logo" src="tmdb.svg" alt="TMDB" width="108" height="14"></a></p>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
-        <p>${build.nanocrowd ? 'Vibes and audience ratings from Nanocrowd. ' : ''}TMDB and Trakt ratings from their own records. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
+        <p>${build.nanocrowd ? 'Vibes and audience ratings from Nanocrowd. ' : ''}TMDB and Trakt ratings from their own records, or from MDBList once your key is saved. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
         ${isAndroid ? '<p>Ad block lists by <a href="https://github.com/hagezi/dns-blocklists" target="_blank">HaGeZi</a> and <a href="https://github.com/AdguardTeam/AdGuardSDNSFilter" target="_blank">AdGuard</a> (GPLv3). Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
         <p class="muted">Privacy: your Trakt tokens and MDBList key are kept in ${isAndroid ? 'private app storage until removed or uninstalled' : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList. Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
@@ -627,10 +627,10 @@ const PROFILE_VIEWS = {
 function renderServers(card, editing = null) {
   const list = getSources();
   if (!list.length && editing === null) editing = -1;
-  const current = getServer(list.length);
+  const { server: current, pool } = serverChoice(list, getServer(list.length), false);
   const host = s => { try { return new URL(s.movie).hostname; } catch { return ''; } };
   const rows = list.map((s, i) => `<li class="server-row">
-      <input type="radio" name="default-server" value="${i}" ${i === current ? 'checked' : ''} title="Default server" aria-label="Use ${esc(s.name)} by default">
+      <input type="radio" name="default-server" value="${i}" ${pool.includes(i) ? '' : 'disabled'} ${i === current ? 'checked' : ''} title="Default server" aria-label="Use ${esc(s.name)} by default">
       <div class="server-row-text"><b>${esc(s.name)}</b><small class="muted">${esc([host(s), s.note].filter(Boolean).join(' · '))}</small></div>
       <span class="tag">Default</span>
       ${isAndroid && list.length > 1 ? `<button type="button" class="icon-btn ghost" data-up="${i}" aria-label="Move ${esc(s.name)} up" ${i ? '' : 'disabled'}>${icon('chevron')}</button>` : ''}
@@ -751,6 +751,8 @@ function renderServers(card, editing = null) {
     try {
       const s = read();
       setSources(saved ? list.map((x, i) => i === editing ? s : x) : [...list, s]);
+      // The first real server takes over from the demo as the default, even one picked by hand.
+      if (!saved && list.every(isDemo)) setServer(list.length);
       toast(`${saved ? 'Saved' : 'Added'} ${s.name}`);
       afterSave();
     } catch (e) {

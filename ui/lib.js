@@ -1,16 +1,22 @@
 // Pure helpers, shared by app.js and tests/ui.test.js.
 
 // Filmie ships with no video servers: each user adds their own in Settings. The Store build alone starts with a demo
-// one, which plays the same openly licensed film for every title so the player can be tried. It can be removed like
+// one, which plays one of two openly licensed samples so the player can be tried. It can be removed like
 // any other, and a saved list replaces it.
 const DEFAULT_SOURCES = [];
+const DEMO_SERVER = 'https://filmie.sayed.app/server/';
 const STORE_SOURCES = [{
+  id: 'demo',
   name: 'Demo (free sample film)',
   movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
   tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
-  note: 'Plays Big Buck Bunny (CC BY) for every title, so you can try the player. Add your own server to play the real title.',
+  note: 'Plays Big Buck Bunny (CC BY) for movies and Pioneer One S1E1 (CC BY-NC-SA) for TV, so you can try the player. Add your own server to play the real title.',
 }];
+// By its id, or by its address for a demo saved or edited before it had one.
+const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);
 const defaultSources = store => store ? STORE_SOURCES : DEFAULT_SOURCES;
+// One more try after a failure, then the second failure is the caller's.
+const retryOnce = async f => { try { return await f(); } catch { return f(); } };
 const QUALITIES = ['auto', '1080p', '720p', '480p'];
 const qualityOf = q => QUALITIES.includes(q) ? q : '1080p';
 
@@ -99,6 +105,17 @@ function splitServer(s) {
 const serverAfterRemove = (current, removed) => current === removed ? 0 : current > removed ? current - 1 : current;
 // The server race: heights[i] is the tallest video server i reported, 0 if none. Returns the server to switch to,
 // or null to stay. A tie keeps the current server, then the earlier one in the list.
+// Which server the player opens and which ones Auto may race. Once a real server exists the demo is manual only:
+// Auto never races or probes it, never starts on it, and ignores a title's remembered win for it.
+function serverChoice(sources, saved, autoOn, rememberedName) {
+  const real = sources.flatMap((s, i) => isDemo(s) ? [] : [i]);
+  const pool = real.length ? real : sources.map((_, i) => i);
+  const auto = autoOn && pool.length > 1;
+  const remembered = auto ? pool.find(i => sources[i].name === rememberedName) ?? null : null;
+  const pick = Math.max(0, Math.min(saved, sources.length - 1));
+  const server = remembered ?? (!pool.includes(pick) ? pool[0] : pick);
+  return { server, auto, remembered, pool };
+}
 function betterServer(heights, current) {
   let best = current;
   heights.forEach((h, i) => { if ((h || 0) > (heights[best] || 0)) best = i; });
@@ -328,12 +345,13 @@ const ratingLabel = key => freeRating(key) ? ratingSource(key).label : `${rating
 const usableRank = (spec, usable) => ({ ...spec, sort: spec.sort && usable(spec.sort) ? spec.sort : null, ranges: spec.ranges.filter(r => usable(r.key)) });
 
 // raw: the `ratings` command's answer for one title. extra: { trakt, traktVotes, tmdb, tmdbVotes }, each rating out
-// of 10, from the title's own record. Returns { source: { value, score, votes? } } for the sources that have one.
+// of 10, from the title's own record, and `usable`, which leaves out sources the settings turned off, from the Filmie
+// score too. Returns { source: { value, score, votes? } } for the sources that have one.
 function ratingsOf(raw, extra = {}) {
   const out = {};
   const put = (key, value, votes) => {
     const { max, minVotes = 0 } = ratingSource(key);
-    if (!(value > 0) || (votes != null && votes < minVotes)) return;
+    if (!(value > 0) || (votes != null && votes < minVotes) || (extra.usable && !extra.usable(key))) return;
     const v = Math.round(Math.min(value, max) * 100) / 100;
     out[key] = { value: v, score: Math.round(v / max * 1000) / 10, ...(votes ? { votes } : {}) };
   };
@@ -554,4 +572,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, retryOnce, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

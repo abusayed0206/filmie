@@ -36,8 +36,8 @@ The first four are in `packaging/msix/AppxManifest.xml` and checked by `pack.ps1
 
 1. The shared `.github/actions/setup` with the real `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` secrets, and uBlock Origin Lite. The run fails without the first two.
 2. `cargo tauri build --ci --no-bundle --features store` in `src-tauri`. Tauri has no MSIX target ([tauri-cli 2.13.1](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-cli/src/bundle.rs)), so it builds the exe alone, with `ui/` embedded.
-3. `packaging/msix/pack.ps1` stages only `filmie.exe`, `extensions/` (uBOL, with its GPLv3 text), `LICENSE`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_RUST.md` (every Rust crate's licence text, written by a pinned `cargo-about` from `packaging/msix/about.toml` and `about.hbs` just before packing, never committed), the three `Assets/` PNGs and the manifest in a fresh temp folder, then runs [MakeAppx](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) from the newest Windows SDK on the runner. It unpacks the result and fails unless the identity, version, display names, `filmie.exe` at full trust, exactly `internetClient` and `runFullTrust`, uBOL's manifest and licence, the three notice files and the PNG sizes (50, 44 and 150 px) are right, nothing else is in the package, and the exe doesn't import `VCRUNTIME140.dll`.
-4. Uploads `Filmie-Store-x64.msix` and its `.sha256` as the Actions artifact `store-upload`, kept 30 days.
+3. `packaging/msix/pack.ps1` stages only `filmie.exe`, `extensions/ubol` (a fresh extraction through `scripts/fetch-ubol.ps1`, hash-checked, with its GPLv3 text, never the rest of `src-tauri/extensions`), `LICENSE`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_RUST.md` (every Rust crate's licence text, written by a pinned `cargo-about` from `packaging/msix/about.toml` and `about.hbs` just before packing, never committed), the three `Assets/` PNGs and the manifest in a fresh temp folder, then runs [MakeAppx](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) from the newest Windows SDK on the runner. It unpacks the result and fails unless the identity, version, display names, `filmie.exe` at full trust, exactly `internetClient` and `runFullTrust`, uBOL's manifest and licence, the three notice files and the PNG sizes (50, 44 and 150 px) are right, every file at every depth matches what was staged by path and SHA-256 with nothing added (MakeAppx's own metadata aside), and the exe doesn't import `VCRUNTIME140.dll`.
+4. Uploads `Filmie-Store-x64.msix` and its `.sha256` as the Actions artifact `store-upload`, kept 7 days.
 
 It never publishes to GitHub Releases: `release.yml` is unchanged and its publish job only collects `filmie-*` artifacts. `ci.yml` also runs Clippy with `--features store`, so the Store code paths can't rot between Store builds.
 
@@ -61,11 +61,12 @@ The `store` Cargo feature, off in every other build, changes three things:
 
 Under MSIX, Windows 10 1903 and later [redirect new files in AppData](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes) to `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache`, while changes to files that already exist go to the real ones. Tested on real installs: on a PC without NSIS, `app.filmie.desktop` doesn't exist, so the `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has NSIS, `%APPDATA%\app.filmie.desktop` exists, so the Store build writes `%APPDATA%\app.filmie.desktop\Store` there, in real AppData, and uninstalling leaves it behind. It still never touches the NSIS files beside it. PRIVACY.md says so. Never hard-code those paths. Credential Manager entries are per user, not per package, so they stay after uninstalling.
 
-## Kept as in the NSIS build
+## Store playback and ratings
 
 - **uBlock Origin Lite.** Staged as `extensions/` beside `filmie.exe`, where `resource_dir()` finds it, and loaded from the read-only install folder. [WebView2 loads unpacked extensions in place](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2profile7). The folder's path changes with every Store update. The on/off switch in Settings works as before, writing `adblock-off` in the Store data folder.
-- **The player.** `INJECT_PLAYER`, the Auto server race and quality control are unchanged. The owner may drop the Auto race from the Store build if certification asks for it; nothing does that today.
-- Everything else: Nanocrowd, MDBList, Trakt, trailers and the window lockdown.
+- **The player.** `INJECT_PLAYER`, and quality control are unchanged. Auto excludes the demo whenever a user server exists. The owner may drop the Auto race from the Store build if certification asks for it; nothing does that today.
+- Store trailers open in a separate window with an extension-free WebView2 profile under `Store/Trailer`. Only the main window can invoke app commands.
+- Cards default to TMDB. Deep recommendations and Vibes require opting in to Nanocrowd.
 
 ## Must test on a real install before submitting
 

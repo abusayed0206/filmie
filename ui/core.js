@@ -118,10 +118,7 @@ function getAutoServer() {
 // With Auto on, a title keeps the server that won its race, by name, so its next episodes skip the race.
 // shortcut: kept for the last 200 titles, oldest dropped first; raise it if people ask.
 const serverMemory = () => { try { return JSON.parse(localStorage.getItem('server-for')) ?? {}; } catch { return {}; } };
-function rememberedServer(type, id, sources) {
-  const i = sources.findIndex(x => x.name === serverMemory()[`${type}:${id}`]);
-  return i >= 0 ? i : null;
-}
+const rememberedServer = (type, id) => serverMemory()[`${type}:${id}`];
 function rememberServer(type, id, source) {
   const memory = serverMemory();
   delete memory[`${type}:${id}`];
@@ -132,7 +129,9 @@ function rememberServer(type, id, source) {
 }
 // From Rust: whether this is the Store build, and whether Nanocrowd ("Deep recommendations") is on.
 let build = { store: false, nanocrowd: true };
-const refreshBuild = async () => { build = await invoke('build_info').catch(() => build); showNanocrowd(); };
+// Guessing would be worse than stopping: the Store build's defaults (the demo server, Nanocrowd off, the trailer
+// window) differ, so a second failure is thrown for start-up to show.
+const refreshBuild = async () => { build = await retryOnce(() => invoke('build_info')); showNanocrowd(); };
 // Vibes lists only Nanocrowd's films, so its rail item goes while Nanocrowd is off.
 const showNanocrowd = () => document.querySelectorAll('[data-nav="discover/vibes"]').forEach(a => { a.hidden = !build.nanocrowd; });
 async function setNanocrowd(on) {

@@ -26,7 +26,7 @@ The app bundles the Latin subset of the Roboto variable font for its interface t
 
 ## Rust crates
 
-The app is built with [Tauri](https://tauri.app) and other open-source crates, listed in `src-tauri/Cargo.lock`. Each is distributed under the license stated by its publisher, in most cases MIT or Apache-2.0.
+The app is built with [Tauri](https://tauri.app) and other open-source crates, listed in `src-tauri/Cargo.lock`. Each is distributed under the license stated by its publisher, in most cases MIT or Apache-2.0. The Microsoft Store app includes `THIRD_PARTY_RUST.md` beside `filmie.exe`, with every crate and the full text of its license.
 
 ## Data and services
 

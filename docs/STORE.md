@@ -56,7 +56,7 @@ Check each sentence against the build before using it.
 >
 > This product uses the TMDB API but is not endorsed or certified by TMDB. Filmie uses Trakt but is not endorsed or certified by Trakt.
 
-Keep the TMDB and Trakt line: the screenshots show TMDB posters.
+Keep the TMDB and Trakt line: the app shows TMDB data and uses Trakt.
 
 **Product features** (up to 20, 200 characters each)
 
@@ -95,23 +95,27 @@ From the second release on, add release notes.
 
 ## Screenshots
 
-In listing order, from `docs/store/screenshots/`. Each is 1440×900 PNG: above the 1366×768 minimum, under the 3840×2160 maximum and well under 50 MB ([requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)). The captions are the Store's optional per-screenshot text, 200 characters at most.
+In listing order, from `docs/store/screenshots/`. Each is a 1920×1080 PNG, the Store's recommended size, well under 50 MB ([requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)). The captions are the Store's optional per-screenshot text, 200 characters at most.
 
 | File | Caption |
 |---|---|
-| `01-home.png` | Home: what's trending, what's next in your shows and what you played recently. |
-| `02-title.png` | Every title in one page: ratings from several sources, cast, seasons and similar titles. |
-| `03-discover.png` | Discover movies and shows by what's popular, trending, anticipated or newly released. |
-| `04-player.png` | Play from a video server you add yourself. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ |
-| `05-filters.png` | Sort and filter any list by genre, year or rating. |
-| `06-palette.png` | Jump anywhere with the command palette: press Ctrl+K. |
-| `07-profile.png` | Connect Trakt to see your stats, history and lists. |
+| `01-home.png` | Home: what to continue, what to start next, your streak and the week's calendar. |
+| `02-title.png` | Every title on one page: ratings, seasons, episodes and cast. |
+| `03-discover.png` | Discover what's trending, newly released and anticipated, in movies and shows. |
+| `04-player.png` | A built-in demo server plays a free sample film. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ |
+| `05-filters.png` | Sort and filter any list by rating, genre, decade and more. |
+| `06-settings.png` | Starts with one demo server. Add your own server, and choose which rating cards show. |
+| `07-profile.png` | Connect Trakt to see your stats, ratings and activity. |
 
-- `04-player.png` shows Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, streamed from a file hosted by the Internet Archive: authorized playback, the same film the demo server plays. Name the Internet Archive only as the host, never with its logo.
-- `01`, `02` and `03` show TMDB posters, so the listing keeps the TMDB attribution line.
-- `07-profile.png` shows the owner's own Trakt name and avatar, published with the owner's agreement.
-- They were made from the website's real-app shots (`site/public/shots/*-1440.webp`). After a visible UI change, retake those with `scripts/site-shots/capture.mjs` against a running build (see `scripts/site-shots/README.md`), then convert the 1440 px WebPs to PNG under the same names here.
-- Optional: a 300×300 app tile icon for the listing.
+Content rights:
+
+- Every title, poster, still, cast member and the profile ("Sam Rivers", an initial avatar, no photo) is invented: mock data and generated artwork from `scripts/site-shots/mock.js`, not TMDB or any studio. No real people appear.
+- The one real work is in `04-player.png`: Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, playing in the player from the live demo server (`https://filmie.sayed.app/server/movie/10378`), with its credit visible under the video. The film's file is hosted by the Internet Archive; name the Internet Archive only as the host, never with its logo.
+- They show the Store build as it ships: the demo server as the only server, Deep recommendations off and TMDB ratings on cards.
+
+To retake them after a visible UI change, run `node scripts/site-shots/shoot.js . <outdir> --store home title discover player filters settings profile` (see `scripts/site-shots/README.md`), look at each one, and copy them here under the names above. The player shot needs the live demo server.
+
+Optional: a 300×300 app tile icon for the listing.
 
 ## Age rating (IARC)
 
@@ -211,7 +215,7 @@ These are recorded, not changed in the app. The owner decides.
 - **Name.** Owner's position: the app is listed as "Filmie App" by publisher abusayed.dev, and the owner believes it does not infringe. For the record, the IP review found similar marks: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service named Filmie at filmie.id.
 - **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
 - **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
-- **Poster art in screenshots.** Screenshots 01, 02, 03, 05 and 06 show TMDB posters and artwork owned by studios.
+- **Poster art in screenshots.** Resolved: the listing screenshots use invented titles and generated art, plus Big Buck Bunny (CC BY) in the player.
 - **YouTube trailers** play in an embedded player inside WebView2 while uBOL runs in the same profile. YouTube's terms forbid changing or blocking its player, and `INJECT_PLAYER` already skips YouTube frames, but uBOL does not.
 
 ## Open risks for review

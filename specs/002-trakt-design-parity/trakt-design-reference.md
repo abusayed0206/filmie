@@ -4,6 +4,8 @@ What Trakt's desktop web app does, read from source on 2026-11-03: trakt-web `9e
 
 This describes behaviour and measurements in our own words. trakt-web is GPLv3 and Filmie is MIT, so build from this file and write new code. Don't copy code, styles, icons or other assets from that repo.
 
+Since 2026-12-15 Filmie keeps the features and page structure described here but has its own visual design (see `CLAUDE.md`), so the look, measurements and motion below are a record of Trakt's app, not a target.
+
 Token names in trakt-web don't always equal their pixel values, so the values below are resolved pixels.
 
 ## Layout shell

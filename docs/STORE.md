@@ -6,7 +6,7 @@ Product: **Filmie App** (the reserved name; inside the app it is still Filmie), 
 
 ## Checklist
 
-1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, push, run `gh workflow run store.yml --ref <branch>` and wait for it to pass. Download the `store-upload` artifact and compare the `.sha256`.
+1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, rebase `store` on `main` as [MSIX.md](MSIX.md#the-store-branch) describes, push it, and wait for `store.yml` (or run `gh workflow run store.yml --ref store`) to pass. Download the `store-upload` artifact and compare the `.sha256`.
 2. **Test it** on a real install, using the list in [MSIX.md](MSIX.md#must-test-on-a-real-install-before-submitting): above all uBOL loading, restarting and surviving an update, and the separate data folders.
 3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build you submit, then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL. On the real install from step 2, confirm what the policy says about the Store app:
    - [x] Where the data folders go and whether uninstalling removes them: tested, see [Test results](#test-results). PRIVACY.md matches.
@@ -25,7 +25,7 @@ Product: **Filmie App** (the reserved name; inside the app it is still Filmie), 
 
 | Field | URL |
 |---|---|
-| Privacy policy | `https://filmie.sayed.app/privacy` (the website's copy of PRIVACY.md, `site/public/privacy.html`). Deploy the site first, then open it in a private window. If the site is down, use `https://github.com/abusayed0206/filmie/blob/main/PRIVACY.md` after this branch is merged. |
+| Privacy policy | `https://filmie.sayed.app/privacy` (the website's copy of PRIVACY.md, `site/public/privacy.html`). Deploy the site first, then open it in a private window. Deploy it from the `store` branch, which has the Store wording. If the site is down, use `https://github.com/abusayed0206/filmie/blob/store/PRIVACY.md`. |
 | Support | `https://github.com/abusayed0206/filmie/issues` |
 | Website | `https://filmie.sayed.app` |
 | Review server (for the certification notes) | `https://filmie.sayed.app/review` |

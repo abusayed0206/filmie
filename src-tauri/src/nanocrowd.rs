@@ -395,7 +395,8 @@ mod signing {
 const TITLE_TTL: i64 = 30 * DAY;
 
 async fn title_details(s: &State, nc: &NanocrowdState, id: u64) -> Result<Value, String> {
-    let fetch = api(s, nc, &format!("/api/titles/{id}"));
+    let path = format!("/api/titles/{id}");
+    let fetch = api(s, nc, &path);
     s.db.through(&nc.key(&format!("nanocrowd title {id}")), TITLE_TTL, false, fetch).await
 }
 
@@ -523,7 +524,8 @@ pub async fn nanocrowd_tier(s: tauri::State<'_, State>, nc_s: tauri::State<'_, N
     if !GENRES.contains(&genre.as_str()) {
         return Err("not a Nanocrowd genre".into());
     }
-    let fetch = api(&s, &nc_s, &format!("/api/tiers/{genre}"));
+    let path = format!("/api/tiers/{genre}");
+    let fetch = api(&s, &nc_s, &path);
     s.db.through(&nc_s.key(&format!("nanocrowd tier {genre}")), 7 * DAY, false, fetch).await
 }
 

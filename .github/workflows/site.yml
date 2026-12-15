@@ -30,6 +30,8 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+      # The demo server's routes.
+      - run: npm test
       # Checks the config and assets only. The site is deployed locally with `npx wrangler deploy`.
       - run: npx wrangler deploy --dry-run
         env:

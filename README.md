@@ -8,7 +8,7 @@ Filmie is a lightweight app for Windows and Android, for browsing movies and TV 
 
 **[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
-> **Filmie doesn't host, store or serve any content.** It includes no video servers. It only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
+> **Filmie doesn't host, store or serve any content.** The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server that plays free, openly licensed sample films for every title, so the player can be tried. Otherwise Filmie only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
 <p align="center">
   <img src="site/public/shots/home-1440.webp" width="900" alt="Filmie's Home page with Continue Watching and Start Watching rows">
@@ -34,7 +34,7 @@ These are the real app, signed in to a real Trakt account.
 | **Player** | **Stats** |
 | <img src="site/public/shots/android-player-960.webp" alt="The Android player with its controls beside the video"> | <img src="site/public/shots/android-profile-960.webp" alt="The Profile page on a phone"> |
 
-The player shots show [Big Buck Bunny](https://peach.blender.org), an open film by the Blender Foundation, because Filmie ships with no video servers.
+The player shots show [Big Buck Bunny](https://peach.blender.org), an open film by the Blender Foundation, the same sample the Store version's demo server plays.
 
 ## Features
 

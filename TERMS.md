@@ -8,7 +8,7 @@ By installing or using Filmie, you agree to these terms. If you don't agree, don
 
 Filmie is free, open-source desktop software. It shows movie and TV information from TMDB, connects to your Trakt account, and can open video pages from servers that you add yourself.
 
-Filmie doesn't host, store, supply or recommend any video. It includes no video servers.
+Filmie doesn't host, store, supply or recommend any video. The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server, run by the developer, that plays only openly licensed sample films (Big Buck Bunny, CC BY 3.0, and Pioneer One, CC BY-NC-SA 3.0) for every title, streamed from the Internet Archive and Wikimedia Commons. It plays no other video.
 
 ## Your responsibilities
 

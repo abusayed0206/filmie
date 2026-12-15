@@ -105,7 +105,7 @@ const saveDefaultFilters = f => { try { localStorage.setItem('filters-default', 
 const defaultFiltersHere = () => Object.fromEntries(Object.entries(savedDefaultFilters()).filter(([k]) => filterApplies(k)));
 const withFilters = path => addQuery(path, filterQuery(activeFilters()));
 // The local rating sort and filters on this page.
-const currentRank = () => rankSpec(activeFilters());
+const currentRank = () => usableRank(rankSpec(activeFilters()), usableRating);
 // Trakt's own sort orders, where a page has them (`bar.sorts`). Each page remembers its choice until the app closes,
 // so Back returns to the same order. The filter drawer sets it.
 const sortChoice = new Map();
@@ -129,6 +129,17 @@ function rememberServer(type, id, source) {
   const keys = Object.keys(memory);
   for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete memory[k];
   try { localStorage.setItem('server-for', JSON.stringify(memory)); } catch {}
+}
+// From Rust: whether this is the Store build, and whether Nanocrowd ("Deep recommendations") is on.
+let build = { store: false, nanocrowd: true };
+const refreshBuild = async () => { build = await invoke('build_info').catch(() => build); showNanocrowd(); };
+// Vibes lists only Nanocrowd's films, so its rail item goes while Nanocrowd is off.
+const showNanocrowd = () => document.querySelectorAll('[data-nav="discover/vibes"]').forEach(a => { a.hidden = !build.nanocrowd; });
+async function setNanocrowd(on) {
+  await invoke('nanocrowd_set', { on });
+  build = { ...build, nanocrowd: on };
+  clearRatingMemo();
+  showNanocrowd();
 }
 const getVibesUnwatched = () => { try { return localStorage.getItem('vibes-show') === 'unwatched'; } catch { return false; } };
 const setVibesUnwatched = on => { try { localStorage.setItem('vibes-show', on ? 'unwatched' : 'all'); } catch {} };

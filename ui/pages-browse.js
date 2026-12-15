@@ -198,6 +198,11 @@ const VIBES_GENRES = [
 
 // #/discover/vibes/<genre>: Nanocrowd's films for a genre, in its order, with the mood words viewers use for it.
 async function vibesPage(into, term) {
+  if (!build.nanocrowd) {
+    into.innerHTML = `<div class="row-empty"><p class="muted">Vibes groups films by what viewers say about them. It comes from Nanocrowd, an independent third-party service, which is off.</p>
+      <a class="btn" href="#/settings/ratings">Turn on Deep recommendations in Settings</a></div>`;
+    return;
+  }
   const genre = VIBES_GENRES.includes(term) ? term : VIBES_GENRES[0]; // the bare page opens on the first genre
   into.innerHTML = `<div class="vibes-hero"><p class="muted">Films grouped by what viewers say about them, from Nanocrowd.</p>
     <div class="vibes-pills">${VIBES_GENRES.map(g => `<a class="vibe-pill${g === genre ? ' on' : ''}" href="#/discover/vibes/${g}">${esc(g)}</a>`).join('')}</div></div>`;

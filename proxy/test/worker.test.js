@@ -265,3 +265,95 @@ test('the per-key rate limit answers 429 before the cache', async () => {
   assert.equal(key, KID);
   assert.equal(calls.length, 0);
 });
+
+test('cold edges share a large projected catalog across object restarts', async () => {
+  const rows = Array.from({ length: 30000 }, (_, i) => ({ ncTitleId: i + 1, title: '星'.repeat(16), extra: TOKEN }));
+  answers['/api/titlesearch/'] = () => json(rows);
+  globalThis.caches = undefined;
+  const first = await (await get('/v1/catalog')).text();
+  assert.ok(!first.includes(TOKEN));
+  assert.equal(JSON.parse(first).data.length, rows.length);
+  const sizes = env.RECOMMENDATIONS.db.prepare('SELECT length(body) AS size FROM parts').all();
+  assert.ok(sizes.length > 4 && sizes.every(x => x.size <= 524288));
+  env.RECOMMENDATIONS.restart();
+  const response = await get('/v1/catalog');
+  assert.equal(response.headers.get('x-cache'), 'shared');
+  assert.equal(await response.text(), first);
+  assert.equal(calls.length, 2);
+});
+
+test('stale fallback never refills the edge or extends the six-hour deadline', async t => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await get('/v1/titles/20000');
+  await settle();
+  store.clear();
+  now += 7200000;
+  answers['/api/titles/20000'] = () => new Response(null, { status: 429, headers: { 'retry-after': '99999' } });
+  const results = await Promise.all(Array.from({ length: 10 }, () => get('/v1/titles/20000')));
+  assert.ok(results.every(r => r.headers.get('x-cache') === 'stale'));
+  await settle();
+  assert.equal(store.size, 0);
+  env.RECOMMENDATIONS.restart();
+  now += 14400000;
+  assert.equal((await get('/v1/titles/20000')).status, 503);
+  assert.equal(calls.length, 3);
+  await env.RECOMMENDATIONS.alarm();
+  assert.equal(env.RECOMMENDATIONS.db.prepare('SELECT * FROM parts').all().length, 0);
+});
+
+test('token refusal pauses every route until the HTTP date, even after restart', async t => {
+  let now = Math.floor(Date.now() / 1000) * 1000;
+  t.mock.method(Date, 'now', () => now);
+  const mint = answers['/api/init/token'];
+  answers['/api/init/token'] = () => new Response(null, { status: 403, headers: { 'retry-after': new Date(now + 7200000).toUTCString() } });
+  assert.equal((await get('/v1/catalog')).headers.get('retry-after'), '7200');
+  env.RECOMMENDATIONS.restart();
+  answers['/api/init/token'] = mint;
+  now += 7199000;
+  assert.equal((await get('/v1/titles/5')).headers.get('retry-after'), '1');
+  assert.equal(calls.length, 1);
+  now += 1000;
+  assert.equal((await get('/v1/titles/5')).status, 200);
+});
+
+test('rolling and UTC budgets count mints and survive restarts', async t => {
+  let now = Date.UTC(2026, 11, 16, 12);
+  t.mock.method(Date, 'now', () => now);
+  for (let id = 1; id <= 29; id++) {
+    answers['/api/titles/' + id] = () => json([]);
+    assert.equal((await get('/v1/titles/' + id)).status, 200);
+  }
+  env.RECOMMENDATIONS.restart();
+  assert.equal((await get('/v1/catalog')).headers.get('retry-after'), '60');
+  assert.equal(calls.length, 30);
+  now += 60000;
+  env.RECOMMENDATIONS.db.exec('UPDATE budget SET used=499');
+  assert.equal((await get('/v1/catalog')).status, 503);
+  assert.equal(calls.length, 31);
+  now = Date.UTC(2026, 11, 17);
+  assert.equal((await get('/v1/catalog')).status, 200);
+});
+
+test('distinct cold fills are bounded and concurrent callers share token minting', async () => {
+  const gate = Promise.withResolvers();
+  answers['/api/init/token'] = () => gate.promise;
+  const pending = ['/v1/catalog', '/v1/titles/5', '/v1/tiers/western', '/v1/titles/20000'].map(path => get(path));
+  const busy = await Promise.race(pending);
+  gate.resolve(json({ token: TOKEN }));
+  assert.equal(busy.status, 503);
+  assert.equal((await Promise.all(pending)).filter(r => r.ok).length, 3);
+  assert.equal(calls.length, 4);
+});
+
+test('missing bindings and coordinator outages never fall back to direct calls', async () => {
+  for (const binding of ['LIMIT', 'RECOMMENDATIONS']) {
+    const saved = env[binding];
+    delete env[binding];
+    assert.equal((await get('/v1/catalog')).status, 503);
+    env[binding] = saved;
+  }
+  env.RECOMMENDATIONS.get = () => { throw new Error('unavailable'); };
+  assert.equal((await get('/v1/catalog')).status, 503);
+  assert.equal(calls.length, 0);
+});

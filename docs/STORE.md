@@ -100,12 +100,12 @@ In listing order, from `docs/store/screenshots/`. Each is 1440×900 PNG: above t
 | `01-home.png` | Home: what's trending, what's next in your shows and what you played recently. |
 | `02-title.png` | Every title in one page: ratings from several sources, cast, seasons and similar titles. |
 | `03-discover.png` | Discover movies and shows by what's popular, trending, anticipated or newly released. |
-| `04-player.png` | Play from a video server you add yourself. Shown: Big Buck Bunny, an open film from the Internet Archive. |
+| `04-player.png` | Play from a video server you add yourself. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ |
 | `05-filters.png` | Sort and filter any list by genre, year or rating. |
 | `06-palette.png` | Jump anywhere with the command palette: press Ctrl+K. |
 | `07-profile.png` | Connect Trakt to see your stats, history and lists. |
 
-- `04-player.png` shows Big Buck Bunny (Blender Foundation, CC BY) played from the Internet Archive: authorized playback, the same idea as the reviewer fixture.
+- `04-player.png` shows Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, streamed from a file hosted by the Internet Archive: authorized playback, the same as the review server. Name the Internet Archive only as the host, never with its logo.
 - `01`, `02` and `03` show TMDB posters, so the listing keeps the TMDB attribution line.
 - `07-profile.png` shows the owner's own Trakt name and avatar, published with the owner's agreement.
 - They were made from the website's real-app shots (`site/public/shots/*-1440.webp`). After a visible UI change, retake those with `scripts/site-shots/capture.mjs` against a running build (see `scripts/site-shots/README.md`), then convert the 1440 px WebPs to PNG under the same names here.

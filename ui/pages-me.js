@@ -269,7 +269,7 @@ Object.assign(pages, {
       <section class="card about">
         <div class="card-head"><h2>About</h2></div>
         <p><a href="https://www.themoviedb.org/" target="_blank"><img class="tmdb-logo" src="tmdb.svg" alt="TMDB" width="108" height="14"></a></p>
-        <p>Filmie uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         <p>Filmie uses Trakt but is not endorsed or certified by Trakt.</p>
         <p>Vibes and audience ratings from Nanocrowd. Other ratings, with your own key, from <a href="https://mdblist.com/" target="_blank">MDBList</a>. The Filmie score is Filmie's own average of them.</p>
         ${isAndroid ? '<p>Ad block lists by <a href="https://github.com/hagezi/dns-blocklists" target="_blank">HaGeZi</a> and <a href="https://github.com/AdguardTeam/AdGuardSDNSFilter" target="_blank">AdGuard</a> (GPLv3). Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}

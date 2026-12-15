@@ -7,10 +7,19 @@ mod trakt;
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder, webview::NewWindowResponse};
 #[cfg(desktop)]
 use tauri::{Theme, window::Color};
 use tauri_plugin_opener::OpenerExt;
+
+/// The Store build keeps its data and WebView profile apart, so it never reads or changes a direct install's.
+const STORE: bool = cfg!(feature = "store");
+
+/// This build's folder under one of the app's data folders.
+fn variant_dir(base: PathBuf, store: bool) -> PathBuf {
+    if store { base.join("Store") } else { base }
+}
 
 const INJECT_PLAYER: &str = r##"
 (() => {
@@ -391,7 +400,7 @@ pub fn run() {
             keyring_core::set_default_store(windows_native_keyring_store::Store::new()?);
             let data_dir = match trakt::test_dir() {
                 Some(dir) => dir,
-                None => app.path().app_data_dir()?,
+                None => variant_dir(app.path().app_data_dir()?, STORE),
             };
             std::fs::create_dir_all(&data_dir)?;
             #[cfg(desktop)]
@@ -431,6 +440,9 @@ pub fn run() {
                     // Matches --bg in style.css, so the window never flashes white or gets a light title bar.
                     .background_color(Color(21, 20, 24, 255))
                     .theme(Some(Theme::Dark));
+                if STORE {
+                    window = window.data_directory(variant_dir(app.path().app_local_data_dir()?, true));
+                }
                 let extensions = app.path().resource_dir().ok().map(|p| p.join("extensions")).filter(|p| p.is_dir()).or_else(|| {
                     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("extensions");
                     p.is_dir().then_some(p)
@@ -476,6 +488,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_store_build_moves_its_data() {
+        let base = PathBuf::from("data");
+        assert_eq!(variant_dir(base.clone(), false), base);
+        assert_eq!(variant_dir(base.clone(), true), base.join("Store"));
+    }
 
     #[test]
     fn art_keeps_only_what_a_card_draws() {

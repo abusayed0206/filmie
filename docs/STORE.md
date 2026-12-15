@@ -1,0 +1,172 @@
+# Submitting Filmie to the Microsoft Store
+
+What the owner does in [Partner Center](https://partner.microsoft.com/dashboard) for each Store release, with every text ready to paste. How the package is built and tested is in [MSIX.md](MSIX.md). Re-read the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) before each submission: this was written against version 7.20 (effective 22 October 2026), which tightened age-rating upkeep and reporting for user-generated content.
+
+Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.FilmieApp_a7ccwk4vg4vf2`.
+
+## Checklist
+
+1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, push, run `gh workflow run store.yml --ref <branch>` and wait for it to pass. Download the `store-upload` artifact and compare the `.sha256`.
+2. **Test it** on a real install, using the list in [MSIX.md](MSIX.md#must-test-on-a-real-install-before-submitting): above all uBOL loading, restarting and surviving an update, and the separate data folders.
+3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build (its HTML comments mark what to verify), then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL.
+4. **Start the submission** under the existing reservation, and confirm **Product identity** still matches the table in MSIX.md.
+5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt, Nanocrowd and MDBList is allowed; manual publishing (**Publish this submission manually**) for the first release.
+6. **Properties:** category **Entertainment**; privacy policy and support URLs from [Links](#links); system requirements: internet connection, Microsoft Edge WebView2 Runtime, a video server of your own. Declare no in-app purchases and no ads shown by the app itself.
+7. **Age ratings:** the IARC questionnaire, [suggested answers below](#age-rating-iarc).
+8. **Packages:** upload `Filmie-Store-x64.msix` unsigned. Partner Center reads the identity, version and `x64` from it. Fix any validation error before going on.
+9. **Submission options → restricted capabilities:** paste the [runFullTrust justification](#why-the-app-needs-runfulltrust).
+10. **Store listing (English, United States):** the [listing text](#listing) and [screenshots](#screenshots).
+11. **Submission options → Notes for certification:** the [reviewer notes](#notes-for-certification), with the brackets filled in.
+12. Submit, read the certification report, publish when it passes, and install from the Store on a clean PC once.
+
+## Links
+
+| Field | URL |
+|---|---|
+| Privacy policy | `https://filmie.sayed.app/privacy` (the website's copy of PRIVACY.md, `site/public/privacy.html`). Deploy the site first, then open it in a private window. If the site is down, use `https://github.com/abusayed0206/filmie/blob/main/PRIVACY.md` after this branch is merged. |
+| Support | `https://github.com/abusayed0206/filmie/issues` |
+| Website | `https://filmie.sayed.app` |
+
+## Why the app needs runFullTrust
+
+> Filmie is a Win32 desktop app built with Tauri: a native Rust executable that hosts Microsoft Edge WebView2. It runs as the signed-in user, without elevation, through Windows.FullTrustApplication. It needs full trust to run that executable and host WebView2 with a browser extension (uBlock Origin Lite) for its embedded video players, keep a local SQLite database of the user's history in its app data folder, keep optional Trakt sign-in tokens and an optional MDBList API key in Windows Credential Manager, and open approved HTTPS links in the default browser. It installs no services or drivers and does not update itself; updates come only through the Microsoft Store.
+
+## Listing
+
+Check each sentence against the build before using it.
+
+**Product name:** Filmie
+
+**Short description**
+
+> Browse movies and TV, track them with Trakt, and play from your own video server.
+
+**Description**
+
+> Filmie is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
+>
+> Playback needs your own compatible HTTPS video server and the right to play what it serves. Filmie includes no films, episodes, subscriptions or video servers. Add a server in Settings using the title's TMDB ID and, for shows, the season and episode number.
+>
+> Connect an optional Trakt account to see your watchlist, lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Extra ratings from MDBList need your own free API key.
+>
+> Filmie needs an internet connection and the Microsoft Edge WebView2 Runtime, which comes with Windows 11.
+>
+> This product uses the TMDB API but is not endorsed or certified by TMDB. Filmie uses Trakt but is not endorsed or certified by Trakt.
+
+Keep the TMDB and Trakt line: the screenshots show TMDB posters.
+
+**Product features** (up to 20, 200 characters each)
+
+1. Browse trending, popular and upcoming movies and TV shows
+2. Search movies, shows, people and lists
+3. Title pages with cast, seasons, episodes and similar titles
+4. Ratings from several sources side by side, plus Filmie's own combined score
+5. Sort and filter any list by rating
+6. Play from video servers you add yourself, with TMDB ID based links
+7. Picks the server that plays best when you have more than one
+8. Recently played list with your progress, kept on your PC
+9. Optional Trakt account: watchlist, lists, progress, history and stats
+10. Mark titles watched by hand; nothing is tracked on its own
+11. Up next for the shows you are watching
+12. Calendar of upcoming episodes and releases
+13. Built-in ad and pop-up blocking inside embedded players
+14. Trailers in an embedded YouTube player
+15. Command palette with Ctrl+K
+16. Dark interface built for keyboard and mouse
+
+Check 7, 11 and 12 against the build before pasting.
+
+**Search terms** (up to 7)
+
+> movies, tv shows, trakt, watchlist, tmdb, movie tracker, tv tracker
+
+**Copyright and trademark info**
+
+> © 2026 abusayed.dev. Filmie is open source under the MIT License.
+
+**Additional license terms:** `https://github.com/abusayed0206/filmie/blob/main/TERMS.md`
+
+From the second release on, add release notes.
+
+## Screenshots
+
+In listing order, from `docs/store/screenshots/`. Each is 1440×900 PNG: above the 1366×768 minimum, under the 3840×2160 maximum and well under 50 MB ([requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)). The captions are the Store's optional per-screenshot text, 200 characters at most.
+
+| File | Caption |
+|---|---|
+| `01-home.png` | Home: what's trending, what's next in your shows and what you played recently. |
+| `02-title.png` | Every title in one page: ratings from several sources, cast, seasons and similar titles. |
+| `03-discover.png` | Discover movies and shows by what's popular, trending, anticipated or newly released. |
+| `04-player.png` | Play from a video server you add yourself. Shown: Big Buck Bunny, an open film from the Internet Archive. |
+| `05-filters.png` | Sort and filter any list by genre, year or rating. |
+| `06-palette.png` | Jump anywhere with the command palette: press Ctrl+K. |
+| `07-profile.png` | Connect Trakt to see your stats, history and lists. |
+
+- `04-player.png` shows Big Buck Bunny (Blender Foundation, CC BY) played from the Internet Archive: authorized playback, the same idea as the reviewer fixture.
+- `01`, `02` and `03` show TMDB posters, so the listing keeps the TMDB attribution line.
+- `07-profile.png` shows the owner's own Trakt name and avatar, published with the owner's agreement.
+- They were made from the website's real-app shots (`site/public/shots/*-1440.webp`). After a visible UI change, retake those with `scripts/site-shots/capture.mjs` against a running build (see `scripts/site-shots/README.md`), then convert the 1440 px WebPs to PNG under the same names here.
+- Optional: a 300×300 app tile icon for the listing.
+
+## Age rating (IARC)
+
+Suggested answers. The questionnaire's wording changes, so answer for what the app can show, not only what it ships with, and keep the rating current with each update.
+
+| Question | Answer | Why |
+|---|---|---|
+| Category | App (not a game), Entertainment / video | A browser for movie and TV information with a video player. |
+| Violence, sexual content, language, drugs, gambling made by the developer | No | The app's own interface has none of this. |
+| Shows content from other sources | Yes | TMDB titles, posters and overviews include adult themes, violence and language. Filmie never sends `include_adult`, so TMDB's default leaves adult-only titles out of search and discovery. |
+| Unrestricted internet or web content | Yes | It plays web pages from video servers the user adds, which Filmie does not control. |
+| Users interact or exchange content | Yes, if asked about user-generated content | Signed in, a user can create Trakt lists and notes, which Trakt may make public, and Search shows other users' public lists. There is no chat. |
+| Shares the user's location | No | |
+| Shares personal information with third parties | Yes, if asked broadly | Title IDs go to TMDB, Nanocrowd, MDBList and the user's servers, as PRIVACY.md says. Nothing goes to other users. |
+| Digital purchases | No | |
+
+If IARC gives a rating lower than what the app can show, policy 11.11.3 expects filtered content by default with an opt-in. Filmie has no content filter. Decide before the first submission whether to add one.
+
+## Notes for certification
+
+Fill in the brackets, paste into **Submission options → Notes for certification**, and keep the real values out of the repo.
+
+```text
+Filmie is a Tauri Win32 desktop app (Rust + Microsoft Edge WebView2). runFullTrust is explained under
+restricted capabilities. It runs as the signed-in user and updates only through the Store.
+
+Filmie ships with no video servers: users add servers they have the right to play from. To test
+playback, add the review server we host. It serves one licensed open film, Big Buck Bunny
+(2008, Blender Foundation, CC BY 3.0). The listing's player screenshot shows the same film from
+the Internet Archive.
+
+1. Open Settings > Video servers and add:
+   Name:            Review
+   Server link:     https://[review host]
+   Movie structure: /movie/{tmdb_id}.html
+   TV structure:    /tv/{tmdb_id}/{season}/{episode}.html
+   Save.
+2. Search Movies for "Big Buck Bunny" (2008), open it, press Play and start the video.
+   Seek, go back, and the title appears under Recently played on Home.
+   Only this title plays on the review server; other titles show the server's 404 page.
+3. [Optional] TV routing: Breaking Bad, season 1 episode 1 shows a labelled test pattern.
+4. [Optional] Trakt: Settings > Sign in with Trakt, open the link, enter the code shown,
+   and sign in with this test account: [user] / [password].
+5. [Optional] Ratings: Settings > Ratings, MDBList key: [review key].
+
+Browsing needs no account. Embedded players run in cross-origin iframes with no access to the
+app's commands. The app bundles uBlock Origin Lite (GPLv3, pinned at build time) to block ads and
+pop-ups inside embedded players, and a script that removes ad elements and reports the playback
+position to the app. Neither is downloaded or changed after installation. Pop-up windows are always
+denied; links open in the default browser only for an allowed list of sites.
+
+Privacy policy: https://filmie.sayed.app/privacy
+Contact: [email]
+```
+
+The review server must stay reachable from outside your network for the whole review and any resubmission: valid TLS, byte-range MP4 (H.264/AAC), no login, no geo-block, no bot check and no header that forbids framing. Host the film with its credits and licence, and return 404 for everything else. Check that TMDB ID 10378 is still Big Buck Bunny.
+
+## Open risks for review
+
+- **10.2.2 and third-party content.** uBOL and the ad-removing player script stay by the owner's decision. If certification objects, the fallback is a Store build without them and, if asked, without the Auto server race (which opens the title on every added server in hidden frames).
+- **11.2 and 11.8.** Nanocrowd's API is undocumented and unapproved. TMDB and Trakt forbid use in apps that promote piracy (see `docs/PLAN.md`), so no listing text, screenshot or review note may suggest free access to commercial films.
+- **11.11.3.** See the age rating section: there is no content filter.
+- **Attribution.** `docs/PLAN.md` records that TMDB wants its logo and notice on the About page. Settings has the notices as text. Add the [TMDB logo](https://developer.themoviedb.org/docs/faq) if it is missing.

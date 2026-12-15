@@ -15,7 +15,7 @@ git rebase origin/main        # resolve conflicts keeping both sides' intent
 git push --force-with-lease origin store
 ```
 
-The push runs CI on the pull request and `store.yml` on the branch, and both must pass before the next Store upload. The website changes made here (`site/public/review/`, the `/review/*` rule in `_headers`, the privacy page) exist only on `store`: deploy the site from `store`, or port them to `main` first, or a deploy from `main` takes the review server down.
+The push runs `store.yml` on the branch, and CI through the open draft pull request #24 (`ci.yml` runs on pull requests and on `main` only; if #24 is ever closed, add `store` to its push branches). Both must pass before the next Store upload. The website changes made here (`site/public/review/`, the `/review/*` rule in `_headers`, the privacy page) exist only on `store`: deploy the site from `store`, or port them to `main` first, or a deploy from `main` takes the review server down.
 
 ## Identity
 

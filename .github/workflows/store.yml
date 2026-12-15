@@ -48,11 +48,16 @@ jobs:
 
       - uses: taiki-e/install-action@v2
         with:
-          tool: tauri-cli@2
+          tool: tauri-cli@2,cargo-about@0.9.3
 
       # Tauri has no MSIX target, so build the exe alone and let pack.ps1 package it.
       - run: cargo tauri build --ci --no-bundle --features store
         working-directory: src-tauri
+
+      # The licences of every crate in filmie.exe, shipped in the package. Generated here, never committed.
+      - name: Write the Rust crates' licences
+        working-directory: src-tauri
+        run: cargo about generate --locked --fail --features store -c ../packaging/msix/about.toml -o target/THIRD_PARTY_RUST.md ../packaging/msix/about.hbs
 
       - name: Pack and check the MSIX
         shell: pwsh

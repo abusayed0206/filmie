@@ -61,8 +61,11 @@ function Test-Package([string]$msix, [string]$version, [string]$makeappx) {
     }
     if ($id.GetAttribute('Version') -ne $version) { throw "Version is $($id.GetAttribute('Version')), expected $version" }
     $props = $m.Package.Properties
-    if ($props.DisplayName -ne 'Filmie' -or $props.PublisherDisplayName -ne 'abusayed.dev') { throw 'Display names do not match the reservation' }
     $app = $m.Package.Applications.Application
+    # The reserved Store name. The app itself still calls its window Filmie.
+    if ($props.DisplayName -ne 'Filmie App' -or $app.VisualElements.GetAttribute('DisplayName') -ne 'Filmie App' -or $props.PublisherDisplayName -ne 'abusayed.dev') {
+      throw 'Display names do not match the reservation'
+    }
     if ($app.GetAttribute('Executable') -ne 'filmie.exe' -or $app.GetAttribute('EntryPoint') -ne 'Windows.FullTrustApplication') {
       throw 'The app entry is not filmie.exe at full trust'
     }

@@ -7,7 +7,7 @@
   <Identity Name="abusayed.dev.FilmieApp" Publisher="CN=8EA73F0A-0DC1-449F-A896-493A34649C49"
             Version="@VERSION@" ProcessorArchitecture="x64"/>
   <Properties>
-    <DisplayName>Filmie</DisplayName>
+    <DisplayName>Filmie App</DisplayName>
     <PublisherDisplayName>abusayed.dev</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -19,7 +19,7 @@
   </Resources>
   <Applications>
     <Application Id="Filmie" Executable="filmie.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Filmie" Description="Browse movies and TV and play from your own server"
+      <uap:VisualElements DisplayName="Filmie App" Description="Browse movies and TV and play from your own server"
                           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png"/>
     </Application>

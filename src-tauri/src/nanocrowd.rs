@@ -13,6 +13,14 @@ use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, RwLock, RwLockReadGuard, Semaphore};
 
 const BASE_URL: &str = "https://bananastreampie.com";
+/// The Store build asks this proxy instead, signed with the install's own enrolled key: docs/NANOCROWD-PROXY.md.
+const PROXY_URL: &str = "https://recommender.sayed.app";
+/// The install's Ed25519 key, PKCS#8 in hex, in Credential Manager. Only its public half leaves it, in `PUB_FILE`.
+#[cfg(feature = "store")]
+const KEY_NAME: &str = "nanocrowd-proxy-key";
+/// `<key id> <public key>` in the data folder, for the owner to enroll with scripts/nanocrowd-proxy/enroll.mjs.
+#[cfg(feature = "store")]
+const PUB_FILE: &str = "nanocrowd-proxy.pub";
 const DAY: i64 = 86_400;
 const TOKEN_KEY: &str = "nanocrowd token";
 // Nanocrowd gives no expiry, and the same guest token comes back for days, so it is kept until a request is refused.
@@ -66,6 +74,10 @@ pub struct NanocrowdState {
     // request can start, a token mint and a retry included. Off waits for the ones already sent.
     gate: RwLock<()>,
     base: String,
+    // Asks the proxy, never bananastreampie.com. Its answers are cached under their own keys.
+    proxy: bool,
+    #[cfg(feature = "store")]
+    signer: tokio::sync::OnceCell<signing::Signer>,
 }
 
 /// The switch's saved value, `on` or `off` in the data folder's `nanocrowd` file. With none, the Store build starts
@@ -83,10 +95,14 @@ const OFF: &str = "Deep recommendations are off";
 
 impl NanocrowdState {
     pub fn new(on: bool) -> Self {
+        let proxy = cfg!(feature = "store");
         Self {
             on: AtomicBool::new(on),
             gate: RwLock::new(()),
-            base: BASE_URL.into(),
+            base: (if proxy { PROXY_URL } else { BASE_URL }).into(),
+            proxy,
+            #[cfg(feature = "store")]
+            signer: tokio::sync::OnceCell::new(),
             token: Mutex::default(),
             catalog: tokio::sync::OnceCell::new(),
             ratings: tokio::sync::OnceCell::new(),
@@ -238,11 +254,150 @@ async fn fetch_with_auth(s: &State, nc: &NanocrowdState, path: &str) -> Result<V
     Ok(body)
 }
 
+/// The proxy's route for an upstream path: the same three resources, under `/v1`.
+fn proxy_path(path: &str) -> String {
+    if path == "/api/titlesearch/" { "/v1/catalog".into() } else { path.replacen("/api/", "/v1/", 1) }
+}
+
+/// The catalog, or one title or genre list as an object (`{}` when Nanocrowd has no such title), from Nanocrowd or,
+/// in the Store build, from the proxy, which answers the same shapes with only the fields Filmie reads.
+async fn api(s: &State, nc: &NanocrowdState, path: &str) -> Result<Value, String> {
+    let body = if nc.proxy { fetch_proxy(s, nc, &proxy_path(path)).await? } else { fetch_with_auth(s, nc, path).await? };
+    if path == "/api/titlesearch/" {
+        return Ok(body);
+    }
+    // Upstream wraps a title or list in a one-element array; the proxy sends the element, or null.
+    let one = if nc.proxy { body } else { body.get(0).cloned().unwrap_or(Value::Null) };
+    Ok(if one.is_null() { json!({}) } else { one })
+}
+
+impl NanocrowdState {
+    /// The cache key for a resource, kept apart for proxy answers so neither kind is read as the other.
+    fn key(&self, k: &str) -> String {
+        if self.proxy { format!("proxy {k}") } else { k.into() }
+    }
+}
+
+#[cfg(feature = "store")]
+async fn fetch_proxy(s: &State, nc: &NanocrowdState, path: &str) -> Result<Value, String> {
+    let _admitted = nc.admit().await?;
+    let signer = nc.signer.get_or_try_init(async || signing::Signer::load(s)).await?;
+    let headers = signer.headers(path)?;
+    let mut req = s.http.get(format!("{}{path}", nc.base)).header("Accept", "application/json");
+    for (name, value) in headers {
+        req = req.header(name, value);
+    }
+    let resp = req.send().await.map_err(|e| format!("nanocrowd proxy {path} failed: {e}"))?;
+    log_request("nanocrowd-proxy", "GET", resp.status().as_u16(), path);
+    match resp.status() {
+        StatusCode::OK => {}
+        StatusCode::UNAUTHORIZED => return Err("this install is not enrolled for the Nanocrowd proxy".into()),
+        status => return Err(format!("nanocrowd proxy {path} returned status {status}")),
+    }
+    let body: Value = resp.json().await.map_err(|e| format!("invalid json from the nanocrowd proxy {path}: {e}"))?;
+    if body["v"] != 1 {
+        return Err("the nanocrowd proxy answered an unknown schema".into());
+    }
+    Ok(body["data"].clone())
+}
+
+#[cfg(not(feature = "store"))]
+async fn fetch_proxy(_: &State, _: &NanocrowdState, _: &str) -> Result<Value, String> {
+    Err("only the Store build uses the Nanocrowd proxy".into())
+}
+
+/// The install's own key. It is made on first use, kept only in Credential Manager, and does nothing until its public
+/// half, written to `PUB_FILE`, is enrolled in the proxy's KEYS secret by the owner.
+#[cfg(feature = "store")]
+mod signing {
+    use super::{KEY_NAME, PUB_FILE};
+    use crate::trakt::{State, secret_get, secret_set};
+    use ring::rand::{SecureRandom, SystemRandom};
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    pub struct Signer {
+        pub kid: String,
+        pair: Ed25519KeyPair,
+        rng: SystemRandom,
+    }
+
+    pub fn b64url(bytes: &[u8]) -> String {
+        const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        let mut out = String::new();
+        for c in bytes.chunks(3) {
+            let n = c.iter().enumerate().fold(0u32, |n, (i, b)| n | (u32::from(*b) << (16 - 8 * i)));
+            for i in 0..=c.len() {
+                out.push(A[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            }
+        }
+        out
+    }
+
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    fn unhex(s: &str) -> Option<Vec<u8>> {
+        (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
+    }
+
+    /// The message both sides sign. proxy/src/worker.js has the same.
+    pub fn message(kid: &str, ts: u64, nonce: &str, path: &str) -> String {
+        format!("filmie-nanocrowd-v1\n{kid}\n{ts}\n{nonce}\nGET\n{path}")
+    }
+
+    impl Signer {
+        pub fn from_pkcs8(pkcs8: &[u8]) -> Result<Self, String> {
+            let pair = Ed25519KeyPair::from_pkcs8_maybe_unchecked(pkcs8).map_err(|_| "the Nanocrowd proxy key is unreadable")?;
+            let kid = hex(&pair.public_key().as_ref()[..8]);
+            Ok(Self { kid, pair, rng: SystemRandom::new() })
+        }
+
+        pub fn public(&self) -> String {
+            b64url(self.pair.public_key().as_ref())
+        }
+
+        /// The saved key, else a new one saved first, so an install keeps one key and one enrollment.
+        pub fn load(s: &State) -> Result<Self, String> {
+            let signer = match secret_get(KEY_NAME).as_deref().and_then(unhex) {
+                Some(pkcs8) => Self::from_pkcs8(&pkcs8)?,
+                None => {
+                    let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| "could not make a key")?;
+                    secret_set(KEY_NAME, &hex(pkcs8.as_ref()))?;
+                    Self::from_pkcs8(pkcs8.as_ref())?
+                }
+            };
+            // Only the public half. A token saved by an earlier build that asked Nanocrowd directly is no longer needed.
+            let _ = std::fs::write(s.library_path.with_file_name(PUB_FILE), format!("{} {}\n", signer.kid, signer.public()));
+            s.db.forget(super::TOKEN_KEY);
+            Ok(signer)
+        }
+
+        pub fn sign(&self, path: &str, ts: u64, nonce: &str) -> String {
+            b64url(self.pair.sign(message(&self.kid, ts, nonce, path).as_bytes()).as_ref())
+        }
+
+        pub fn headers(&self, path: &str) -> Result<[(&'static str, String); 4], String> {
+            let mut raw = [0u8; 16];
+            self.rng.fill(&mut raw).map_err(|_| "no randomness for the nonce")?;
+            let nonce = b64url(&raw);
+            let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
+            Ok([
+                ("x-filmie-key", self.kid.clone()),
+                ("x-filmie-time", ts.to_string()),
+                ("x-filmie-signature", self.sign(path, ts, &nonce)),
+                ("x-filmie-nonce", nonce),
+            ])
+        }
+    }
+}
+
 const TITLE_TTL: i64 = 30 * DAY;
 
 async fn title_details(s: &State, nc: &NanocrowdState, id: u64) -> Result<Value, String> {
-    let fetch = async { Ok(fetch_with_auth(s, nc, &format!("/api/titles/{id}")).await?.get(0).cloned().unwrap_or(json!({}))) };
-    s.db.through(&format!("nanocrowd title {id}"), TITLE_TTL, false, fetch).await
+    let path = format!("/api/titles/{id}");
+    let fetch = api(s, nc, &path);
+    s.db.through(&nc.key(&format!("nanocrowd title {id}")), TITLE_TTL, false, fetch).await
 }
 
 /// A title's Nanocrowd entry, with its `keywords`, `mostLikeTitles` and `crowdRating`, or `{}` when Nanocrowd doesn't
@@ -252,7 +407,7 @@ pub async fn find(s: &State, nc: &NanocrowdState, title: &str, year: u32, imdb_i
     let catalog = nc
         .catalog
         .get_or_try_init(async || {
-            let body = s.db.through("nanocrowd catalog", TITLE_TTL, false, fetch_with_auth(s, nc, "/api/titlesearch/")).await?;
+            let body = s.db.through(&nc.key("nanocrowd catalog"), TITLE_TTL, false, api(s, nc, "/api/titlesearch/")).await?;
             Ok::<_, String>(index_catalog(&body))
         })
         .await?;
@@ -303,7 +458,7 @@ impl NanocrowdState {
                 if self.index_failed.lock().await.is_some_and(|at| at.elapsed() < INDEX_RETRY) {
                     return Err("nanocrowd rating index failed recently".to_string());
                 }
-                let body = s.db.through("nanocrowd ratings", INDEX_TTL, false, self.build_index(s)).await;
+                let body = s.db.through(&self.key("nanocrowd ratings"), INDEX_TTL, false, self.build_index(s)).await;
                 if body.is_err() {
                     *self.index_failed.lock().await = Some(Instant::now());
                 }
@@ -314,9 +469,9 @@ impl NanocrowdState {
 
     async fn build_index(&self, s: &State) -> Result<Value, String> {
         // A genre the Vibes page fetched this week is already in the cache, in the same shape it keeps.
-        let tier = async |g: &str| match s.db.peek(&format!("nanocrowd tier {g}")) {
+        let tier = async |g: &str| match s.db.peek(&self.key(&format!("nanocrowd tier {g}"))) {
             Some((body, true)) => Ok(body),
-            _ => Ok::<_, String>(fetch_with_auth(s, self, &format!("/api/tiers/{g}")).await?.get(0).cloned().unwrap_or(json!({}))),
+            _ => api(s, self, &format!("/api/tiers/{g}")).await,
         };
         let mut tiers = Vec::new();
         for chunk in GENRES.chunks(5) {
@@ -370,8 +525,8 @@ pub async fn nanocrowd_tier(s: tauri::State<'_, State>, nc_s: tauri::State<'_, N
         return Err("not a Nanocrowd genre".into());
     }
     let path = format!("/api/tiers/{genre}");
-    let fetch = async { Ok(fetch_with_auth(&s, &nc_s, &path).await?.get(0).cloned().unwrap_or(json!({}))) };
-    s.db.through(&format!("nanocrowd tier {genre}"), 7 * DAY, false, fetch).await
+    let fetch = api(&s, &nc_s, &path);
+    s.db.through(&nc_s.key(&format!("nanocrowd tier {genre}")), 7 * DAY, false, fetch).await
 }
 
 #[cfg(test)]
@@ -506,6 +661,97 @@ mod tests {
             nc.refused(&s, "saved").await;
             assert_eq!(*nc.token.lock().await, None);
             assert!(s.db.through(TOKEN_KEY, TOKEN_TTL, false, async { Err("gone".to_string()) }).await.is_err());
+        });
+    }
+
+    #[test]
+    fn proxy_routes_mirror_the_three_upstream_ones() {
+        assert_eq!(proxy_path("/api/titlesearch/"), "/v1/catalog");
+        assert_eq!(proxy_path("/api/titles/20000"), "/v1/titles/20000");
+        assert_eq!(proxy_path("/api/tiers/sci-fi"), "/v1/tiers/sci-fi");
+        let nc = NanocrowdState { proxy: true, ..NanocrowdState::new(true) };
+        assert_eq!(nc.key("nanocrowd title 1"), "proxy nanocrowd title 1");
+    }
+
+    // The same vector is checked by proxy/test/worker.test.js, so both sides agree on the signed message.
+    #[cfg(feature = "store")]
+    const VECTOR_PKCS8: &str = "302e020100300506032b6570042204200707070707070707070707070707070707070707070707070707070707070707";
+
+    #[cfg(feature = "store")]
+    fn test_signer() -> signing::Signer {
+        let pkcs8: Vec<u8> = (0..VECTOR_PKCS8.len()).step_by(2).map(|i| u8::from_str_radix(&VECTOR_PKCS8[i..i + 2], 16).unwrap()).collect();
+        signing::Signer::from_pkcs8(&pkcs8).unwrap()
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn signatures_match_the_proxys_vector() {
+        let signer = test_signer();
+        assert_eq!(signer.kid, "ea4a6c63e29c520a");
+        assert_eq!(signer.public(), "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw");
+        assert_eq!(
+            signer.sign("/v1/titles/20000", 1_800_000_000, "AAAAAAAAAAAAAAAAAAAAAA"),
+            "31y7fpsb0tQ6Xn4rtGnF0nKB4t3R-yhdBPyVsMXXvfbwGx5GkSMv8F-APQ-UWwbyhlWnoIonFZYrIelG8qUbCg"
+        );
+        assert_eq!(signing::b64url(&[0xfb, 0xff]), "-_8");
+        let a = signer.headers("/v1/catalog").unwrap();
+        let b = signer.headers("/v1/catalog").unwrap();
+        assert_eq!(a[3].1.len(), 22);
+        assert_ne!(a[3].1, b[3].1, "every request gets a new nonce");
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn the_store_build_asks_only_the_proxy_signed_and_never_nanocrowd() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::sync::mpsc;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (seen_tx, seen) = mpsc::channel::<Vec<String>>();
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let Ok(mut conn) = conn else { return };
+                let mut lines = Vec::new();
+                let mut reader = BufReader::new(&conn);
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    if line.trim().is_empty() {
+                        break;
+                    }
+                    lines.push(line.trim().to_ascii_lowercase());
+                }
+                let path = lines[0].split_whitespace().nth(1).unwrap_or_default().to_string();
+                let _ = seen_tx.send(lines);
+                let (status, body) = match path.as_str() {
+                    "/v1/titles/5" => ("200 OK", r#"{"v":1,"data":{"imdbId":"tt1","crowdRating":4.5,"keywords":[]}}"#),
+                    "/v1/titles/6" => ("200 OK", r#"{"v":1,"data":null}"#),
+                    "/v1/titles/7" => ("200 OK", r#"{"v":2,"data":{}}"#),
+                    _ => ("401 Unauthorized", r#"{"v":1,"error":"unauthorized"}"#),
+                };
+                let _ = write!(conn, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        let s = State::new(std::env::temp_dir().join("filmie-nanocrowd-proxy.json"), crate::db::Db::open(":memory:"));
+        let nc = NanocrowdState { base, signer: tokio::sync::OnceCell::new_with(Some(test_signer())), ..NanocrowdState::new(true) };
+        assert!(nc.proxy);
+        tauri::async_runtime::block_on(async {
+            assert_eq!(api(&s, &nc, "/api/titles/5").await.unwrap()["crowdRating"], 4.5);
+            let req = seen.recv().unwrap();
+            assert!(req[0].starts_with("get /v1/titles/5 "));
+            for h in ["x-filmie-key: ea4a6c63e29c520a", "x-filmie-time: ", "x-filmie-nonce: ", "x-filmie-signature: "] {
+                assert!(req.iter().any(|l| l.starts_with(h)), "{h}");
+            }
+            assert!(!req.iter().any(|l| l.starts_with("authorization")));
+            assert_eq!(api(&s, &nc, "/api/titles/6").await.unwrap(), json!({}));
+            assert!(api(&s, &nc, "/api/titles/7").await.unwrap_err().contains("unknown schema"));
+            assert!(api(&s, &nc, "/api/titles/8").await.unwrap_err().contains("not enrolled"));
+            for _ in 0..3 {
+                assert!(seen.recv().unwrap()[0].starts_with("get /v1/"), "no token request, nothing but the proxy");
+            }
+            nc.set_on(false).await;
+            assert_eq!(api(&s, &nc, "/api/titles/5").await.unwrap_err(), OFF);
+            assert!(seen.recv_timeout(Duration::from_millis(300)).is_err());
         });
     }
 }

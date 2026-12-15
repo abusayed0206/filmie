@@ -1,7 +1,16 @@
 // Pure helpers, shared by app.js and tests/ui.test.js.
 
-// Filmie ships with no video servers: each user adds their own in Settings.
+// Filmie ships with no video servers: each user adds their own in Settings. The Store build alone starts with a demo
+// one, which plays the same openly licensed film for every title so the player can be tried. It can be removed like
+// any other, and a saved list replaces it.
 const DEFAULT_SOURCES = [];
+const STORE_SOURCES = [{
+  name: 'Demo (free sample film)',
+  movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
+  tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
+  note: 'Plays Big Buck Bunny (CC BY) for every title, so you can try the player. Add your own server to play the real title.',
+}];
+const defaultSources = store => store ? STORE_SOURCES : DEFAULT_SOURCES;
 const QUALITIES = ['auto', '1080p', '720p', '480p'];
 const qualityOf = q => QUALITIES.includes(q) ? q : '1080p';
 
@@ -545,4 +554,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

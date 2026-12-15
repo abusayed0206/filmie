@@ -642,7 +642,7 @@ function renderServers(card, editing = null) {
   const input = (id, label, hint, value, attrs = '') => `<label class="form-field" for="${id}"><b>${label}</b>
       <input id="${id}" value="${esc(value ?? '')}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${id === 'server-note' ? 'done' : 'next'}" ${attrs}><small class="muted">${hint}</small></label>`;
   card.innerHTML = `<div class="card-head"><h2>Video servers</h2>
-      <p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p></div>
+      <p class="muted">${build.store ? 'Filmie includes only a demo server, which plays a free sample film.' : 'Filmie includes no servers.'} Only add ones you have the right to use.</p></div>
     ${rows ? `<ul class="server-list">${rows}</ul>` : ''}
     ${editing === null ? `<div class="card-actions"><button type="button" id="server-add" class="btn primary">${icon('plus')}Add server</button></div>` : `<form id="server-form" novalidate>
       <h3>${saved ? `Edit ${esc(saved.name)}` : 'Add a server'}</h3>

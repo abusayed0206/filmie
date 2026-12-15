@@ -46,7 +46,7 @@ function toast(msg) {
 function getSources() {
   try {
     const saved = localStorage.getItem('sources');
-    return saved === null ? DEFAULT_SOURCES : JSON.parse(saved);
+    return saved === null ? defaultSources(build.store) : JSON.parse(saved);
   } catch { return []; }
 }
 function getServer(count) {

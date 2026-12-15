@@ -351,6 +351,19 @@ test('playedNote', () => {
 // The README, TERMS.md and the website all state this, so a bundled server fails CI.
 test('Filmie ships with no video servers', () => assert.deepEqual(DEFAULT_SOURCES, []));
 
+test('only the Store build starts with the demo server, in the shape Settings saves', () => {
+  const { defaultSources } = require('../ui/lib.js');
+  assert.deepEqual(defaultSources(false), []);
+  const [demo, ...rest] = defaultSources(true);
+  assert.deepEqual(rest, []);
+  assert.equal(demo.name, 'Demo (free sample film)');
+  assert.equal(fillTemplate(demo.movie, { tmdb_id: 27205 }), 'https://filmie.sayed.app/server/movie/27205');
+  assert.equal(fillTemplate(demo.tv, { tmdb_id: 1396, season: 5, episode: 14 }), 'https://filmie.sayed.app/server/tv/1396/5/14');
+  assert.match(demo.note, /Big Buck Bunny/);
+  // Settings can edit it like a server added by hand.
+  assert.deepEqual(buildServer({ ...splitServer(demo), name: demo.name, note: demo.note }), demo);
+  assert.deepEqual(parseSources(formatSources([demo])), [demo]);
+});
 
 test('preferred quality is 1080p unless chosen', () => {
   assert.deepEqual(QUALITIES, ['auto', '1080p', '720p', '480p']);

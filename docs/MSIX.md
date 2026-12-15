@@ -6,16 +6,7 @@ Submission steps, the listing draft and reviewer notes are in [STORE.md](STORE.m
 
 ## The `store` branch
 
-The Store build lives only on the `store` branch and is never merged into `main`. Store-only work goes in pull requests into `store`. Keep it current with `main` regularly:
-
-```bash
-git fetch origin
-git checkout store
-git rebase origin/main        # resolve conflicts keeping both sides' intent
-git push --force-with-lease origin store
-```
-
-The push runs `store.yml` on the branch, and CI through the open draft pull request #24 (`ci.yml` runs on pull requests and on `main` only; if #24 is ever closed, add `store` to its push branches). Both must pass before the next Store upload. The website changes made here (the demo server Worker in `site/src/`, `run_worker_first` in `wrangler.jsonc`, the `/review/*` redirect, the privacy page and the per-build wording) exist only on `store`: deploy the site from `store`, or port them to `main` first, or a deploy from `main` takes the demo server down.
+The Store build lives only on the `store` branch and is never merged into `main`. Store-only work goes in pull requests into `store`. Use GitHub Actions only. A push to `store` triggers packaging. CI runs on eligible pull requests and pushes to `main`, with documentation and site exclusions. Dispatch missing checks with `gh workflow run ci.yml --ref store` or `gh workflow run store.yml --ref store`. Verify both successful runs match the candidate commit. Deploy the site from that Store revision to preserve the demo Worker and privacy wording.
 
 ## Identity
 
@@ -41,7 +32,13 @@ The first four are in `packaging/msix/AppxManifest.xml` and checked by `pack.ps1
 
 It never publishes to GitHub Releases: `release.yml` is unchanged and its publish job only collects `filmie-*` artifacts. `ci.yml` also runs Clippy with `--features store`, so the Store code paths can't rot between Store builds.
 
-To check a package you downloaded: `./packaging/msix/pack.ps1 -Package Filmie-Store-x64.msix` (needs the Windows SDK).
+Extract the artifact. From the matching checkout in PowerShell 7 with the Windows SDK, check the unsigned original against the trusted Actions sidecar. Keep this original for Partner Center.
+
+```powershell
+$file = 'Filmie-Store-x64.msix'
+if ((Get-FileHash $file -Algorithm SHA256).Hash -ne ((Get-Content "$file.sha256" -Raw) -split '\s+')[0]) { throw 'Wrong package hash' }
+./packaging/msix/pack.ps1 -Package $file
+```
 
 ## Version
 
@@ -49,28 +46,28 @@ The Store version lives in `packaging/msix/version.txt`, apart from `tauri.conf.
 
 ## Its own data
 
-The `store` Cargo feature, off in every other build, changes three things:
+The `store` Cargo feature, off in every other build, isolates these stores:
 
 | | NSIS and Android | Store build |
 |---|---|---|
 | Data folder (`filmie.sqlite3`, `library.json`, `adblock-off`) | `app_data_dir()` | `app_data_dir()\Store` |
 | WebView2 profile (servers, preferences in `localStorage`) | Tauri's default, `app_local_data_dir()` | `app_local_data_dir()\Store` |
-| Credential Manager service (Trakt tokens, MDBList key) | `filmie` | `filmie-store` |
+| Credential Manager service (Trakt tokens) | `filmie` | `filmie-store` |
 
 `variant_dir` in `lib.rs` picks the folder and has a test. The Store app starts fresh beside an NSIS install and never reads or changes its data: separate history, a new Trakt sign-in (two installs sharing Trakt's single-use refresh token would sign each other out) and servers copied over by hand through **Settings → Video servers → Edit as text**.
 
-Under MSIX, Windows 10 1903 and later [redirect new files in AppData](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes) to `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache`, while changes to files that already exist go to the real ones. Tested on real installs: on a PC without NSIS, `app.filmie.desktop` doesn't exist, so the `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has NSIS, `%APPDATA%\app.filmie.desktop` exists, so the Store build writes `%APPDATA%\app.filmie.desktop\Store` there, in real AppData, and uninstalling leaves it behind. It still never touches the NSIS files beside it. PRIVACY.md says so. Never hard-code those paths. Credential Manager entries are per user, not per package, so they stay after uninstalling.
+Under MSIX, Windows 10 1903 and later [redirect new files in AppData](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes) to `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache`, while changes to files that already exist go to the real ones. Tested on real installs: on a PC without NSIS, `app.filmie.desktop` doesn't exist, so the `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has NSIS, `%APPDATA%\app.filmie.desktop` exists, so the Store build writes `%APPDATA%\app.filmie.desktop\Store` there, in real AppData, and uninstalling leaves it behind. It still never touches the NSIS files beside it. PRIVACY.md says so. Never hard-code those paths. Credential Manager entries are per user, not per package, so check for retained entries after uninstalling.
 
 ## Store playback and ratings
 
 - **uBlock Origin Lite.** Staged as `extensions/` beside `filmie.exe`, where `resource_dir()` finds it, and loaded from the read-only install folder. [WebView2 loads unpacked extensions in place](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2profile7). The folder's path changes with every Store update. The on/off switch in Settings works as before, writing `adblock-off` in the Store data folder.
-- **The player.** `INJECT_PLAYER`, and quality control are unchanged. Auto excludes the demo whenever a user server exists. The owner may drop the Auto race from the Store build if certification asks for it; nothing does that today.
-- Store trailers open in a separate window with an extension-free WebView2 profile under `Store/Trailer`. Only the main window can invoke app commands.
-- Cards default to TMDB. Deep recommendations and Vibes require opting in to Nanocrowd.
+- Default playback requires both original demo URL templates. After opting in under Playback, custom servers are available. Auto excludes the demo when custom servers exist. Test concurrent player loads, ad removal and progress reporting.
+- Store trailers require opt-in and use an extension-free profile under `Store/Trailer`. Only the main window can invoke app commands.
+- TMDB is the card default. Only TMDB and Trakt scores are available. No MDBList setup or combined score. Leave Deep recommendations off. The [test proxy](NANOCROWD-PROXY.md) is restricted to enrolled owner test installations. Never enroll reviewers or customers.
 
 ## Must test on a real install before submitting
 
-None of this has run on an installed MSIX yet. In a disposable Windows VM with the SDK, sign a copy of the artifact with a test certificate whose subject is exactly the manifest's Publisher ([guide](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide)), from an elevated Developer PowerShell:
+Repeat for each candidate. [Earlier results](STORE.md#test-results) cover an older package. In a disposable VM, use elevated Developer PowerShell with the Windows SDK as the test user. [Create a test certificate](https://learn.microsoft.com/en-us/windows/msix/package/create-certificate-package-signing) with the exact Publisher subject, digital signature usage, code-signing EKU and non-CA basic constraints. Keep its private key in CurrentUser\My. Trust only the public certificate in LocalMachine\TrustedPeople on that VM. [SignTool](https://learn.microsoft.com/en-us/windows/msix/package/sign-app-package-using-signtool) uses SHA-256 to match the package block map. The SHA-1 thumbprint selects the certificate.
 
 ```powershell
 Copy-Item Filmie-Store-x64.msix Filmie-test.msix
@@ -80,6 +77,9 @@ $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=8EA73F0A-0DC1-449F-A
 Export-Certificate -Cert $cert -FilePath .\Filmie-test.cer
 Import-Certificate -FilePath .\Filmie-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 signtool sign /fd SHA256 /s My /sha1 $cert.Thumbprint Filmie-test.msix
+if ($LASTEXITCODE) { throw 'Signing failed' }
+signtool verify /pa /v Filmie-test.msix
+if ($LASTEXITCODE) { throw 'Verification failed' }
 Add-AppxPackage .\Filmie-test.msix
 Get-AppxPackage abusayed.dev.FilmieApp   # PackageFamilyName must be abusayed.dev.FilmieApp_a7ccwk4vg4vf2
 ```
@@ -87,15 +87,15 @@ Get-AppxPackage abusayed.dev.FilmieApp   # PackageFamilyName must be abusayed.de
 Then check:
 
 - [ ] **uBOL loads**: its rules block ads on a known ad-heavy page in a player frame. Restart the app and check again.
-- [ ] **uBOL survives an update**: raise `version.txt`, build, sign with the same certificate, install over the first one. uBOL must still load from the new install folder, with no stale entry for the old path.
+- [ ] **uBOL survives an update**: use a higher-version Actions artifact, sign with the same certificate, install over the first one. uBOL must still load from the new install folder, with no stale entry for the old path.
 - [ ] The ad blocking switch turns uBOL off after a restart and back on.
 - [ ] **Data folders**: with an NSIS install that has history, servers and a Trakt sign-in, install the Store app. It starts empty. Use it, then check the NSIS app is untouched. Expect the `Store` folders inside `%APPDATA%\app.filmie.desktop` here, and in `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache` on a PC without NSIS. Repeat with the Store app installed first.
-- [ ] Credential Manager has `filmie-store` entries after a Store sign-in, and the NSIS app stays signed in. Token refresh, sign-out and **Remove key** work.
+- [ ] Credential Manager has `filmie-store` entries after a Store sign-in, and the NSIS app stays signed in. Verify refresh and sign-out, then check uninstall separately while signed in.
 - [ ] An update keeps the Store app's history, servers and sign-in.
 - [ ] Uninstalling removes the private folders and leaves NSIS alone.
-- [ ] Playback, the Auto race, trailers, the Trakt device-code page and IMDb or TMDB links in the browser.
+- [ ] Follow the [filter and account checks](STORE.md#age-rating-iarc), demo walkthrough and opt-in playback checks. Verify external links in the browser.
 - [ ] The [Windows App Certification Kit](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-app-certification-kit) passes.
-- [ ] Windows 10 22H2 (`MinVersion` 10.0.19045.0) and Windows 11 24H2 (`MaxVersionTested` 10.0.26100.0). Lower or raise these to what was tested.
+- [ ] Windows 10 22H2 (`MinVersion` 10.0.19045.0) and Windows 11 24H2 (`MaxVersionTested` 10.0.26100.0). Record actual OS and WebView2 versions, package version, SHA-256, Actions run and WACK report.
 
 Revert the VM afterwards to drop the test trust. Never commit or upload the test certificate.
 

@@ -1,25 +1,23 @@
 # Submitting Filmie to the Microsoft Store
 
-What the owner does in [Partner Center](https://partner.microsoft.com/dashboard) for each Store release, with every text ready to paste. How the package is built and tested is in [MSIX.md](MSIX.md). Re-read the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) before each submission: this was written against version 7.20 (effective 22 October 2026), which tightened age-rating upkeep and reporting for user-generated content.
+Publisher draft for [Partner Center](https://partner.microsoft.com/dashboard). Review the [release blockers](#release-blockers), [MSIX submission fields](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/create-app-submission?pivots=store-installer-msix) and [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) before submission.
 
 Product: **Filmie App** (the reserved name; inside the app it is still Filmie), Store ID `9NTFN324HFS0`, package family name `abusayed.dev.FilmieApp_a7ccwk4vg4vf2`.
 
 ## Checklist
 
-1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, rebase `store` on `main` as [MSIX.md](MSIX.md#the-store-branch) describes, push it, and wait for `store.yml` (or run `gh workflow run store.yml --ref store`) to pass. Download the `store-upload` artifact and compare the `.sha256`.
-2. **Test it** on a real install, using the list in [MSIX.md](MSIX.md#must-test-on-a-real-install-before-submitting): above all uBOL loading, restarting and surviving an update, and the separate data folders.
-3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build you submit, then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL. On the real install from step 2, confirm what the policy says about the Store app:
-   - [x] Where the data folders go and whether uninstalling removes them: tested, see [Test results](#test-results). PRIVACY.md matches.
-   - [ ] The `filmie-store` entries stay in Credential Manager after uninstalling. If Windows removes them, drop the sentence saying they stay.
+1. **Package.** Raise `packaging/msix/version.txt` above prior uploads. Follow [MSIX.md](MSIX.md#the-store-branch) for CI, Store packaging and digest verification on the same commit.
+2. **Test** a separately signed copy using the [installed package checklist](MSIX.md#must-test-on-a-real-install-before-submitting).
+3. **Privacy.** Compare [PRIVACY.md](../PRIVACY.md) and the deployed policy with actual network traffic, local storage and uninstall behavior, including credentials. Verify the Store site and demo remain available throughout review.
 4. **Start the submission** under the existing reservation, and confirm **Product identity** still matches the table in MSIX.md.
-5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt and Nanocrowd is allowed; manual publishing (**Publish this submission manually**) for the first release.
-6. **Properties:** category **Entertainment**; privacy policy and support URLs from [Links](#links); system requirements: internet connection, Microsoft Edge WebView2 Runtime, a video server of your own. Declare no in-app purchases and no ads shown by the app itself.
+5. **Pricing and availability:** free, only markets where you have checked that the app's use of TMDB, Trakt and any other enabled services is allowed and the assigned rating and local rules permit distribution.
+6. **Properties:** category **Entertainment**; privacy policy and support URLs from [Links](#links); system requirements: internet connection, Microsoft Edge WebView2 Runtime, a compatible server only for playback beyond the samples. Declare no in-app purchases and no ads shown by the app itself.
 7. **Age ratings:** the IARC questionnaire, [suggested answers below](#age-rating-iarc).
-8. **Packages:** upload `Filmie-Store-x64.msix` unsigned. Partner Center reads the identity, version and `x64` from it. Fix any validation error before going on.
+8. **Packages:** upload the original unsigned `Filmie-Store-x64.msix` from `store-upload`. Exclude the ZIP, hash, test copy and certificates. [Microsoft signs MSIX during publishing](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements). Partner Center reads the identity, version and `x64` from it. Fix any validation error before going on.
 9. **Submission options → restricted capabilities:** paste the [runFullTrust justification](#why-the-app-needs-runfulltrust).
 10. **Store listing (English, United States):** the [listing text](#listing) and [screenshots](#screenshots).
-11. **Submission options → Notes for certification:** the [reviewer notes](#notes-for-certification), with the optional Trakt test account filled in or that step removed.
-12. Submit, read the certification report, publish when it passes, and install from the Store on a clean PC once.
+11. Under [Submission options](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options), select **Don't publish this submission until I select Publish now** for a manual hold. Otherwise publishing can start automatically. Add dated [reviewer notes](#notes-for-certification) and private test access.
+12. Once cleared, choose **Submit for certification** on the overview. Review the report and correct failures in a new submission. After certification and release authorization, choose **Publish now** on the status page and verify a clean Store install.
 
 ## Links
 
@@ -46,76 +44,51 @@ Check each sentence against the build before using it.
 
 **Description**
 
-> Filmie plays real titles only from a video server you add yourself and have the right to use: it includes no films, episodes or subscriptions, only a demo server with free sample films. Around that, it is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
+> Browse movies and TV shows, compare TMDB and Trakt ratings where available, and explore seasons and episodes. The default view filters titles by US certificates. Some titles may be missing.
 >
-> A built-in demo server plays a free sample film for every title, so you can try the player at once. Real titles need your own server: add a compatible HTTPS server in Settings using the title's TMDB ID and, for shows, the season and episode number.
+> Try the player without an account. The demo streams Big Buck Bunny for movies and Sintel for episodes. To play the selected work, supply a compatible server you have the right to use. In Settings under Playback, Allow higher-rated content enables custom playback, trailers, cast, people search and the Recently played row. It also allows some higher-rated and unrated titles.
 >
-> Connect an optional Trakt account to see your watchlist, private lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Ratings come from TMDB and Trakt. Only private lists are available. In Settings under Playback, enable Allow higher-rated content to use your own servers or watch trailers.
->
-> Filmie needs an internet connection and the Microsoft Edge WebView2 Runtime, which comes with Windows 11.
+> Connect Trakt for your watchlist, your own private lists and viewing stats. Mark titles watched manually. Filmie needs internet access and the Microsoft Edge WebView2 Runtime.
 >
 > This product uses the TMDB API but is not endorsed or certified by TMDB. Filmie uses Trakt but is not endorsed or certified by Trakt.
 
-Keep the TMDB and Trakt line: the app shows TMDB data and uses Trakt.
+**Product features**
 
-**Product features** (up to 20, 200 characters each)
-
-1. Browse trending, popular and upcoming movies and TV shows
-2. Search movies and shows, plus people when higher-rated content is enabled
-3. Title pages with cast, seasons, episodes and similar titles
-4. Ratings from several sources side by side, plus Filmie's own combined score
-5. Sort and filter any list by rating
-6. Play from video servers you add yourself, with TMDB ID based links
-7. Picks the server that plays best when you have more than one
-8. Recently played list with your progress, kept on your PC
-9. Optional Trakt account: watchlist, private lists, progress, history and stats
-10. Mark titles watched by hand; nothing is tracked on its own
-11. Up next for the shows you are watching
-12. Calendar of upcoming episodes and releases
-13. Built-in ad and pop-up blocking inside embedded players
-14. Embedded trailers
-15. Command palette with Ctrl+K
-16. Dark interface built for keyboard and mouse
-
-Check 7, 11 and 12 against the build before pasting.
+1. Search movies and TV shows and explore episode details
+2. Choose TMDB or Trakt ratings for cards
+3. Try two sample films without signing in
+4. Connect Trakt to manage your watchlist and private lists
+5. Open the command palette with Ctrl+K
 
 **Search terms** (up to 7)
 
 > movies, tv shows, watchlist, movie tracker, tv tracker, episode tracker, viewing history
 
-No other product names here (policy 10.1.3): TMDB and Trakt are named in the description only.
+Keep third-party product names out of search terms.
 
 **Copyright and trademark info**
 
 > © 2026 MD. ABU SAYED. Third-party trademarks belong to their respective owners.
 
-**Additional license terms:** `https://github.com/abusayed0206/filmie/blob/main/TERMS.md`
+Review [TERMS.md](../TERMS.md) for Store applicability before entering any additional license terms.
 
 From the second release on, add release notes.
 
 ## Screenshots
 
-In listing order, from `docs/store/screenshots/`. Each is a 1920×1080 PNG, the Store's recommended size, well under 50 MB ([requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)). The captions are the Store's optional per-screenshot text, 200 characters at most.
+The seven images were retaken on 2026-12-16 from the Store build's defaults: invented titles rated PG or TV-PG, higher-rated content off, Deep recommendations hidden. Retake them after any visible UI change. Microsoft's [image requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images) require at least one screenshot and allow up to ten desktop shots. Target 1920×1080 PNGs. Proposed files from `docs/store/screenshots/`.
 
 | File | Caption |
 |---|---|
 | `01-home.png` | Home: what to continue, what to start next, your streak and the week's calendar. |
-| `02-title.png` | Every title on one page: ratings, seasons, episodes and cast. |
+| `02-title.png` | Browse ratings, seasons and episodes. |
 | `03-discover.png` | Discover what's trending, newly released and anticipated, in movies and shows. |
 | `04-player.png` | A built-in demo server plays a free sample film. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ |
-| `05-filters.png` | Sort and filter any list by rating, genre, decade and more. |
+| `05-filters.png` | Explore available sorting and filtering options. |
 | `06-settings.png` | Starts with one demo server. Add your own server and pick the rating shown on cards. |
 | `07-profile.png` | Connect Trakt to see your stats, ratings and activity. |
 
-Content rights:
-
-- Every title, poster, still, cast member and the profile ("Sam Rivers", an initial avatar, no photo) is invented: mock data and generated artwork from `scripts/site-shots/mock.js`, not TMDB or any studio. No real people appear.
-- The one real work is in `04-player.png`: Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, playing in the player from the live demo server (`https://filmie.sayed.app/server/movie/10378`), with its credit visible under the video. The film's file is hosted by the Internet Archive; name the Internet Archive only as the host, never with its logo.
-- They show the Store build as it ships: the demo server as the only server, Deep recommendations off and TMDB ratings on cards.
-
-To retake them after a visible UI change, run `node scripts/site-shots/shoot.js . <outdir> --store home title discover player filters settings profile` (see `scripts/site-shots/README.md`), look at each one, and copy them here under the names above. The player shot needs the live demo server.
-
-Optional: a 300×300 app tile icon for the listing.
+Check rights for all artwork, mock identities and sample frames. Preserve visible attribution and credits. Retake them with `node scripts/site-shots/shoot.js <repo> <outdir> --store home title discover player filters settings profile`; in Store mode [mock data](../scripts/site-shots/mock.js) gives every title a PG or TV-PG US rating and `adult: false`. Reject empty rows, error screens and any mock-only features. Use approved material and remove personal data.
 
 ## Age rating (IARC)
 
@@ -128,65 +101,42 @@ Draft for the publisher. [Partner Center guidance](https://learn.microsoft.com/e
 | Violence and frightening material | Yes, including cartoon violence in Big Buck Bunny. Other works may contain realistic violence and disturbing themes. Review both samples and listing images for intensity and frequency. |
 | Language, sexual themes, substances and gambling | Online works can depict these. No gambling functionality, betting or intended sexually explicit material. Check how each question distinguishes developer-selected content from the online catalog. Verify both samples for dialogue and depictions before answering individual descriptors. |
 | Web access | Disclose user-entered server addresses and embedded third-party pages as potentially unrestricted web content. No general browsing address bar. Filmie cannot rate everything a remote page serves. |
-| Users interact or share content | No in-app public publishing, public list discovery or chat assumed. Verify final Store restrictions on lists and notes. Disclose private Trakt sync and possible interaction through external pages where covered. |
+| Users interact or share content | Store hides public list discovery and sharing controls. Verify collaborators and any notes visible outside the account. Disclose private Trakt sync and possible interaction through external pages where covered. |
 | Location, purchases, ads and data | No location sharing feature, in-app purchases, paid random items or Filmie ad inventory. External players may show ads. Disclose account sync, viewing data and identifiers sent to enabled providers if asked about third-party data. |
 
-**Check the filter on a clean Store profile.** Settings > Playback > Allow higher-rated content starts off, including after Trakt sign-in. Cards use available US certificates (G, PG, TV-Y, TV-Y7, TV-Y7-FV, TV-G and TV-PG). Missing certificates can leave rows empty. Title and play routes check TMDB adult flags and US releases or TV ratings. Details also check Trakt. Try a family title with a US rating, an R title, a TV-MA show and an unrated title through Search, the command palette and direct links. Only original demo URLs may play by default, even with Auto or an edited demo entry.
+**Rating record.** Use Save and generate. Record questionnaire date, answers, assigned ratings and descriptors by territory, exclusions and any required local certificates. Keep the IARC certificate email and identifier when issued after publication. No assigned ratings or certificate ID are established here. Reassess on changes and update Partner Center promptly.
 
-Opt in and recheck higher-rated and unrated titles, People, Recently played, Vibes with Deep recommendations enabled, trailers and a lawful custom server. Opt out with a trailer open. Check that the trailer closes, the app reloads and cached results and Back navigation respect the default again. The device preference provides no age verification or PIN.
+**Default checks.** Settings → Playback → Allow higher-rated content starts off. Signing into Trakt does not verify age or enable it. [Card screening](../ui/lib.js) rejects adult markers and accepts G, PG, TV-Y, TV-Y7, TV-Y7-FV, TV-G and TV-PG. Missing data can empty rows or stop pagination. Details and playback require TMDB adult explicitly false and check every nonempty US release or TV certificate. Details include available Trakt data. [Playback](../ui/app.js) checks TMDB alone, at movie or series level. A direct route can therefore differ from a card or detail page. Only the original demo templates qualify by default.
 
-**Review limits.** Opt-in never authorizes pornography or sexually explicit content under 11.7. Adult flags and certificates can be incorrect, incomplete or stale. Artwork is screened using the parent record without individual image classification. External pages, ads and streams remain outside Filmie's editorial control. Review these risks and the demo against assigned market ratings before submission. Tighten defaults if needed. This section supersedes the older open-risk note about a missing filter.
+**Opt-in checks.** Opt-in additionally accepts missing certificates, NR, UNRATED, PG-13, R, TV-14 and TV-MA. Unknown codes and explicit adult flags remain blocked by these helpers. Exercise search, Ctrl+K, direct links, cached results, Back, edited demo URLs and Auto before and after toggling. Check trailer closure on opt-out. There is no PIN, market mapping or independent screening of episodes, individual artwork, ads or remote streams. A title certificate says nothing about either sample. Review both samples against every target market. Opt-in cannot waive policy 11.7.
+
+**Account checks.** With a controlled account, verify sign-in, sync, manual watch changes, sign-out and switching accounts. Check history, stats, artwork and cached pages separately for unscreened data. [Store list checks](../src-tauri/src/trakt.rs) use a fresh online own-list response, private visibility and numeric IDs. Creation requires private and edits omit visibility. Public, liked, shared and collaborative discovery are unavailable. Watchlist sync is separate. Verify pagination, collaborators on private lists, stale links, offline failures and visibility changes on Trakt. The check and write are separate requests, so visibility can change between them.
 
 ## Notes for certification
 
-Paste into **Submission options → Notes for certification**. Only the Trakt test account is left to fill in, and it is optional.
+Date these notes and add verified, disposable Trakt test credentials privately in Partner Center for account features. Keep secrets out of the repo. Confirm the default movie and episode paths work on the candidate and add tested title names before submission.
 
 ```text
-Filmie is a Tauri Win32 desktop app (Rust + Microsoft Edge WebView2). runFullTrust is explained under
-restricted capabilities. It runs as the signed-in user and updates only through the Store.
+Filmie is an x64 Tauri desktop app using WebView2. Internet is required.
+No account or custom server is needed for the demo.
 
-No account is needed: browsing and playback work without signing in. Trakt sign-in is optional.
+1. In Search, choose Movies, open an available G or PG title and press Play.
+   Start the video if needed, seek, then go Back. The demo plays Big Buck Bunny.
+2. Choose Shows, open an available TV-G or TV-PG series, select a season and
+   play an episode. The demo plays Sintel. Credits appear below each sample.
+3. Default US certificate checks can hide titles. Settings > Playback > Allow
+   higher-rated content enables additional titles, trailers, Recently played
+   and playback from authorized servers added in Settings > Video servers.
+   Auto can load multiple servers. Main player frames use ad blocking and
+   progress reporting. Trailers open separately without the extension.
+4. Optional account checks: Settings > Sign in with Trakt. Follow the device
+   link and enter the code. Check Watchlist and My Private Lists. Mark watched
+   is manual. Sign-in does not change the content preference.
 
-A demo server is built into this Store build, so playback works with nothing to set up. It plays
-openly licensed sample films for every title, streamed from the Internet Archive: Big Buck Bunny
-(2008, Blender Foundation, CC BY 3.0) for every movie and Sintel
-(2010, Blender Foundation, CC BY 3.0) for every episode. The page says so
-under the video. Real titles need the user's own server.
-
-Play a movie
-1. Search (Ctrl+K or the search box), choose Movies, and type "Big Buck Bunny".
-   Open Big Buck Bunny (2008).
-2. Press Play. The sample film loads in the player; press its play button if it does not
-   start by itself.
-3. Seek forward and back with the video's own controls, then press Back.
-4. On Home, the "Recently played" row now shows Big Buck Bunny with your progress.
-   Any title plays the sample, but Recently played only records a video at least half as
-   long as the title, so use Big Buck Bunny for this check.
-
-Play a TV episode
-5. Search Shows for any show, open it, open a season and play an episode: the sample
-   episode plays.
-
-Add your own server
-6. Settings (bottom of the left rail) > Video servers > Add server. Enter the server's
-   link and its movie and TV structures, using {tmdb_id}, {season} and {episode}, and
-   press Add server. Pick it from the player's server menu.
-
-Optional: Trakt
-7. Settings > Sign in with Trakt, open the link shown and enter the code, using this
-   test account: [Trakt test user] / [password]. Signed in, the player offers
-   "Finished? Add to history" near the end of a video (seek past 90% of Big Buck Bunny
-   to see it); it needs Trakt sign-in.
-   Nothing is sent to Trakt unless you press it.
-
-Embedded players run in cross-origin iframes with no access to the app's commands.
-The app bundles uBlock Origin Lite (GPLv3, pinned at build time) to block ads and pop-ups
-inside embedded players, and a script that removes ad elements and reports the playback
-position to the app for Recently played. Neither is downloaded or changed after installation.
-Pop-up windows are always denied; links open in the default browser only for an allowed list of sites.
-
-Privacy policy: https://filmie.sayed.app/privacy
-Support: https://github.com/abusayed0206/filmie/issues
+Leave Deep recommendations off. This visible test setting requires owner-only
+installation enrollment and is unavailable to reviewers and customers.
+Privacy https://filmie.sayed.app/privacy
+Support https://github.com/abusayed0206/filmie/issues
 ```
 
 The demo server is a Cloudflare Worker on the website, `site/src/worker.js`, answering only these routes:
@@ -208,24 +158,13 @@ Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in
 
 ## Test results
 
-On a test-signed copy of the package from Store run [49566682807](https://github.com/abusayed0206/filmie/actions/runs/49566682807):
+Historical evidence only. Repeat on the exact upload candidate. On a test-signed copy of the package from Store run [49566682807](https://github.com/abusayed0206/filmie/actions/runs/49566682807):
 
-- **Windows App Certification Kit: overall PASS.** The only test that did not pass was "Blocked executables", which is informational for desktop apps. It flagged `CreateProcessW` and `ShellExecute` in `filmie.exe`, which the opener plugin uses to open links in the default browser, and text such as "cmd" and "reg" matched inside uBOL's filter JSON and font files. Both are false positives: Filmie starts no other programs.
+- **Windows App Certification Kit: overall PASS.** The only test that did not pass was "Blocked executables", which is informational for desktop apps. It flagged `CreateProcessW` and `ShellExecute` in `filmie.exe`, which the opener plugin uses to open links in the default browser, and text such as "cmd" and "reg" matched inside uBOL's filter JSON and font files. Review the current report before classifying findings.
 - **Data folders.** On a clean PC, the Store build's `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has the NSIS install, `%APPDATA%\app.filmie.desktop` exists, so Windows lets the Store build write `%APPDATA%\app.filmie.desktop\Store` in real AppData, and uninstalling leaves it behind. The NSIS data beside it is never touched. PRIVACY.md and the website's privacy page say this.
 
-## Known Store risks (owner decisions pending)
+## Release blockers
 
-These are recorded, not changed in the app. The owner decides.
-
-- **Name.** Owner's position: the app is listed as "Filmie App" by publisher abusayed.dev, and the owner believes it does not infringe. For the record, the IP review found similar marks: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service named Filmie at filmie.id.
-- **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
-- **Rating providers.** Store ratings are limited to TMDB and Trakt. See [Store rights](STORE-RIGHTS.md) before restoring additional providers.
-- **Poster art in screenshots.** Resolved: the listing screenshots use invented titles and generated art, plus Big Buck Bunny (CC BY) in the player.
-- **YouTube trailers** use a separate extension-free WebView2 profile. Verify playback on an installed package with ad blocking enabled in the main window.
-
-## Open risks for review
-
-- **10.2.2 and third-party content.** uBOL and the ad-removing player script stay by the owner's decision. If certification objects, the fallback is a Store build without them and, if asked, without the Auto server race (which opens the title on every added server in hidden frames).
-- **11.2 and 11.8.** Nanocrowd's API is undocumented and unapproved. TMDB and Trakt forbid use in apps that promote piracy (see `docs/PLAN.md`), so no listing text, screenshot or review note may suggest free access to commercial films.
-- **11.11.3.** Check the default US certificate filter against each market’s assigned rating. It cannot classify external streams or individual images.
-- **Attribution.** Settings → About shows TMDB's approved logo (`ui/tmdb.svg`, unmodified, smaller than Filmie's own name) and notice, as the [TMDB FAQ](https://developer.themoviedb.org/docs/faq) asks, and the Trakt notice the [Trakt API use policy](https://github.com/trakt/trakt-api/blob/master/projects/developer/src/lib/guides/api-use-policy.md) requires. The Trakt logo is optional there and not used.
+- Resolve the visible test-only Deep recommendations control before public release. Remove or disable unavailable functionality. The [proxy](NANOCROWD-PROXY.md) is restricted to owner test installs. Never enroll reviewers or customers. Permission to cache and redistribute Nanocrowd data remains unresolved.
+- Complete the [rights review](STORE-RIGHTS.md) for branding, service registrations, attribution, images, demo distribution and third-party player modification. Review uBOL, injected scripts and concurrent Auto requests under Store policies 10.2.2, 11.2 and 11.8. No clearance is implied.
+- Complete market rating and account checks above, verify privacy and demo availability, and record installed candidate, update and WACK results. Resolve any default content exceeding assigned ratings before release.

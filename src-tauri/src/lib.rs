@@ -448,7 +448,7 @@ async fn card_entry(s: &trakt::State, kind: &str, id: u64) -> Result<Value, Stri
 #[tauri::command]
 async fn build_info(app: tauri::AppHandle) -> Value {
     let nc = app.state::<nanocrowd::NanocrowdState>();
-    let mut info = json!({ "store": STORE, "nanocrowd": nc.is_on() });
+    let mut info = json!({ "store": STORE, "nanocrowd": nc.is_on(), "pilot": cfg!(feature = "store-pilot") });
     if let Some(status) = app.try_state::<tokio::sync::watch::Receiver<&'static str>>() {
         let mut status = status.inner().clone();
         let ready = tokio::time::timeout(std::time::Duration::from_secs(8), status.wait_for(|s| !s.is_empty())).await;

@@ -3,8 +3,8 @@
   const SHOWS = ['The Long Road', 'Harbour Lights', 'Northbound', 'Glass Orchard', 'Signal Hill', 'Low Tide', 'The Quiet Office', 'Ember County', 'Paper Moons', 'Second Shift', 'Wildwater', 'Static Bloom', 'Night Ferry', 'Copper Valley', 'The Understudy'];
   const MOVIES = ['Midnight Atlas', 'Lanterns', 'The Last Orbit', 'Saltwater Kings', 'Velvet Static', 'Echo Park Run', 'Iron Meadow', 'A Small Fire', 'Polar Drift', 'The Cartographer', 'Neon Harvest', 'Golden Hour', 'Undertow', 'Kites Over Lisbon', 'Blue Pavilion'];
   const GENRES = [['drama', 'mystery'], ['thriller', 'crime'], ['comedy'], ['science-fiction', 'adventure'], ['drama', 'romance'], ['action', 'thriller'], ['animation', 'family'], ['documentary']];
-  const show = (title, i) => ({ title, year: 2019 + (i % 7), ids: { tmdb: 1000 + i, trakt: 5000 + i, slug: title.toLowerCase().replace(/\W+/g, '-') }, aired_episodes: 8 + (i * 5) % 30, runtime: 45 + i % 15, genres: GENRES[i % 8], rating: 7.1 + (i % 9) / 5, first_aired: `202${i % 6}-0${1 + i % 9}-1${i % 9}T00:00:00Z`, overview: 'An invented series used to show Filmie.', status: i % 3 ? 'returning series' : 'ended', network: 'Northlight', country: 'gb', language: 'en' });
-  const movie = (title, i) => ({ title, year: 2016 + (i % 10), ids: { tmdb: 2000 + i, trakt: 7000 + i, slug: title.toLowerCase().replace(/\W+/g, '-') }, runtime: 94 + (i * 7) % 60, genres: GENRES[(i + 3) % 8], rating: 6.8 + (i % 11) / 5, released: `202${i % 6}-0${1 + i % 9}-2${i % 8}`, overview: 'An invented film used to show Filmie.', status: 'released', certification: 'PG-13', country: 'us', language: 'en' });
+  const show = (title, i) => ({ title, year: 2019 + (i % 7), ids: { tmdb: 1000 + i, trakt: 5000 + i, slug: title.toLowerCase().replace(/\W+/g, '-') }, aired_episodes: 8 + (i * 5) % 30, runtime: 45 + i % 15, genres: GENRES[i % 8], rating: 7.1 + (i % 9) / 5, first_aired: `202${i % 6}-0${1 + i % 9}-1${i % 9}T00:00:00Z`, overview: 'An invented series used to show Filmie.', status: i % 3 ? 'returning series' : 'ended', certification: 'TV-PG', network: 'Northlight', country: 'gb', language: 'en' });
+  const movie = (title, i) => ({ title, year: 2016 + (i % 10), ids: { tmdb: 2000 + i, trakt: 7000 + i, slug: title.toLowerCase().replace(/\W+/g, '-') }, runtime: 94 + (i * 7) % 60, genres: GENRES[(i + 3) % 8], rating: 6.8 + (i % 11) / 5, released: `202${i % 6}-0${1 + i % 9}-2${i % 8}`, overview: 'An invented film used to show Filmie.', status: 'released', certification: window.__mockStore ? 'PG' : 'PG-13', country: 'us', language: 'en' });
   const shows = SHOWS.map(show);
   const movies = MOVIES.map(movie);
   const byTmdb = new Map([...shows.map(s => [s.ids.tmdb, ['show', s]]), ...movies.map(m => [m.ids.tmdb, ['movie', m]])]);
@@ -49,7 +49,10 @@
   const tmdbDetail = id => {
     const [t, m] = byTmdb.get(+id) ?? ['movie', movies[0]];
     const cast = ['Ana Lowe', 'Theo Marsh', 'Iris Kane', 'Ben Okafor', 'Maya Lund', 'Jon Pell', 'Rosa Vidal', 'Kit Hale', 'Lena Shaw', 'Omar Reyes'].map((name, i) => ({ id: 9000 + i, name, character: ['Nora', 'Eli', 'June', 'Marcus', 'Tess', 'Abe', 'Clara', 'Finn', 'Ruth', 'Sal'][i], profile_path: `/person-${i}.svg` }));
-    const base = { id: +id, overview: t === 'show'
+    const base = { id: +id, adult: false,
+      release_dates: { results: t === 'movie' ? [{ iso_3166_1: 'US', release_dates: [{ certification: m.certification }] }] : [] },
+      content_ratings: { results: t === 'show' ? [{ iso_3166_1: 'US', rating: m.certification }] : [] },
+      overview: t === 'show'
       ? 'When a lighthouse keeper finds a ship\'s log that should not exist, a quiet coastal town begins to remember a winter it agreed to forget. Each season follows a different family as the tide brings something new back to shore.'
       : 'A mapmaker hired to chart a city that keeps changing overnight starts to suspect the streets are rearranging themselves around her. Her only guide is a stranger who seems to know the next turn before it appears.',
       poster_path: `/poster-${id}.svg`, backdrop_path: `/backdrop-${id}.svg`, genres: m.genres.map(g => ({ name: g })), credits: { cast, crew: [{ id: 9100, name: 'Hana Cole', job: 'Director' }] }, external_ids: {}, videos: { results: [] }, tagline: t === 'show' ? 'Every tide brings something back.' : 'The city has other plans.' };
@@ -102,7 +105,7 @@
       // TMDB's own score, the card rating when Nanocrowd is off. Made up from the id.
       case 'ratings': return a.items.map(it => ({ tmdb: { rating: 6.2 + (it.id * 7 % 23) / 10, votes: 900 + it.id % 4000 } }));
       // window.__mockStore renders the Microsoft Store build: demo server, Nanocrowd off.
-      case 'build_info': return { store: !!window.__mockStore, nanocrowd: !window.__mockStore };
+      case 'build_info': return { store: !!window.__mockStore, nanocrowd: !window.__mockStore, pilot: false, ubol: window.__mockStore ? "active" : undefined };
       case 'adblock_info': return { count: 104233, updated: 1797100000 };
       case 'cache_info': return { count: 1240, bytes: 18e6 };
       case 'art': return { poster: `/poster-${a.id}.svg`, backdrop: `/backdrop-${a.id}.svg` };

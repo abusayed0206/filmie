@@ -138,6 +138,17 @@ function rememberServer(type, id, source) {
 const restricted = () => build.store && !build.expanded;
 const norm = (x, type) => build.pending || build.store && !storeAllows(x?.movie ?? x?.show ?? x, build.expanded) ? null : normalizeTitle(x, type);
 const contentNotice = 'Hidden by the Store content filter. See Settings for higher-rated content.';
+async function traktTitle(type, id) {
+  const tt = traktType(type);
+  try {
+    const matches = await traktGet(`/search/tmdb/${id}?type=${tt}`);
+    const found = matches[0]?.[tt];
+    return found ? await traktGet(`/${tt}s/${found.ids.trakt}?extended=full`) : null;
+  } catch (e) {
+    console.warn('Trakt lookup failed', e);
+    return null;
+  }
+}
 function titleData(type, id, details = false) {
   if (!build.store) return tmdb(`/${type}/${id}`, details ? { append_to_response: 'external_ids,videos,credits' } : undefined);
   if (!['movie', 'tv'].includes(type) || !Number.isSafeInteger(id) || id < 1) throw new Error(contentNotice);

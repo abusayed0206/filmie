@@ -8,9 +8,10 @@ Object.assign(pages, {
       app.innerHTML = '<div class="page"><p>Custom servers require higher-rated content to be enabled.</p><a class="btn" href="#/settings">Settings</a></div>';
       return;
     }
+    const metadata = () => Promise.all([titleData(type, id), build.store ? traktTitle(type, id) : null]);
     if (!sources.length) {
-      const d = await titleData(type, id).catch(() => null);
-      if (build.store && !storeTitleAllowed(d, null, build.expanded)) throw new Error(contentNotice);
+      const [d, record] = await metadata().catch(() => [null, null]);
+      if (build.store && !storeTitleAllowed(d, record, build.expanded)) throw new Error(contentNotice);
       if (token !== routeToken) return;
       const name = d?.title ?? d?.name;
       const what = type === 'tv' && name ? `${name}, S${s}E${e}` : name;
@@ -26,8 +27,8 @@ Object.assign(pages, {
     }
     const { server, auto, remembered, pool } = serverChoice(sources, getServer(sources.length), getAutoServer(), rememberedServer(type, id));
     const tt = traktType(type);
-    const d = await titleData(type, id);
-    if (build.store && !storeTitleAllowed(d, null, build.expanded)) {
+    const [d, record] = await metadata();
+    if (build.store && !storeTitleAllowed(d, record, build.expanded)) {
       if (token !== routeToken) return;
       document.body.classList.remove('playing');
       app.innerHTML = `<div class="page"><p>${contentNotice}</p><a class="btn" href="#/">Home</a> <a class="btn" href="#/settings">Settings</a></div>`;

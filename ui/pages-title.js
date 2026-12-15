@@ -136,14 +136,7 @@ ${words.map(text).join('')}</svg>`;
 async function showTitle(type, id, season = null) {
   const token = routeToken;
   const tt = traktType(type);
-  const none = e => { console.warn('Trakt lookup failed', e); return null; };
-  const [d, t] = await Promise.all([
-    titleData(type, id, true),
-    traktGet(`/search/tmdb/${id}?type=${tt}`).then(r => {
-      const found = r[0]?.[tt];
-      return found ? traktGet(`/${tt}s/${found.ids.trakt}?extended=full`) : null;
-    }).catch(none),
-  ]);
+  const [d, t] = await Promise.all([titleData(type, id, true), traktTitle(type, id)]);
   if (token !== routeToken) return;
   if (build.store && !storeTitleAllowed(d, t, build.expanded)) throw new Error(contentNotice);
   const name = d.title ?? d.name;

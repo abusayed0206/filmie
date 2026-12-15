@@ -1,7 +1,34 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import worker, { route, signed, Nonces, _reset } from '../src/worker.js';
+import worker, { route, signed, Nonces, Recommendations } from '../src/worker.js';
+
+import { DatabaseSync } from 'node:sqlite';
+
+function coordinator() {
+  const db = new DatabaseSync(':memory:');
+  let alarm = null;
+  const storage = {
+    sql: { exec(q, ...args) {
+      const rows = db.prepare(q).all(...args.map(a => a instanceof ArrayBuffer ? new Uint8Array(a) : a));
+      return { toArray: () => rows };
+    } },
+    transactionSync: run => run(),
+    getAlarm: async () => alarm,
+    setAlarm: async time => { alarm = time; },
+  };
+  let object = new Recommendations({ storage });
+  return {
+    idFromName: name => name,
+    get(name) {
+      assert.equal(name, 'global');
+      return { fetch: url => object.fetch(new Request(url)) };
+    },
+    restart() { object = new Recommendations({ storage }); },
+    alarm: () => object.alarm(),
+    db,
+  };
+}
 
 const HOME = 'https://filmie.sayed.app/';
 
@@ -55,10 +82,9 @@ function fakeNamespace() {
 let calls, answers, store, env;
 const json = (body, init = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
 beforeEach(() => {
-  _reset();
   calls = [];
   store = new Map();
-  env = { KEYS, NONCES: fakeNamespace() };
+  env = { KEYS, NONCES: fakeNamespace(), RECOMMENDATIONS: coordinator(), LIMIT: { limit: async () => ({ success: true }) } };
   answers = {
     '/api/init/token': () => json({ token: TOKEN }),
     '/api/titlesearch/': () => json([{ title: 'Inception (2010)', ncTitleId: 20000 }, { title: 'No id (2000)' }]),
@@ -121,10 +147,11 @@ test('unsigned, forged, stale, unknown-key and replayed calls are refused before
 
 test('with no enrolled keys every call fails closed', async () => {
   for (const keys of [undefined, '', '{}', 'not json']) {
-    env = { KEYS: keys, NONCES: fakeNamespace() };
+    env.KEYS = keys;
     assert.equal((await get('/v1/catalog')).status, 503);
   }
-  env = { KEYS };
+  env.KEYS = KEYS;
+  delete env.NONCES;
   assert.equal((await get('/v1/catalog')).status, 503, 'no nonce book');
   assert.equal(calls.length, 0);
 });
@@ -183,8 +210,9 @@ test('only successes are cached, and a cached answer asks nothing upstream', asy
   assert.equal(store.size, 1);
 });
 
-test('requests arriving together share one upstream fetch', async () => {
-  const all = await Promise.all([1, 2, 3].map(() => get('/v1/tiers/western')));
+for (const count of [100, 500]) test(count + ' signed requests with cold edge caches share one upstream fetch', async () => {
+  globalThis.caches.default.match = async () => undefined;
+  const all = await Promise.all(Array.from({ length: count }, () => get('/v1/tiers/western')));
   assert.ok(all.every(r => r.status === 200));
   assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/tiers/western']);
 });
@@ -200,12 +228,13 @@ test('failures come back as short errors with nothing from upstream', async () =
   });
   const expect = { 11: 502, 12: 502, 13: 503, 14: 502, 15: 502, 16: 502 };
   for (const [id, status] of Object.entries(expect)) {
+    env.RECOMMENDATIONS = coordinator();
     const r = await get(`/v1/titles/${id}`);
+    if (id === '13') assert.equal(r.headers.get('retry-after'), '99999');
     assert.equal(r.status, status, id);
     const body = await r.text();
     assert.ok(!/oops|boom|slow|elsewhere|token/i.test(body), body);
   }
-  assert.equal((await get('/v1/titles/13')).headers.get('retry-after'), '600');
   await settle();
   assert.equal(store.size, 0);
 });
@@ -216,7 +245,11 @@ test('a refused token is replaced once, then the request fails cleanly', async (
   assert.equal((await get('/v1/titles/20000')).status, 200);
   assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/titles/20000', '/api/init/token', '/api/titles/20000']);
   answers['/api/tiers/western'] = () => new Response('', { status: 403 });
-  assert.equal((await get('/v1/tiers/western')).status, 502);
+  assert.equal((await get('/v1/tiers/western')).status, 503);
+  assert.equal(calls.length, 5);
+  env.RECOMMENDATIONS.restart();
+  assert.equal((await get('/v1/catalog')).status, 503);
+  assert.equal(calls.length, 5);
 });
 
 test('a broken token answer is never used', async () => {
@@ -231,5 +264,97 @@ test('the per-key rate limit answers 429 before the cache', async () => {
   const r = await get('/v1/catalog');
   assert.equal(r.status, 429);
   assert.equal(key, KID);
+  assert.equal(calls.length, 0);
+});
+
+test('cold edges share a large projected catalog across object restarts', async () => {
+  const rows = Array.from({ length: 30000 }, (_, i) => ({ ncTitleId: i + 1, title: '星'.repeat(16), extra: TOKEN }));
+  answers['/api/titlesearch/'] = () => json(rows);
+  globalThis.caches = undefined;
+  const first = await (await get('/v1/catalog')).text();
+  assert.ok(!first.includes(TOKEN));
+  assert.equal(JSON.parse(first).data.length, rows.length);
+  const sizes = env.RECOMMENDATIONS.db.prepare('SELECT length(body) AS size FROM parts').all();
+  assert.ok(sizes.length > 4 && sizes.every(x => x.size <= 524288));
+  env.RECOMMENDATIONS.restart();
+  const response = await get('/v1/catalog');
+  assert.equal(response.headers.get('x-cache'), 'shared');
+  assert.equal(await response.text(), first);
+  assert.equal(calls.length, 2);
+});
+
+test('stale fallback never refills the edge or extends the six-hour deadline', async t => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await get('/v1/titles/20000');
+  await settle();
+  store.clear();
+  now += 7200000;
+  answers['/api/titles/20000'] = () => new Response(null, { status: 429, headers: { 'retry-after': '99999' } });
+  const results = await Promise.all(Array.from({ length: 10 }, () => get('/v1/titles/20000')));
+  assert.ok(results.every(r => r.headers.get('x-cache') === 'stale'));
+  await settle();
+  assert.equal(store.size, 0);
+  env.RECOMMENDATIONS.restart();
+  now += 14400000;
+  assert.equal((await get('/v1/titles/20000')).status, 503);
+  assert.equal(calls.length, 3);
+  await env.RECOMMENDATIONS.alarm();
+  assert.equal(env.RECOMMENDATIONS.db.prepare('SELECT * FROM parts').all().length, 0);
+});
+
+test('token refusal pauses every route until the HTTP date, even after restart', async t => {
+  let now = Math.floor(Date.now() / 1000) * 1000;
+  t.mock.method(Date, 'now', () => now);
+  const mint = answers['/api/init/token'];
+  answers['/api/init/token'] = () => new Response(null, { status: 403, headers: { 'retry-after': new Date(now + 7200000).toUTCString() } });
+  assert.equal((await get('/v1/catalog')).headers.get('retry-after'), '7200');
+  env.RECOMMENDATIONS.restart();
+  answers['/api/init/token'] = mint;
+  now += 7199000;
+  assert.equal((await get('/v1/titles/5')).headers.get('retry-after'), '1');
+  assert.equal(calls.length, 1);
+  now += 1000;
+  assert.equal((await get('/v1/titles/5')).status, 200);
+});
+
+test('rolling and UTC budgets count mints and survive restarts', async t => {
+  let now = Date.UTC(2026, 11, 16, 12);
+  t.mock.method(Date, 'now', () => now);
+  for (let id = 1; id <= 29; id++) {
+    answers['/api/titles/' + id] = () => json([]);
+    assert.equal((await get('/v1/titles/' + id)).status, 200);
+  }
+  env.RECOMMENDATIONS.restart();
+  assert.equal((await get('/v1/catalog')).headers.get('retry-after'), '60');
+  assert.equal(calls.length, 30);
+  now += 60000;
+  env.RECOMMENDATIONS.db.exec('UPDATE budget SET used=499');
+  assert.equal((await get('/v1/catalog')).status, 503);
+  assert.equal(calls.length, 31);
+  now = Date.UTC(2026, 11, 17);
+  assert.equal((await get('/v1/catalog')).status, 200);
+});
+
+test('distinct cold fills are bounded and concurrent callers share token minting', async () => {
+  const gate = Promise.withResolvers();
+  answers['/api/init/token'] = () => gate.promise;
+  const pending = ['/v1/catalog', '/v1/titles/5', '/v1/tiers/western', '/v1/titles/20000'].map(path => get(path));
+  const busy = await Promise.race(pending);
+  gate.resolve(json({ token: TOKEN }));
+  assert.equal(busy.status, 503);
+  assert.equal((await Promise.all(pending)).filter(r => r.ok).length, 3);
+  assert.equal(calls.length, 4);
+});
+
+test('missing bindings and coordinator outages never fall back to direct calls', async () => {
+  for (const binding of ['LIMIT', 'RECOMMENDATIONS']) {
+    const saved = env[binding];
+    delete env[binding];
+    assert.equal((await get('/v1/catalog')).status, 503);
+    env[binding] = saved;
+  }
+  env.RECOMMENDATIONS.get = () => { throw new Error('unavailable'); };
+  assert.equal((await get('/v1/catalog')).status, 503);
   assert.equal(calls.length, 0);
 });

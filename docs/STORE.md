@@ -9,7 +9,7 @@ Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.
 1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, push, run `gh workflow run store.yml --ref <branch>` and wait for it to pass. Download the `store-upload` artifact and compare the `.sha256`.
 2. **Test it** on a real install, using the list in [MSIX.md](MSIX.md#must-test-on-a-real-install-before-submitting): above all uBOL loading, restarting and surviving an update, and the separate data folders.
 3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build you submit, then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL. On the real install from step 2, confirm what the policy says about the Store app:
-   - [ ] Uninstalling the Store app removes its data folders (the `Store` folders under `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache`).
+   - [x] Where the data folders go and whether uninstalling removes them: tested, see [Test results](#test-results). PRIVACY.md matches.
    - [ ] The `filmie-store` entries stay in Credential Manager after uninstalling. If Windows removes them, drop the sentence saying they stay.
 4. **Start the submission** under the existing reservation, and confirm **Product identity** still matches the table in MSIX.md.
 5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt, Nanocrowd and MDBList is allowed; manual publishing (**Publish this submission manually**) for the first release.
@@ -188,6 +188,23 @@ The review server is the website itself: `site/public/review/` holds one page pe
 archive.org redirects each to a storage host under `*.archive.org`, which answers byte ranges, so seeking works. `site/public/_headers` gives `/review/*` its own CSP: media only from archive.org, and framing only by `tauri.localhost`, the app's origin. The full-length files matter: Filmie records progress only for a video at least half the title's runtime, so a trailer-length clip would never reach Recently played.
 
 Before each submission, open both pages in a browser and in the app, and check that TMDB still lists Big Buck Bunny as movie 10378 and Pioneer One as show 33050. The site must stay deployed for the whole review and any resubmission.
+
+## Test results
+
+On a test-signed copy of the package from Store run [49566682807](https://github.com/abusayed0206/filmie/actions/runs/49566682807):
+
+- **Windows App Certification Kit: overall PASS.** The only test that did not pass was "Blocked executables", which is informational for desktop apps. It flagged `CreateProcessW` and `ShellExecute` in `filmie.exe`, which the opener plugin uses to open links in the default browser, and text such as "cmd" and "reg" matched inside uBOL's filter JSON and font files. Both are false positives: Filmie starts no other programs.
+- **Data folders.** On a clean PC, the Store build's `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has the NSIS install, `%APPDATA%\app.filmie.desktop` exists, so Windows lets the Store build write `%APPDATA%\app.filmie.desktop\Store` in real AppData, and uninstalling leaves it behind. The NSIS data beside it is never touched. PRIVACY.md and the website's privacy page say this.
+
+## Known Store risks (owner decisions pending)
+
+These are recorded, not changed in the app. The owner decides.
+
+- **Name clearance.** Similar marks exist: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service at filmie.id under the same name. Check them before relying on "Filmie" in the Store.
+- **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
+- **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
+- **Poster art in screenshots.** Screenshots 01, 02, 03, 05 and 06 show TMDB posters and artwork owned by studios.
+- **YouTube trailers** play in an embedded player inside WebView2 while uBOL runs in the same profile. YouTube's terms forbid changing or blocking its player, and `INJECT_PLAYER` already skips YouTube frames, but uBOL does not.
 
 ## Open risks for review
 

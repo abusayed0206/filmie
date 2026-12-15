@@ -2,7 +2,7 @@
 
 Last updated: 15 December 2026
 
-Filmie has no accounts, servers, analytics or telemetry of its own. The developer receives no data from the app.
+Filmie has no accounts, analytics or telemetry of its own. The direct download and the Android app send the developer no data. The Microsoft Store app includes a demo server run by the developer, described below.
 
 This policy covers the app from the Microsoft Store, the Windows installer from GitHub and the Android app.
 
@@ -34,6 +34,7 @@ The Microsoft Store app keeps all of this apart from the GitHub installer's: its
 - **Nanocrowd** receives the titles, years and IMDb IDs of movies and shows you look at, to show its ratings, vibes and similar titles. Filmie uses a guest token, not an account.
 - **MDBList** receives the TMDB IDs of titles whose ratings are shown, together with your API key, only if you add a key in Settings > Ratings.
 - **YouTube** loads in an embedded player when you play a trailer or video, and can see your IP address and whatever else a website normally sees.
+- **The demo server** (Microsoft Store app only), at `filmie.sayed.app/server` on Cloudflare, receives the TMDB ID, and for shows the season and episode, of each title you play from it, plus your IP address and whatever else a website normally sees. It stores nothing and keeps no logs of its own; Cloudflare may process standard request data to deliver and protect it. The sample films it plays stream from the Internet Archive and Wikimedia Commons, which see the same. With **Auto** server on, it is one of the servers Filmie opens for each title.
 - **Video servers you add** load in an embedded player and can see your IP address and whatever else a website normally sees. The player's address contains the title's TMDB ID and, for shows, the season and episode. With **Auto** server on, Filmie opens the same title on every server you added, muted and hidden, to pick the one that plays best, so each of them sees which title you chose.
 - **uBlock Origin Lite**, the ad blocker bundled on Windows, filters with lists that ship inside the app. Its [privacy policy](https://github.com/uBlockOrigin/uBOL-home/wiki/Privacy-policy) says it collects no data and makes no network requests except for filter lists a user subscribes to, which Filmie gives no way to do.
 - **Sites you open from links**, such as IMDb or YouTube, open in your default browser.

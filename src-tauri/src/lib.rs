@@ -391,6 +391,12 @@ async fn art(s: tauri::State<'_, trakt::State>, kind: String, id: u64) -> Result
     s.db.through(&format!("art {kind} {id}"), 30 * 86_400, false, fetch).await
 }
 
+/// What the page can't know by itself: whether this is the Store build, and whether Nanocrowd is on.
+#[tauri::command]
+fn build_info(nc: tauri::State<'_, nanocrowd::NanocrowdState>) -> Value {
+    json!({ "store": STORE, "nanocrowd": nc.is_on() })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -406,14 +412,17 @@ pub fn run() {
             #[cfg(desktop)]
             let adblock_off = data_dir.join(adblock::OFF_FILE).exists();
             app.manage(trakt::State::new(data_dir.join("library.json"), db::Db::open(data_dir.join("filmie.sqlite3"))));
-            app.manage(nanocrowd::NanocrowdState::new());
+            let saved = std::fs::read_to_string(data_dir.join(nanocrowd::SWITCH_FILE)).ok();
+            app.manage(nanocrowd::NanocrowdState::new(nanocrowd::starts_on(saved.as_deref(), STORE)));
             app.manage(ratings::MdbState::default());
             // Ready before the first title page asks: from the database after the first launch, so usually no request.
             // The rating index follows: from the database too, except about once a week, when it costs 25 requests.
             let warm = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let (nc, s) = (warm.state::<nanocrowd::NanocrowdState>(), warm.state::<trakt::State>());
-                if let Err(e) = nc.token(&s).await.and(nc.rating_index(&s).await.map(|_| ())) {
+                if nc.is_on()
+                    && let Err(e) = nc.token(&s).await.and(nc.rating_index(&s).await.map(|_| ()))
+                {
                     eprintln!("{e}");
                 }
             });
@@ -457,6 +466,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             tmdb,
             art,
+            build_info,
             trakt::trakt,
             trakt::device_start,
             trakt::device_poll,
@@ -474,6 +484,7 @@ pub fn run() {
             db::stats,
             nanocrowd::nanocrowd_title_info,
             nanocrowd::nanocrowd_tier,
+            nanocrowd::nanocrowd_set,
             ratings::ratings,
             ratings::mdblist_status,
             ratings::mdblist_set_key,

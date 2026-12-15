@@ -291,6 +291,14 @@ fn is_external_allowed(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str().is_some_and(|h| EXTERNAL_HOSTS.iter().any(|d| h == *d || h.ends_with(&format!(".{d}"))))
 }
 
+/// Every pop-up is denied, and a link to an allowed site opens in the system browser instead.
+fn open_outside(app: &tauri::AppHandle, url: &Url) -> NewWindowResponse<tauri::Wry> {
+    if is_external_allowed(url) {
+        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+    }
+    NewWindowResponse::Deny
+}
+
 fn is_app_page(url: &Url) -> bool {
     url.host_str() == Some("tauri.localhost")
 }
@@ -416,6 +424,43 @@ fn build_info(nc: tauri::State<'_, nanocrowd::NanocrowdState>) -> Value {
     json!({ "store": STORE, "nanocrowd": nc.is_on() })
 }
 
+/// Plays a YouTube video in a window of its own, whose WebView2 profile runs no extensions and no INJECT_PLAYER, so
+/// YouTube's player plays exactly as YouTube serves it. The window holds only `trailer.html` with YouTube's iframe,
+/// has no IPC (capabilities name only "main"), and keeps the main window's rules for navigation and pop-ups.
+#[tauri::command]
+async fn trailer_open(app: tauri::AppHandle, key: String, title: String) -> Result<(), String> {
+    if key.is_empty() || key.len() > 20 || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        return Err("not a YouTube video id".into());
+    }
+    #[cfg(mobile)]
+    return Err(format!("no trailer window on this platform for {title}"));
+    #[cfg(desktop)]
+    {
+        if let Some(old) = app.get_webview_window("trailer") {
+            old.destroy().map_err(|e| e.to_string())?;
+        }
+        let main = app.get_webview_window("main").ok_or("no main window")?;
+        let dir = variant_dir(app.path().app_local_data_dir().map_err(|e| e.to_string())?, STORE).join("Trailer");
+        let handle = app.clone();
+        let window_title = if title.trim().is_empty() { "Trailer".to_string() } else { title.clone() };
+        WebviewWindowBuilder::new(&app, "trailer", WebviewUrl::App("trailer.html".into()))
+            .title(window_title)
+            .initialization_script(format!("window.__filmieTrailer = {};", json!({ "key": key, "title": title })))
+            .data_directory(dir)
+            .on_navigation(is_app_page)
+            .on_new_window(move |url, _| open_outside(&handle, &url))
+            .inner_size(1024.0, 576.0)
+            .min_inner_size(400.0, 225.0)
+            .background_color(Color(0, 0, 0, 255))
+            .theme(Some(Theme::Dark))
+            .parent(&main)
+            .map_err(|e| e.to_string())?
+            .build()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -453,12 +498,7 @@ pub fn run() {
                 .initialization_script_for_all_frames(INJECT_PLAYER)
                 // Stops embedded players from redirecting the whole app to an ad.
                 .on_navigation(is_app_page)
-                .on_new_window(move |url, _| {
-                    if is_external_allowed(&url) {
-                        let _ = handle.opener().open_url(url.as_str(), None::<&str>);
-                    }
-                    NewWindowResponse::Deny
-                });
+                .on_new_window(move |url, _| open_outside(&handle, &url));
             // Sizing, theme and browser extensions are desktop-only; Android uses the activity's window.
             #[cfg(desktop)]
             {
@@ -486,6 +526,7 @@ pub fn run() {
             tmdb,
             art,
             build_info,
+            trailer_open,
             trakt::trakt,
             trakt::device_start,
             trakt::device_poll,

@@ -1,0 +1,20 @@
+{
+  // Test proxy for the Store build's Nanocrowd requests. See docs/NANOCROWD-PROXY.md. Deploy only with
+  // `npx wrangler@4.173.1 deploy` from this folder; it shares nothing with filmie-site.
+  "name": "filmie-nanocrowd-test",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-06",
+  "no_bundle": true,
+  // The only hostname. The Cache API works only on a custom domain, and there is no workers.dev or preview URL.
+  "routes": [{ "pattern": "recommender.sayed.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // No request logs, traces or Logpush. The privacy wording in the runbook depends on this.
+  "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
+  "logpush": false,
+  // Enrolled installs' public keys come from the KEYS secret (`wrangler secret put KEYS`); without it every call is refused.
+  "durable_objects": { "bindings": [{ "name": "NONCES", "class_name": "Nonces" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Nonces"] }],
+  // Per enrolled key and Cloudflare location; approximate by design.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 300, "period": 60 } }]
+}

@@ -1,0 +1,231 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import worker, { route, signed, HOME, Nonces, _test } from '../src/worker.js';
+
+// The vector src-tauri/src/nanocrowd.rs checks too: seed 7 x 32.
+const VECTOR = Buffer.from('302e020100300506032b6570042204200707070707070707070707070707070707070707070707070707070707070707', 'hex');
+const vectorKey = createPrivateKey({ key: VECTOR, format: 'der', type: 'pkcs8' });
+const KID = 'ea4a6c63e29c520a';
+const PUB = createPublicKey(vectorKey).export({ format: 'jwk' }).x;
+const KEYS = JSON.stringify({ [KID]: PUB });
+
+const TOKEN = 'secret-guest-token-0123456789';
+const TITLE = [{
+  ncTitleId: 20000, imdbId: 'TT1375666', title: 'Inception', releaseYear: 2010, type: '01-Movie', crowdSize: 4.6, crowdRating: 4.68,
+  directorList: [{ ncDirectorId: 1, ncDirectorName: 'A Director' }], starringActorList: [{ ncStarringActorId: 2, ncStarringActorName: 'An Actor' }],
+  mpaa: 'PG-13', youTubeTrailerId: 'abc',
+  keywords: Array.from({ length: 25 }, (_, i) => ({ term: `word${i}`, fpm: 100 - i, extra: 1 })),
+  mostLikeTitles: [{ ncTitleId: 3, title: 'Tenet', year: 2020, crowdRating: 3.4 }, { title: 42, year: 2000 }, ...Array.from({ length: 30 }, (_, i) => ({ ncTitleId: i, title: `T${i}`, year: 2001 }))],
+}];
+const TIER = [{
+  tierKey: 'western', subtierList: [{ subtier: 'dusty' }, { nope: 1 }],
+  titleList: [
+    { imdbId: 'tt0105695', ncTitleId: 2337, title: 'Unforgiven', year: 1992, type: '01-Movie', mpaa: 'R', crowdSize: 4.5, crowdRating: 3.8, providers: [{ x: 1 }] },
+    { imdbId: 'bad', crowdRating: 3 },
+    { imdbId: 'tt2', crowdRating: 'x' },
+  ],
+}];
+
+// A stand-in for the Durable Object's SQLite storage, enough for the two statements Nonces runs.
+function fakeSql() {
+  const rows = new Map();
+  return { exec(q, a, b) {
+    if (q.startsWith('DELETE')) { for (const [n, at] of rows) if (at < a) rows.delete(n); return { rowsWritten: 0 }; }
+    if (q.startsWith('INSERT')) { if (rows.has(a)) return { rowsWritten: 0 }; rows.set(a, b); return { rowsWritten: 1 }; }
+    return { rowsWritten: 0 };
+  } };
+}
+function fakeNamespace() {
+  const objects = new Map();
+  return {
+    idFromName: n => n,
+    get: id => {
+      if (!objects.has(id)) objects.set(id, new Nonces({ storage: { sql: fakeSql() } }));
+      const o = objects.get(id);
+      return { fetch: (url, init) => o.fetch(new Request(url, init)) };
+    },
+  };
+}
+
+let calls, answers, store, env;
+const json = (body, init = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
+beforeEach(() => {
+  _test.reset();
+  calls = [];
+  store = new Map();
+  env = { KEYS, NONCES: fakeNamespace() };
+  answers = {
+    '/api/init/token': () => json({ token: TOKEN }),
+    '/api/titlesearch/': () => json([{ title: 'Inception (2010)', ncTitleId: 20000 }, { title: 'No id (2000)' }]),
+    '/api/titles/20000': () => json(TITLE),
+    '/api/titles/5': () => json([]),
+    '/api/tiers/western': () => json(TIER),
+  };
+  globalThis.fetch = async (url, init) => {
+    const path = new URL(url).pathname;
+    calls.push({ path, auth: init.headers.Authorization, redirect: init.redirect });
+    return (answers[path] ?? (() => json({ response: 'nope' })))();
+  };
+  globalThis.caches = { default: {
+    match: async req => store.has(req.url) ? new Response(store.get(req.url)) : undefined,
+    put: async (req, resp) => { store.set(req.url, await resp.text()); },
+  } };
+});
+
+const authHeaders = (path, { key = vectorKey, kid = KID, ts = Math.floor(Date.now() / 1000), nonce = randomBytes(16).toString('base64url') } = {}) => ({
+  'x-filmie-key': kid, 'x-filmie-time': String(ts), 'x-filmie-nonce': nonce,
+  'x-filmie-signature': sign(null, Buffer.from(signed(kid, ts, nonce, 'GET', path)), key).toString('base64url'),
+});
+const call = (path, init = {}) => worker.fetch(new Request(`https://recommender.sayed.app${path}`, init), env, { waitUntil: p => p });
+const get = (path, opts) => call(path, { headers: authHeaders(new URL(path, 'https://x').pathname, opts) });
+const settle = () => new Promise(r => setTimeout(r, 0));
+
+test('the signed message matches the Rust vector', () => {
+  assert.equal(sign(null, Buffer.from(signed(KID, 1800000000, 'AAAAAAAAAAAAAAAAAAAAAA', 'GET', '/v1/titles/20000')), vectorKey).toString('base64url'),
+    '31y7fpsb0tQ6Xn4rtGnF0nKB4t3R-yhdBPyVsMXXvfbwGx5GkSMv8F-APQ-UWwbyhlWnoIonFZYrIelG8qUbCg');
+  assert.equal(PUB, '6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw');
+});
+
+test('browsers go to the website, with nothing carried over', async () => {
+  for (const [path, headers] of [['/', {}], ['/?next=https://evil.example', {}], ['/v1/catalog', { 'sec-fetch-mode': 'navigate' }], ['/x', { accept: 'text/html,*/*' }]]) {
+    const r = await call(path, { headers });
+    assert.equal(r.status, 302, path);
+    assert.equal(r.headers.get('location'), HOME);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('unsigned, forged, stale, unknown-key and replayed calls are refused before cache or upstream', async () => {
+  store.set('https://nanocrowd-proxy.cache/v1/catalog', '{"v":1,"data":[]}');
+  const other = generateKeyPairSync('ed25519').privateKey;
+  const now = Math.floor(Date.now() / 1000);
+  const refused = [
+    call('/v1/catalog'),
+    get('/v1/catalog', { key: other }),
+    get('/v1/catalog', { ts: now - 120 }),
+    get('/v1/catalog', { ts: now + 120 }),
+    get('/v1/catalog', { kid: 'not-enrolled' }),
+    call('/v1/catalog', { headers: { ...authHeaders('/v1/titles/5') } }), // signed for another path
+  ];
+  for (const r of await Promise.all(refused)) assert.equal(r.status, 401);
+  const headers = authHeaders('/v1/catalog');
+  assert.equal((await call('/v1/catalog', { headers })).status, 200);
+  assert.equal((await call('/v1/catalog', { headers })).status, 401, 'a replayed nonce');
+  assert.equal(calls.length, 0, 'the one accepted call was a cache hit');
+});
+
+test('with no enrolled keys every call fails closed', async () => {
+  for (const keys of [undefined, '', '{}', 'not json']) {
+    env = { KEYS: keys, NONCES: fakeNamespace() };
+    assert.equal((await get('/v1/catalog')).status, 503);
+  }
+  env = { KEYS };
+  assert.equal((await get('/v1/catalog')).status, 503, 'no nonce book');
+  assert.equal(calls.length, 0);
+});
+
+test('only the three routes, with whitelisted ids and genres', async () => {
+  assert.equal(route('/v1/titles/20000').upstream, '/api/titles/20000');
+  assert.equal(route('/v1/tiers/sci-fi').upstream, '/api/tiers/sci-fi');
+  for (const p of ['/v1/titles/0', '/v1/titles/01', '/v1/titles/1234567890', '/v1/titles/1/', '/v1/tiers/dream', '/v1/tiers/../x', '/api/titles/1', '/v1/catalog/', '/']) {
+    assert.equal(route(p), null, p);
+  }
+  assert.equal((await get('/v1/tiers/dream')).status, 404);
+  assert.equal((await get('/v1/catalog?x=1')).status, 400);
+  assert.equal((await call('/v1/catalog', { method: 'POST', body: '{}', headers: authHeaders('/v1/catalog') })).status, 405);
+  assert.equal(calls.length, 0);
+});
+
+test('a title keeps only what the app shows, and never the token', async () => {
+  const r = await get('/v1/titles/20000');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), null);
+  assert.equal(r.headers.get('set-cookie'), null);
+  const text = await r.text();
+  assert.ok(!text.includes(TOKEN));
+  const body = JSON.parse(text);
+  assert.equal(body.v, 1);
+  assert.match(body.source, /Nanocrowd/);
+  assert.deepEqual(Object.keys(body.data), ['imdbId', 'crowdRating', 'crowdSize', 'keywords', 'mostLikeTitles']);
+  assert.equal(body.data.imdbId, 'tt1375666');
+  assert.equal(body.data.keywords.length, 20);
+  assert.deepEqual(body.data.keywords[0], { term: 'word0', fpm: 100 });
+  assert.equal(body.data.mostLikeTitles.length, 19); // 20 taken, the malformed one dropped
+  assert.deepEqual(body.data.mostLikeTitles[0], { title: 'Tenet', year: 2020 });
+  assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/titles/20000']);
+  assert.equal(calls[1].auth, `Bearer ${TOKEN}`);
+  assert.ok(calls.every(c => c.redirect === 'manual'));
+});
+
+test('tiers and the catalog are projected too, and a missing title is null', async () => {
+  const tier = (await (await get('/v1/tiers/western')).json()).data;
+  assert.deepEqual(tier, { subtierList: [{ subtier: 'dusty' }], titleList: [{ imdbId: 'tt0105695', crowdRating: 3.8, crowdSize: 4.5 }] });
+  const catalog = (await (await get('/v1/catalog')).json()).data;
+  assert.deepEqual(catalog, [{ title: 'Inception (2010)', ncTitleId: 20000 }]);
+  assert.equal((await (await get('/v1/titles/5')).json()).data, null);
+});
+
+test('only successes are cached, and a cached answer asks nothing upstream', async () => {
+  await get('/v1/titles/20000');
+  await settle();
+  const again = await get('/v1/titles/20000');
+  assert.equal(again.headers.get('x-cache'), 'hit');
+  assert.equal(calls.length, 2);
+  assert.ok([...store.values()].every(v => !v.includes(TOKEN)));
+  answers['/api/titles/7'] = () => json({ response: 'nope' });
+  assert.equal((await get('/v1/titles/7')).status, 502);
+  await settle();
+  assert.equal(store.size, 1);
+});
+
+test('requests arriving together share one upstream fetch', async () => {
+  const all = await Promise.all([1, 2, 3].map(() => get('/v1/tiers/western')));
+  assert.ok(all.every(r => r.status === 200));
+  assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/tiers/western']);
+});
+
+test('failures come back as short errors with nothing from upstream', async () => {
+  Object.assign(answers, {
+    '/api/titles/11': () => new Response('<html>oops</html>', { status: 200 }),
+    '/api/titles/12': () => new Response('', { status: 302, headers: { location: 'https://elsewhere.example/' } }),
+    '/api/titles/13': () => new Response('slow down', { status: 429, headers: { 'retry-after': '99999' } }),
+    '/api/titles/14': () => new Response('boom', { status: 500 }),
+    '/api/titles/15': () => new Response('x', { status: 200, headers: { 'content-length': String(64 * 1024 * 1024) } }),
+    '/api/titles/16': () => json([{ imdbId: 'not-an-id' }]),
+  });
+  const expect = { 11: 502, 12: 502, 13: 503, 14: 502, 15: 502, 16: 502 };
+  for (const [id, status] of Object.entries(expect)) {
+    const r = await get(`/v1/titles/${id}`);
+    assert.equal(r.status, status, id);
+    const body = await r.text();
+    assert.ok(!/oops|boom|slow|elsewhere|token/i.test(body), body);
+  }
+  assert.equal((await get('/v1/titles/13')).headers.get('retry-after'), '600');
+  await settle();
+  assert.equal(store.size, 0);
+});
+
+test('a refused token is replaced once, then the request fails cleanly', async () => {
+  let refusals = 1;
+  answers['/api/titles/20000'] = () => (refusals-- > 0 ? new Response('', { status: 401 }) : json(TITLE));
+  assert.equal((await get('/v1/titles/20000')).status, 200);
+  assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/titles/20000', '/api/init/token', '/api/titles/20000']);
+  answers['/api/tiers/western'] = () => new Response('', { status: 403 });
+  assert.equal((await get('/v1/tiers/western')).status, 502);
+});
+
+test('a broken token answer is never used', async () => {
+  answers['/api/init/token'] = () => json({ token: '' });
+  assert.equal((await get('/v1/catalog')).status, 502);
+  assert.deepEqual(calls.map(c => c.path), ['/api/init/token']);
+});
+
+test('the per-key rate limit answers 429 before the cache', async () => {
+  let key;
+  env.LIMIT = { limit: async o => { key = o.key; return { success: false }; } };
+  const r = await get('/v1/catalog');
+  assert.equal(r.status, 429);
+  assert.equal(key, KID);
+  assert.equal(calls.length, 0);
+});

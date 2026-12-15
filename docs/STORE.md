@@ -18,7 +18,7 @@ Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.
 8. **Packages:** upload `Filmie-Store-x64.msix` unsigned. Partner Center reads the identity, version and `x64` from it. Fix any validation error before going on.
 9. **Submission options → restricted capabilities:** paste the [runFullTrust justification](#why-the-app-needs-runfulltrust).
 10. **Store listing (English, United States):** the [listing text](#listing) and [screenshots](#screenshots).
-11. **Submission options → Notes for certification:** the [reviewer notes](#notes-for-certification), with the brackets filled in.
+11. **Submission options → Notes for certification:** the [reviewer notes](#notes-for-certification), with the optional Trakt test account filled in or that step removed.
 12. Submit, read the certification report, publish when it passes, and install from the Store on a clean PC once.
 
 ## Links
@@ -28,6 +28,7 @@ Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.
 | Privacy policy | `https://filmie.sayed.app/privacy` (the website's copy of PRIVACY.md, `site/public/privacy.html`). Deploy the site first, then open it in a private window. If the site is down, use `https://github.com/abusayed0206/filmie/blob/main/PRIVACY.md` after this branch is merged. |
 | Support | `https://github.com/abusayed0206/filmie/issues` |
 | Website | `https://filmie.sayed.app` |
+| Review server (for the certification notes) | `https://filmie.sayed.app/review` |
 
 ## Why the app needs runFullTrust
 
@@ -129,46 +130,66 @@ If IARC gives a rating lower than what the app can show, policy 11.11.3 expects 
 
 ## Notes for certification
 
-Fill in the brackets, paste into **Submission options → Notes for certification**, and keep the real values out of the repo.
+Paste into **Submission options → Notes for certification**. Only the Trakt test account is left to fill in, and it is optional.
 
 ```text
 Filmie is a Tauri Win32 desktop app (Rust + Microsoft Edge WebView2). runFullTrust is explained under
 restricted capabilities. It runs as the signed-in user and updates only through the Store.
 
-Filmie ships with no video servers: users add servers they have the right to play from. To test
-playback, add the review server we host. It serves one licensed open film, Big Buck Bunny
-(2008, Blender Foundation, CC BY 3.0). The listing's player screenshot shows the same film from
-the Internet Archive.
+No account is needed: browsing and playback work without signing in. Trakt sign-in is optional.
 
-1. Open Settings > Video servers and add:
-   Name:            Review
-   Server link:     https://[review host]
-   Movie structure: /movie/{tmdb_id}.html
-   TV structure:    /tv/{tmdb_id}/{season}/{episode}.html
-   Save.
-2. Search Movies for "Big Buck Bunny" (2008), open it, press Play and start the video.
-   Seek, go back, and the title appears under Recently played on Home.
-   Only this title plays on the review server; other titles show the server's 404 page.
-3. [Optional] TV routing: Breaking Bad, season 1 episode 1 shows a labelled test pattern.
-4. [Optional] Trakt: Settings > Sign in with Trakt, open the link, enter the code shown,
-   and sign in with this test account: [user] / [password].
-5. [Optional] Ratings: Settings > Ratings, MDBList key: [review key].
+Filmie ships with no video servers; users add servers they have the right to play from. To test
+playback, add our review server. It plays two openly licensed films streamed from the Internet
+Archive: Big Buck Bunny (2008, Blender Foundation, CC BY 3.0) and Pioneer One season 1 episode 1
+(Josh Bernhard and Bracey Smith, CC BY-NC-SA 3.0). Every other title shows the server's 404 page.
 
-Browsing needs no account. Embedded players run in cross-origin iframes with no access to the
-app's commands. The app bundles uBlock Origin Lite (GPLv3, pinned at build time) to block ads and
-pop-ups inside embedded players, and a script that removes ad elements and reports the playback
-position to the app. Neither is downloaded or changed after installation. Pop-up windows are always
-denied; links open in the default browser only for an allowed list of sites.
+Add the server
+1. Open Settings (bottom of the left rail), go to Video servers and press Add server.
+2. Fill in:
+   Name (optional):  Review
+   Server link:      https://filmie.sayed.app/review
+   Movie structure:  /movie/{tmdb_id}
+   TV structure:     /tv/{tmdb_id}/{season}/{episode}
+3. Press Add server.
+
+Play a movie
+4. Search (Ctrl+K or the search box), choose Movies, and type "Big Buck Bunny".
+   Open Big Buck Bunny (2008).
+5. Press Play. The film loads in the player; press its play button if it does not start by itself.
+6. Seek forward and back with the video's own controls, then press Back.
+7. On Home, the "Recently played" row now shows Big Buck Bunny with your progress.
+
+Play a TV episode
+8. Search Shows for "Pioneer One" (2010), open it, open season 1 and play episode 1.
+
+Optional: Trakt
+9. Settings > Sign in with Trakt, open the link shown and enter the code, using this
+   test account: [Trakt test user] / [password]. Signed in, the player offers
+   "Finished? Add to history" near the end of a video (seek past 90% to see it).
+   Nothing is sent to Trakt unless you press it.
+
+Embedded players run in cross-origin iframes with no access to the app's commands.
+The app bundles uBlock Origin Lite (GPLv3, pinned at build time) to block ads and pop-ups
+inside embedded players, and a script that removes ad elements and reports the playback
+position to the app for Recently played. Neither is downloaded or changed after installation.
+Pop-up windows are always denied; links open in the default browser only for an allowed list of sites.
 
 Privacy policy: https://filmie.sayed.app/privacy
-Contact: [email]
+Support: https://github.com/abusayed0206/filmie/issues
 ```
 
-The review server must stay reachable from outside your network for the whole review and any resubmission: valid TLS, byte-range MP4 (H.264/AAC), no login, no geo-block, no bot check and no header that forbids framing. Host the film with its credits and licence, and return 404 for everything else. Check that TMDB ID 10378 is still Big Buck Bunny.
+The review server is the website itself: `site/public/review/` holds one page per title, `movie/10378.html` and `tv/33050/1/1.html`, each a plain `<video controls>` with its credit. The files stream from the Internet Archive:
+
+- `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes)
+- `https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4` (H.264 and AAC, 204 MB, 34 minutes; the item's 720p upload stops at 18 minutes)
+
+archive.org redirects each to a storage host under `*.archive.org`, which answers byte ranges, so seeking works. `site/public/_headers` gives `/review/*` its own CSP: media only from archive.org, and framing only by `tauri.localhost`, the app's origin. The full-length files matter: Filmie records progress only for a video at least half the title's runtime, so a trailer-length clip would never reach Recently played.
+
+Before each submission, open both pages in a browser and in the app, and check that TMDB still lists Big Buck Bunny as movie 10378 and Pioneer One as show 33050. The site must stay deployed for the whole review and any resubmission.
 
 ## Open risks for review
 
 - **10.2.2 and third-party content.** uBOL and the ad-removing player script stay by the owner's decision. If certification objects, the fallback is a Store build without them and, if asked, without the Auto server race (which opens the title on every added server in hidden frames).
 - **11.2 and 11.8.** Nanocrowd's API is undocumented and unapproved. TMDB and Trakt forbid use in apps that promote piracy (see `docs/PLAN.md`), so no listing text, screenshot or review note may suggest free access to commercial films.
 - **11.11.3.** See the age rating section: there is no content filter.
-- **Attribution.** `docs/PLAN.md` records that TMDB wants its logo and notice on the About page. Settings has the notices as text. Add the [TMDB logo](https://developer.themoviedb.org/docs/faq) if it is missing.
+- **Attribution.** Settings → About shows TMDB's approved logo (`ui/tmdb.svg`, unmodified, smaller than Filmie's own name) and notice, as the [TMDB FAQ](https://developer.themoviedb.org/docs/faq) asks, and the Trakt notice the [Trakt API use policy](https://github.com/trakt/trakt-api/blob/master/projects/developer/src/lib/guides/api-use-policy.md) requires. The Trakt logo is optional there and not used.

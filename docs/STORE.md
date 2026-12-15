@@ -104,7 +104,7 @@ In listing order, from `docs/store/screenshots/`. Each is a 1920×1080 PNG, the 
 | `03-discover.png` | Discover what's trending, newly released and anticipated, in movies and shows. |
 | `04-player.png` | A built-in demo server plays a free sample film. Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ |
 | `05-filters.png` | Sort and filter any list by rating, genre, decade and more. |
-| `06-settings.png` | Starts with one demo server. Add your own server, and choose which rating cards show. |
+| `06-settings.png` | Starts with one demo server. Add your own server and pick the rating shown on cards. |
 | `07-profile.png` | Connect Trakt to see your stats, ratings and activity. |
 
 Content rights:

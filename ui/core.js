@@ -131,7 +131,14 @@ function rememberServer(type, id, source) {
 let build = { store: false, nanocrowd: true };
 // Guessing would be worse than stopping: the Store build's defaults (the demo server, Nanocrowd off, the trailer
 // window) differ, so a second failure is thrown for start-up to show.
-const refreshBuild = async () => { build = await retryOnce(() => invoke('build_info')); showNanocrowd(); };
+const refreshBuild = async () => {
+  build = await retryOnce(() => invoke('build_info'));
+  if (build.ubol) {
+    build.blockerWanted = build.ubol !== 'off';
+    if (build.ubol === 'failed') toast(blockerStatus(build.ubol, true));
+  }
+  showNanocrowd();
+};
 // Vibes lists only Nanocrowd's films, so its rail item goes while Nanocrowd is off.
 const showNanocrowd = () => document.querySelectorAll('[data-nav="discover/vibes"]').forEach(a => { a.hidden = !build.nanocrowd; });
 async function setNanocrowd(on) {
@@ -144,10 +151,11 @@ const getVibesUnwatched = () => { try { return localStorage.getItem('vibes-show'
 const setVibesUnwatched = on => { try { localStorage.setItem('vibes-show', on ? 'unwatched' : 'all'); } catch {} };
 const setAutoServer = on => { try { localStorage.setItem('server-auto', on ? 'on' : 'off'); } catch {} };
 const setSources = list => { localStorage.setItem('sources', JSON.stringify(list)); syncAdblock(); };
-const getAdblock = () => { try { return localStorage.getItem('adblock') !== 'off'; } catch { return true; } };
+const getAdblock = () => { if (build.ubol) return build.blockerWanted; try { return localStorage.getItem('adblock') !== 'off'; } catch { return true; } };
 const setAdblock = async on => {
   if (!isAndroid) await invoke('adblock_off', { off: !on });
-  localStorage.setItem('adblock', on ? 'on' : 'off');
+  if (build.ubol) build.blockerWanted = on;
+  else localStorage.setItem('adblock', on ? 'on' : 'off');
   syncAdblock();
 };
 // AdBlocker.kt refuses the requests. It never blocks the servers someone added themselves, whatever the list says.

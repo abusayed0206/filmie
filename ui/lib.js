@@ -15,6 +15,13 @@ const STORE_SOURCES = [{
 // By its id, or by its address for a demo saved or edited before it had one.
 const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);
 const defaultSources = store => store ? STORE_SOURCES : DEFAULT_SOURCES;
+function blockerStatus(status, wanted) {
+  const current = status === 'active' ? 'uBlock Origin Lite is enabled.'
+    : status === 'off' ? 'Ad blocking is off.'
+      : 'Could not verify uBlock Origin Lite. Ads may load.';
+  return current + (wanted === (status !== 'off') ? '' : ' Restart Filmie to apply your change.');
+}
+
 // One more try after a failure, then the second failure is the caller's.
 const retryOnce = async f => { try { return await f(); } catch { return f(); } };
 const QUALITIES = ['auto', '1080p', '720p', '480p'];
@@ -572,4 +579,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, retryOnce, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, blockerStatus, retryOnce, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

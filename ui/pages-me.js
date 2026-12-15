@@ -256,8 +256,9 @@ Object.assign(pages, {
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
         ${field('Ad blocking', isAndroid ? '<span id="adblock-info">Checking…</span>'
+          : build.ubol ? `<span id="adblock-info">${blockerStatus(build.ubol, getAdblock())}</span>`
           : 'uBlock Origin Lite blocks ads and pop-ups inside embedded players. New windows are always denied.', `${isAndroid ? '<button id="adblock-update" class="btn">Update now</button>' : ''}
-            <select id="adblock" aria-label="Ad blocking"><option value="on">On</option><option value="off" ${getAdblock() ? '' : 'selected'}>Off</option></select>`)}
+            <select id="adblock" aria-label="Ad blocking"><option value="on">${build.ubol === 'failed' ? 'On (unverified)' : 'On'}</option><option value="off" ${getAdblock() ? '' : 'selected'}>Off</option></select>`)}
         ${isAndroid ? '' : field('Fullscreen', 'Fill the whole screen. Shortcut: <kbd>F11</kbd>, and <kbd>Esc</kbd> to leave.', `<button class="btn fs-btn">${icon('expand')}Toggle fullscreen</button>`)}
       </section>
       <section class="card">
@@ -307,7 +308,17 @@ Object.assign(pages, {
       busy($('adblock-update'), async () => { await updateAdblock(); await showAdblock(); toast('Ad block list updated'); });
       $('adblock').onchange = ev => { setAdblock(ev.target.value === 'on'); showAdblock().catch(console.warn); toast(`Ad blocking ${ev.target.value}`); };
     } else {
-      $('adblock').onchange = ev => setAdblock(ev.target.value === 'on').then(() => toast(`Ad blocking turns ${ev.target.value} the next time you open Filmie`), toast);
+      $('adblock').onchange = async ev => {
+        const select = ev.target;
+        try {
+          await setAdblock(select.value === 'on');
+          if (build.ubol && $('adblock-info')) $('adblock-info').textContent = blockerStatus(build.ubol, getAdblock());
+          toast('Ad blocking preference saved. Restart Filmie to apply it.');
+        } catch (e) {
+          select.value = getAdblock() ? 'on' : 'off';
+          toast(e);
+        }
+      };
     }
     $('quality').onchange = ev => { setQuality(ev.target.value); toast('Preferred quality saved'); };
     busy($('api-test'), async () => {

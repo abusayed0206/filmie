@@ -173,8 +173,9 @@ pub struct Ask {
 
 /// Ratings for up to 200 titles, in the order asked: `{ imdb, nanocrowd: { rating, size }, tmdb: { rating, votes },
 /// mdblist: { score, average, ratings: { source: { value, votes } } } }`, each part null when unknown. `mdblist: false`
-/// skips MDBList, so cards showing only free ratings don't use the quota, and brings TMDB's from the card's own entry
-/// instead. Nanocrowd is asked only while its switch is on.
+/// skips MDBList, so cards showing only free ratings don't use the quota. TMDB's comes from the card's own entry whenever
+/// MDBList's answer has none: without a key, when MDBList fails or lacks the title. Nanocrowd is asked only while its
+/// switch is on.
 #[tauri::command]
 pub async fn ratings(
     s: tauri::State<'_, State>,
@@ -196,8 +197,10 @@ pub async fn ratings(
     // shortcut: the answer waits for the slowest lookup, so a first visit to a page of old titles the genre lists
     // miss paints its ratings late. Answering in two passes would fix it if people notice.
     let crowd = join_all(items.iter().map(async |it| if on { crowd_rating(&s, &nc, index, it).await } else { (None, Value::Null) })).await;
-    let tmdb =
-        join_all(items.iter().map(async |it| if mdblist { Value::Null } else { crate::tmdb_rating(&s, &it.kind, it.id).await })).await;
+    let tmdb = join_all(items.iter().map(async |it| {
+        if has_tmdb(from_mdb.get(&(it.kind.clone(), it.id))) { Value::Null } else { crate::tmdb_rating(&s, &it.kind, it.id).await }
+    }))
+    .await;
     Ok(items
         .iter()
         .zip(crowd)
@@ -304,6 +307,11 @@ async fn mdblist_many(s: &State, md: &MdbState, items: &[Ask]) -> HashMap<(Strin
     out
 }
 
+/// Whether MDBList's entry already carries TMDB's rating, so the card's own isn't needed.
+fn has_tmdb(entry: Option<&Value>) -> bool {
+    entry.is_some_and(|e| e["ratings"]["tmdb"]["value"].as_f64().is_some())
+}
+
 /// Batch answers name the title in one of several fields.
 fn tmdb_id(x: &Value) -> Option<u64> {
     let num = |v: &Value| v.as_u64().or_else(|| v.as_str()?.parse().ok());
@@ -327,6 +335,16 @@ fn compact(x: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tmdb_comes_from_the_card_unless_mdblist_has_it() {
+        // An empty batch, MDBList failing or out of quota: nothing for the title.
+        assert!(!has_tmdb(None));
+        // A partial batch: the title came back without TMDB's rating, or with nothing at all.
+        assert!(!has_tmdb(Some(&compact(&json!({ "ratings": [{ "source": "imdb", "value": 7.1 }, { "source": "tmdb", "value": 0 }] })))));
+        assert!(!has_tmdb(Some(&json!({}))));
+        assert!(has_tmdb(Some(&compact(&json!({ "ratings": [{ "source": "tmdb", "value": 71, "votes": 900 }] })))));
+    }
 
     #[test]
     fn batch_items_are_matched_and_kept_small() {

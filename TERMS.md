@@ -23,7 +23,7 @@ You alone are responsible for the servers you add and for what you do with them.
 
 Filmie relies on services the developer doesn't run. They may change, limit or end access at any time, which can stop features from working. Your use of them is covered by their own terms and privacy policies.
 
-Filmie uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Filmie uses Trakt but is not endorsed or certified by Trakt. Filmie shows data from Nanocrowd, through the same service its own web app uses, and is not affiliated with or endorsed by Nanocrowd. If you add an MDBList API key, Filmie shows ratings from MDBList with it, under your own MDBList account and its terms, and is not affiliated with or endorsed by MDBList, IMDb, Rotten Tomatoes, Metacritic or Letterboxd. The Filmie score is Filmie's own average of those ratings.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Filmie uses Trakt but is not endorsed or certified by Trakt. Filmie shows data from Nanocrowd, through the same service its own web app uses, and is not affiliated with or endorsed by Nanocrowd. If you add an MDBList API key, Filmie shows ratings from MDBList with it, under your own MDBList account and its terms, and is not affiliated with or endorsed by MDBList, IMDb, Rotten Tomatoes, Metacritic or Letterboxd. The Filmie score is Filmie's own average of those ratings.
 
 ## Software license
 

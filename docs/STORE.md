@@ -119,20 +119,23 @@ Optional: a 300×300 app tile icon for the listing.
 
 ## Age rating (IARC)
 
-Suggested answers. The questionnaire's wording changes, so answer for what the app can show, not only what it ships with, and keep the rating current with each update.
+Draft for the publisher. [Partner Center guidance](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/age-ratings) explains that category determines the follow-up questions. Use the live information icons and include the listing, samples, online features and optional content. IARC assigns ratings by market. Review those results before release and update answers when content or features change under [Store policies 11.7 and 11.11](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies).
 
-| Question | Answer | Why |
-|---|---|---|
-| Category | App (not a game), Entertainment / video | A browser for movie and TV information with a video player. |
-| Violence, sexual content, language, drugs, gambling made by the developer | No | The app's own interface has none of this. |
-| Shows content from other sources | Yes | TMDB titles, posters and overviews include adult themes, violence and language. Filmie never sends `include_adult`, so TMDB's default leaves adult-only titles out of search and discovery. |
-| Unrestricted internet or web content | Yes | It plays web pages from video servers the user adds, which Filmie does not control. |
-| Users interact or exchange content | Yes, if asked about user-generated content | Signed in, a user can create Trakt lists and notes, which Trakt may make public, and Search shows other users' public lists. There is no chat. |
-| Shares the user's location | No | |
-| Shares personal information with third parties | Yes, if asked broadly | Depending on settings and playback choices, title IDs can go to TMDB, Trakt, Nanocrowd, MDBList, the demo server and user servers. Nothing goes to other users. |
-| Digital purchases | No | |
+| If asked about | Draft response for the integrated Store build |
+|---|---|
+| Category | App, entertainment. Select the closest video or streaming option. Filmie browses movies and shows, tracks viewing and plays video. |
+| Online or externally supplied content | Yes. Trakt and TMDB supply text and images. The demo streams Big Buck Bunny and Pioneer One S1E1. Optional features include third-party metadata, YouTube trailers and user-configured web players. |
+| Violence and frightening material | Yes, including cartoon violence in Big Buck Bunny. Other works may contain realistic violence and disturbing themes. Review both samples and listing images for intensity and frequency. |
+| Language, sexual themes, substances and gambling | Online works can depict these. No gambling functionality, betting or intended sexually explicit material. Check how each question distinguishes developer-selected content from the online catalog. Verify both samples for dialogue and depictions before answering individual descriptors. |
+| Web access | Disclose user-entered server addresses and embedded third-party pages as potentially unrestricted web content. No general browsing address bar. Filmie cannot rate everything a remote page serves. |
+| Users interact or share content | No in-app public publishing, public list discovery or chat assumed. Verify final Store restrictions on lists and notes. Disclose private Trakt sync and possible interaction through external pages where covered. |
+| Location, purchases, ads and data | No location sharing feature, in-app purchases, paid random items or Filmie ad inventory. External players may show ads. Disclose account sync, viewing data and identifiers sent to enabled providers if asked about third-party data. |
 
-If IARC gives a rating lower than what the app can show, policy 11.11.3 expects filtered content by default with an opt-in. Filmie has no content filter. Decide before the first submission whether to add one.
+**Check the filter on a clean Store profile.** Settings > Playback > Allow higher-rated content starts off, including after Trakt sign-in. Cards use available US certificates (G, PG, TV-Y, TV-Y7, TV-Y7-FV, TV-G and TV-PG). Missing certificates can leave rows empty. Title and play routes check TMDB adult flags and US releases or TV ratings. Details also check Trakt. Try a family title with a US rating, an R title, a TV-MA show and an unrated title through Search, the command palette and direct links. Only original demo URLs may play by default, even with Auto or an edited demo entry.
+
+Opt in and recheck higher-rated and unrated titles, People, Recently played, Vibes with Deep recommendations enabled, trailers and a lawful custom server. Opt out with a trailer open. Check that the trailer closes, the app reloads and cached results and Back navigation respect the default again. The device preference provides no age verification or PIN.
+
+**Review limits.** Opt-in never authorizes pornography or sexually explicit content under 11.7. Adult flags and certificates can be incorrect, incomplete or stale. Artwork is screened using the parent record without individual image classification. External pages, ads and streams remain outside Filmie's editorial control. Review these risks and the demo against assigned market ratings before submission. Tighten defaults if needed. This section supersedes the older open-risk note about a missing filter.
 
 ## Notes for certification
 

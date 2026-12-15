@@ -53,4 +53,10 @@ node scripts/site-shots/shoot.js . /tmp/shots            # every screenshot, as 
 node scripts/site-shots/shoot.js . /tmp/shots home title # only some
 ```
 
-It needs Playwright (`npm i -g playwright`, or set `NODE_PATH` to where it's installed). `mock.js` only covers the commands and Trakt paths these pages call, so a new page or endpoint may need an entry there.
+`--store` renders the Microsoft Store build instead, for the Store listing: 1920x1080 PNGs, the demo server as the only server, Nanocrowd off and TMDB ratings on cards, and a player shot of the live demo server (`https://filmie.sayed.app/server/movie/10378`) playing Big Buck Bunny. The pages are served as `tauri.localhost` so the demo server lets the player frame them.
+
+```bash
+node scripts/site-shots/shoot.js . /tmp/store --store    # home title discover player filters palette profile settings
+```
+
+It needs Playwright (`npm i -g playwright`, or set `NODE_PATH` to where it's installed). If Playwright wants a newer Chromium than the one installed, point `CHROMIUM` at an installed `chrome.exe`. `mock.js` only covers the commands and Trakt paths these pages call, so a new page or endpoint may need an entry there.

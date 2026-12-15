@@ -8,6 +8,9 @@
   const shows = SHOWS.map(show);
   const movies = MOVIES.map(movie);
   const byTmdb = new Map([...shows.map(s => [s.ids.tmdb, ['show', s]]), ...movies.map(m => [m.ids.tmdb, ['movie', m]])]);
+  // The one real title: the open film the Store build's demo server plays (Blender Foundation, CC BY 3.0). Not in any list.
+  const bunny = { title: 'Big Buck Bunny', year: 2008, ids: { tmdb: 10378, trakt: 7999, slug: 'big-buck-bunny-2008' }, runtime: 10, genres: ['animation', 'comedy'], rating: 6.4, released: '2008-04-10', overview: 'A giant rabbit gets his revenge on three bullying rodents. An open film by the Blender Foundation.', status: 'released', certification: 'G', country: 'nl', language: 'en' };
+  byTmdb.set(10378, ['movie', bunny]);
   window.__mockTitles = byTmdb;
 
   const today = new Date();
@@ -96,7 +99,10 @@
       case 'history_list': return [{ kind: 'tv', id: 1000, title: 'The Long Road', season: 2, episode: 2, position: 1900, duration: 2800 }, { kind: 'movie', id: 2003, title: 'Saltwater Kings', position: 3200, duration: 6900 }, { kind: 'tv', id: 1003, title: 'Glass Orchard', season: 1, episode: 5, position: 600, duration: 2600 }];
       case 'history_save': return null;
       case 'mdblist_status': return { connected: false };
-      case 'ratings': return [];
+      // TMDB's own score, the card rating when Nanocrowd is off. Made up from the id.
+      case 'ratings': return a.items.map(it => ({ tmdb: { rating: 6.2 + (it.id * 7 % 23) / 10, votes: 900 + it.id % 4000 } }));
+      // window.__mockStore renders the Microsoft Store build: demo server, Nanocrowd off.
+      case 'build_info': return { store: !!window.__mockStore, nanocrowd: !window.__mockStore };
       case 'adblock_info': return { count: 104233, updated: 1797100000 };
       case 'cache_info': return { count: 1240, bytes: 18e6 };
       case 'art': return { poster: `/poster-${a.id}.svg`, backdrop: `/backdrop-${a.id}.svg` };

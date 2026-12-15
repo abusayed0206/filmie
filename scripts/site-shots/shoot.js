@@ -1,11 +1,15 @@
 // Renders the real ui/ with mocked Tauri calls and generated artwork, and saves screenshots.
-// node shoot.js <repo> <outdir> [names...]
+// node shoot.js <repo> <outdir> [--store] [names...]
+// --store renders the Microsoft Store build at 1920x1080: its demo server as the only server, Nanocrowd off, and the
+// player showing the live demo server. CHROMIUM=<path to chrome.exe> uses a browser other than Playwright's own.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 
-const [repo, out, ...only] = process.argv.slice(2);
+const [repo, out, ...rest] = process.argv.slice(2);
+const store = rest.includes('--store');
+const only = rest.filter(a => a !== '--store');
 const ui = path.join(repo, 'ui');
 const mock = fs.readFileSync(path.join(__dirname, 'mock.js'), 'utf8');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
@@ -47,6 +51,30 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
+// Seeks the demo server's video to a still and pauses it. The frame is the real filmie.sayed.app page.
+async function demoStill(p) {
+  const frame = await (async () => { for (let i = 0; i < 40; i++) { const f = p.frames().find(x => x.url().includes('/server/movie/')); if (f) return f; await p.waitForTimeout(250); } })();
+  if (!frame) throw new Error('demo server frame missing');
+  await frame.evaluate(() => new Promise((ok, fail) => {
+    const v = document.querySelector('video');
+    const seek = () => { v.addEventListener('seeked', () => { v.pause(); ok(); }, { once: true }); v.currentTime = 96; };
+    v.muted = true;
+    if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
+    setTimeout(() => fail(new Error('video did not load')), 45000);
+  }));
+}
+
+const STORE_SHOTS = [
+  { name: 'home', hash: '#/' },
+  { name: 'title', hash: '#/title/tv/1000' },
+  { name: 'discover', hash: '#/discover' },
+  { name: 'player', hash: '#/play/movie/10378', after: demoStill },
+  { name: 'filters', hash: '#/discover', after: async p => { await p.click('#filter-btn, [aria-label*="ilter"]'); await p.waitForTimeout(600); } },
+  { name: 'palette', hash: '#/', after: async p => { await p.keyboard.press('Control+k'); await p.waitForTimeout(300); await p.keyboard.type('the'); await p.waitForTimeout(800); } },
+  { name: 'profile', hash: '#/profile' },
+  { name: 'settings', hash: '#/settings' },
+];
+
 const SHOTS = [
   { name: 'home', hash: '#/', },
   { name: 'discover', hash: '#/discover' },
@@ -62,11 +90,14 @@ const SHOTS = [
 
 (async () => {
   await new Promise(r => server.listen(0, r));
-  const base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
-  for (const shot of SHOTS.filter(s => !only.length || only.includes(s.name))) {
-    const ctx = await browser.newContext({ viewport: { width: shot.w ?? 1440, height: shot.h ?? 900 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+  // Served as tauri.localhost, the app's own origin, so the demo server's frame-ancestors lets the player frame it.
+  const base = 'http://tauri.localhost/';
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: [`--host-resolver-rules=MAP tauri.localhost 127.0.0.1:${server.address().port}`] });
+  for (const shot of (store ? STORE_SHOTS : SHOTS).filter(s => !only.length || only.includes(s.name))) {
+    const size = store ? { width: 1920, height: 1080, scale: 1 } : { width: shot.w ?? 1440, height: shot.h ?? 900, scale: 2 };
+    const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.scale, colorScheme: 'dark' });
     await ctx.route('https://image.tmdb.org/**', r => r.fulfill({ contentType: 'image/svg+xml', body: art(new URL(r.request().url()).pathname.split('/').pop()) }));
+    if (store) await ctx.addInitScript(() => { window.__mockStore = true; });
     await ctx.addInitScript(mock);
     await ctx.addInitScript(([sources, embed]) => {
       localStorage.setItem('mode', 'media');
@@ -78,6 +109,7 @@ const SHOTS = [
     await page.goto(base + shot.hash);
     await page.waitForTimeout(2500);
     if (shot.after) await shot.after(page).catch(e => console.error(shot.name, e.message));
+    await page.mouse.move(size.width - 1, size.height - 1); // no hover outline on a card
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(out, `${shot.name}.png`) });
     console.log('saved', shot.name);

@@ -237,7 +237,7 @@ async function showTitle(type, id, season = null) {
 
   // Nanocrowd: what viewers say the title is about, titles that feel like it, and its audience rating. Its catalog
   // holds movies and shows, and spells titles without accents.
-  const vibes = imdb && yearOf(d)
+  const vibes = build.nanocrowd && imdb && yearOf(d)
     ? invoke('nanocrowd_title_info', { title: plainTitle(name), year: +yearOf(d), imdbId: imdb }).catch(e => { console.warn(e); return null; })
     : null;
   titleRatings($('title-ratings'), { type, id, imdb, name, year: yearOf(d), t, d, links, info: vibes });
@@ -260,7 +260,8 @@ async function showTitle(type, id, season = null) {
   const similar = (t || vibes) && (async () => {
     const [nanocrowd, trakt] = await Promise.all([fromNanocrowd().catch(() => []), fromTrakt().catch(() => [])]);
     // Each card names its source, so it's clear what Nanocrowd added.
-    return mergeSimilar([{ from: 'Nanocrowd', items: nanocrowd }, { from: 'Trakt', items: trakt }], { type, id }).map(it => posterCard(it, { label: it.from })).join('');
+    // With Nanocrowd off every card is Trakt's, so none needs saying.
+    return mergeSimilar([{ from: 'Nanocrowd', items: nanocrowd }, { from: 'Trakt', items: trakt }], { type, id }).map(it => posterCard(it, { label: build.nanocrowd ? it.from : undefined })).join('');
   });
   const rows = renderRows([
     cast.length && { id: 'cast', title: 'Cast', load: async () => cast.map(personCard).join('') },

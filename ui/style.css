@@ -66,6 +66,7 @@ body.rail-wide .logo-full { display: inline; }
 .rail-item { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: 38px; padding: 0 9px;
   background: transparent; border: 0; border-radius: 10px; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
 /* tints rather than fixed greys, so these read the same on the rail and on a flyout */
+.rail-item[hidden] { display: none; }
 .rail-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
 .rail-item.active { color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); }
 .rail-item .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -319,7 +320,8 @@ dialog[open]::backdrop { opacity: 1; }
 .poster .art, .person .art { aspect-ratio: 2/3; }
 /* hover is an outline and no movement. Hover styles apply only where there is a pointer: on a touch screen they would stick after a tap. */
 .poster:focus-visible .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
-@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); } }
+@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
+ }
 .is-watched .art { opacity: .75; }
 .bright .is-watched .art { opacity: 1; }
 .cover-title { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }

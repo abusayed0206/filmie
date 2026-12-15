@@ -189,7 +189,7 @@ function togglePalette() {
   const update = () => {
     const query = input.value.trim();
     const q = query.toLowerCase();
-    const pages = { title: 'Pages', icon: 'compass', items: PALETTE_PAGES.filter(([label, , auth]) => (user || !auth) && label.toLowerCase().includes(q)).map(([label, href]) => ({ label, href })) };
+    const pages = { title: 'Pages', icon: 'compass', items: PALETTE_PAGES.filter(([label, href, auth]) => (user || !auth) && (build.nanocrowd || !href.startsWith('#/discover/vibes')) && label.toLowerCase().includes(q)).map(([label, href]) => ({ label, href })) };
     const token = ++asked;
     clearTimeout(timer);
     draw([pages], !!query);
@@ -295,7 +295,7 @@ async function openFilterDrawer() {
     const spec = rankSpec(draft);
     const option = (value, label, on) => `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
     const own = (sorts ?? [{ value: '', label: 'Default' }]).map(s => option(`t:${s.value}`, s.label, !spec.sort && s.value === draftSort));
-    const rated = filterKinds.rank ? usableSources().map(s => option(`r:${s.key}`, s.label, spec.sort === s.key)) : [];
+    const rated = filterKinds.rank ? usableSources().map(s => option(`r:${s.key}`, ratingLabel(s.key), spec.sort === s.key)) : [];
     return `<h3 class="filter-section">Sort</h3>
       ${field('Order', `<select data-sort-pick aria-label="Sort by">${rated.length ? `<optgroup label="${sorts ? 'Trakt' : 'This page'}">${own.join('')}</optgroup><optgroup label="Rating">${rated.join('')}</optgroup>` : own.join('')}</select>`)}
       ${spec.sort ? `<div class="filter-switch">${segmented('rank-how', [{ value: 'desc', label: 'Highest first' }, { value: 'asc', label: 'Lowest first' }], spec.asc ? 'asc' : 'desc', setDirection, 'Direction')}</div>
@@ -305,9 +305,9 @@ async function openFilterDrawer() {
   const ratingSection = () => {
     const defs = FILTERS.filter(f => f.rating && usableRating(f.rating));
     return `<h3 class="filter-section">Ratings</h3>
-      ${defs.map(def => rangeSlider(def, def.label, draft[def.key])).join('')}
+      ${defs.map(def => rangeSlider(def, ratingLabel(def.rating), draft[def.key])).join('')}
       <label class="check"><input type="checkbox" data-keep-unrated${draft.rate_unrated === 'true' ? ' checked' : ''}>Keep titles with no rating to compare</label>
-      <p class="muted filter-hint">Filmie rates and orders up to the first ${RANK_POOL} titles of a page itself.${mdb.connected ? '' : ' For IMDb, Rotten Tomatoes, Metacritic and Letterboxd, <a href="#/settings/ratings">add an MDBList key in Settings</a>.'}</p>`;
+      <p class="muted filter-hint">Filmie rates and orders up to the first ${RANK_POOL} titles of a page itself.${mdb.connected ? '' : ' For IMDb, Rotten Tomatoes, Metacritic and Letterboxd, provided via MDBList, <a href="#/settings/ratings">add your own MDBList key in Settings</a>.'}</p>`;
   };
   const traktSection = () => {
     const controls = tab === 'simple' ? shown.filter(f => !f.advancedOnly && !f.display).map(simpleControl) : shown.filter(f => !f.display).map(advancedControl);

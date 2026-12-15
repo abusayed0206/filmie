@@ -512,7 +512,7 @@ openRailGroup(null);
 const subnav = document.getElementById('subnav');
 function setSubnav() {
   const group = railGroups.find(g => g.dataset.group !== 'Lists' && g.querySelector('.active'));
-  const links = [...group?.querySelectorAll('a') ?? []].filter(a => user || !a.hasAttribute('data-auth'));
+  const links = [...group?.querySelectorAll('a') ?? []].filter(a => !a.hidden && (user || !a.hasAttribute('data-auth')));
   subnav.classList.toggle('shown', links.length > 1);
   subnav.innerHTML = links.map(a => `<a href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') === 'page' ? ' aria-current="page"' : ''}>${esc(a.textContent.trim())}</a>`).join('');
 }
@@ -556,4 +556,4 @@ try {
 } catch {}
 setInterval(() => syncInBackground().catch(console.warn), 15 * 60e3);
 // The MDBList status comes from memory and the credential store, so it costs no request.
-Promise.all([refreshUser().catch(toast), refreshMdb()]).finally(() => { route(); syncInBackground().catch(console.warn); });
+Promise.all([refreshUser().catch(toast), refreshMdb(), refreshBuild()]).finally(() => { route(); syncInBackground().catch(console.warn); });

@@ -9,7 +9,7 @@
   /* Filmie's red, in the roles Trakt gives its accent */
   --accent: #d4383e; --accent-hover: color-mix(in oklch, var(--accent) 85%, black); --accent-text: color-mix(in oklch, var(--accent) 65%, white);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --focus: var(--accent);
-  --radius: 12px; --gutter: 24px; --gap: 12px; --rail: 72px; --topbar: 56px;
+  --radius: 12px; --gutter: 24px; --gap: 12px; --rail: 60px; --topbar: 56px;
   --shadow: 0 6px 24px #0006;
   --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
   --fast: 150ms; --short: 300ms; --spring: 420ms cubic-bezier(.16, 1, .3, 1);
@@ -39,8 +39,8 @@ h2 { font-size: 18px; line-height: 22px; font-weight: 600; margin: 28px 0 12px; 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* side rail: floats beside the content, and every page leaves room for it through --rail */
-body.rail-wide { --rail: 204px; }
+/* side rail: a full-height strip at the window's edge, and every page leaves room for it through --rail */
+body.rail-wide { --rail: 200px; }
 body.playing { --rail: 0px; --topbar: 0px; }
 body.playing .rail, body.playing .topbar { display: none; }
 main, .searchbar { margin-left: var(--rail); }
@@ -59,9 +59,8 @@ body.scrolled .topbar::before { opacity: 1; }
 .topbar-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .topbar-title b { font-size: 26px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-title small { font-size: 12px; color: var(--muted); }
-.rail { position: fixed; z-index: 10; top: 12px; bottom: 12px; left: 12px; width: 48px; display: flex; flex-direction: column; gap: 2px; padding: 4px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; transition: width .15s; }
-body.rail-wide .rail { width: 180px; }
+.rail { position: fixed; z-index: 10; top: 0; bottom: 0; left: 0; width: var(--rail); display: flex; flex-direction: column; gap: 2px; padding: 10px 6px;
+  background: var(--surface); border: 0; border-right: 1px solid var(--line); transition: width .15s; }
 .rail-head { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; }
 body.rail-wide .rail-head { flex-direction: row; gap: 6px; }
 .rail-head .rail-item { flex: none; width: 38px; }
@@ -69,10 +68,14 @@ body.rail-wide .rail-head { flex-direction: row; gap: 6px; }
 .logo-full, body.rail-wide .logo-short { display: none; }
 body.rail-wide .logo-full { display: inline; }
 .rail-item { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: 38px; padding: 0 9px;
-  background: transparent; border: 0; border-radius: 10px; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
-/* tints rather than fixed greys, so these read the same on the rail and on a flyout */
-.rail-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
-.rail-item.active { color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); }
+  background: transparent; border: 0; border-radius: 6px; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
+/* a tint rather than a fixed grey, so it reads the same on the rail and on a flyout */
+.rail-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+/* the current page: brighter text and a red mark on the rail's edge, rather than a filled pill */
+.rail-item.active { color: var(--text); }
+.rail-item.active > .i { color: var(--accent-text); }
+.rail-item[aria-current="page"]::before, body:not(.rail-wide) .rail-parent .rail-item[aria-current="true"]::before {
+  content: ""; position: absolute; left: -6px; top: 7px; bottom: 7px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
 .rail-item .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rail-hint { display: none; margin-left: auto; font-size: 10.5px; color: var(--muted); }
 body.rail-wide .rail-hint { display: block; }
@@ -80,7 +83,6 @@ body.rail-wide .rail-hint { display: block; }
 .rail-group { position: relative; flex: none; }
 .rail-parent { position: relative; display: flex; align-items: center; }
 .rail-parent .rail-item { flex: 1; min-width: 0; }
-.rail-parent .rail-item[aria-current="true"]:not(:hover) { background: none; }
 .rail-group-toggle { display: none; position: absolute; right: 3px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; color: var(--muted); }
 body.rail-wide .rail-group-toggle { display: inline-grid; place-items: center; }
 body.rail-wide .rail-parent .rail-item { padding-right: 36px; }
@@ -89,7 +91,11 @@ body:not(.signed-in) .rail-group-toggle[data-auth] { display: none; }
 .rail-group.open .rail-group-toggle .i { transform: rotate(180deg); }
 .rail-sub-title { display: none; }
 .nav-sub { height: 32px; font-size: 13.5px; }
-body.rail-wide .nav-sub { padding-left: 39px; }
+/* sub-pages hang off a thin line under their group's icon */
+body.rail-wide .rail-sub-inner { margin-left: 18px; border-left: 1px solid var(--line-2); }
+body.rail-wide .nav-sub { padding-left: 16px; border-radius: 0 6px 6px 0; }
+/* the sub-pages' box clips, so their mark sits just inside it */
+.rail-sub .rail-item[aria-current="page"]::before { left: 0; top: 6px; bottom: 6px; width: 2px; }
 body.rail-wide .rail-sub { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--fast), visibility var(--fast); }
 body.rail-wide .rail-group.open .rail-sub { grid-template-rows: 1fr; visibility: visible; }
 .rail-sub-inner { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
@@ -97,7 +103,7 @@ body.rail-wide .rail-group.open .rail-sub-inner { padding-top: 2px; }
 .rail-bottom { position: relative; flex: none; display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .rail-menu { order: -1; display: flex; flex-direction: column; gap: 2px; }
 /* when narrow, groups and the bottom menu open beside the rail: clearly a separate panel, on hover or keyboard focus */
-body:not(.rail-wide) .rail-menu, body:not(.rail-wide) .rail-sub { position: absolute; left: calc(100% + 14px); z-index: 1; width: 196px; padding: 8px; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 12px 32px #000b;
+body:not(.rail-wide) .rail-menu, body:not(.rail-wide) .rail-sub { position: absolute; left: calc(100% + 14px); z-index: 1; width: 196px; padding: 8px; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 12px 32px #000b;
   opacity: 0; visibility: hidden; transition: opacity var(--fast), visibility var(--fast); }
 body:not(.rail-wide) .rail-menu { bottom: 0; }
 body:not(.rail-wide) .rail-sub { top: -4px; }

@@ -1,7 +1,7 @@
 // Pure helpers, shared by app.js and tests/ui.test.js.
 
 // Filmie ships with no video servers: each user adds their own in Settings. The Store build alone starts with a demo
-// one, which plays the same openly licensed film for every title so the player can be tried. It can be removed like
+// one, which plays one of two openly licensed samples so the player can be tried. It can be removed like
 // any other, and a saved list replaces it.
 const DEFAULT_SOURCES = [];
 const DEMO_SERVER = 'https://filmie.sayed.app/server/';
@@ -10,7 +10,7 @@ const STORE_SOURCES = [{
   name: 'Demo (free sample film)',
   movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
   tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
-  note: 'Plays Big Buck Bunny (CC BY) for every title, so you can try the player. Add your own server to play the real title.',
+  note: 'Plays Big Buck Bunny (CC BY) for movies and Pioneer One S1E1 (CC BY-NC-SA) for TV, so you can try the player. Add your own server to play the real title.',
 }];
 // By its id, or by its address for a demo saved or edited before it had one.
 const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);

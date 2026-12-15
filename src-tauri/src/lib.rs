@@ -4,6 +4,8 @@ mod keys;
 mod nanocrowd;
 mod ratings;
 mod trakt;
+#[cfg(all(windows, feature = "store"))]
+mod ubol;
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -442,8 +444,15 @@ async fn card_entry(s: &trakt::State, kind: &str, id: u64) -> Result<Value, Stri
 
 /// What the page can't know by itself: whether this is the Store build, and whether Nanocrowd is on.
 #[tauri::command]
-fn build_info(nc: tauri::State<'_, nanocrowd::NanocrowdState>) -> Value {
-    json!({ "store": STORE, "nanocrowd": nc.is_on() })
+async fn build_info(app: tauri::AppHandle) -> Value {
+    let nc = app.state::<nanocrowd::NanocrowdState>();
+    let mut info = json!({ "store": STORE, "nanocrowd": nc.is_on() });
+    if let Some(status) = app.try_state::<tokio::sync::watch::Receiver<&'static str>>() {
+        let mut status = status.inner().clone();
+        let ready = tokio::time::timeout(std::time::Duration::from_secs(8), status.wait_for(|s| !s.is_empty())).await;
+        info["ubol"] = json!(ready.ok().and_then(Result::ok).map_or("failed", |s| *s));
+    }
+    info
 }
 
 /// Plays a YouTube video in a window of its own, whose WebView2 profile runs no extensions and no INJECT_PLAYER, so
@@ -522,6 +531,8 @@ pub fn run() {
                 // Stops embedded players from redirecting the whole app to an ad.
                 .on_navigation(is_app_page)
                 .on_new_window(move |url, _| open_outside(&handle, &url));
+            #[cfg(all(windows, feature = "store"))]
+            let extension = ubol::prepare(app, adblock_off);
             // Sizing, theme and browser extensions are desktop-only; Android uses the activity's window.
             #[cfg(desktop)]
             {
@@ -534,15 +545,28 @@ pub fn run() {
                 if STORE {
                     window = window.data_directory(variant_dir(app.path().app_local_data_dir()?, true));
                 }
-                let extensions = app.path().resource_dir().ok().map(|p| p.join("extensions")).filter(|p| p.is_dir()).or_else(|| {
-                    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("extensions");
-                    p.is_dir().then_some(p)
-                });
-                if let Some(extensions) = extensions.filter(|_| !adblock_off) {
-                    window = window.browser_extensions_enabled(true).extensions_path(extensions);
+                #[cfg(all(windows, feature = "store"))]
+                {
+                    window = window.browser_extensions_enabled(extension.is_some());
+                }
+                #[cfg(not(all(windows, feature = "store")))]
+                {
+                    let extensions = app.path().resource_dir().ok().map(|p| p.join("extensions")).filter(|p| p.is_dir()).or_else(|| {
+                        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("extensions");
+                        p.is_dir().then_some(p)
+                    });
+                    if let Some(extensions) = extensions.filter(|_| !adblock_off) {
+                        window = window.browser_extensions_enabled(true).extensions_path(extensions);
+                    }
                 }
             }
-            window.build()?;
+            let _main = window.build()?;
+            #[cfg(all(windows, feature = "store"))]
+            if let Some((path, status)) = extension
+                && let Err(e) = _main.with_webview(move |view| ubol::register(view, path, status))
+            {
+                eprintln!("uBOL webview: {e}");
+            }
             Ok(())
         })
         .invoke_handler(main_only(tauri::generate_handler![

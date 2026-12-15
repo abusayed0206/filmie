@@ -2,8 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "filmie-site",
   "compatibility_date": "2026-10-06",
+  // Only the demo server under /server/ runs code; every other path is a static asset with its _headers.
+  "main": "src/worker.js",
   "assets": {
     "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/server/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },

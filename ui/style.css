@@ -1,4 +1,6 @@
 @font-face { font-family: Roboto; src: url("fonts/roboto-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* the website's title-card face, for headings only: one weight, so it is never set bold */
+@font-face { font-family: "League Gothic"; src: url("fonts/league-gothic-latin-wdth-normal.woff2") format("woff2"); font-stretch: 75% 100%; font-display: swap; }
 
 :root {
   /* Trakt's greys */
@@ -9,6 +11,7 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --focus: var(--accent);
   --radius: 12px; --gutter: 24px; --gap: 12px; --rail: 72px; --topbar: 56px;
   --shadow: 0 6px 24px #0006;
+  --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
   --fast: 150ms; --short: 300ms; --spring: 420ms cubic-bezier(.16, 1, .3, 1);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -31,6 +34,8 @@ code, kbd { font: 12.5px/1.4 Consolas, monospace; background: var(--surface-3); 
 kbd { border: 1px solid var(--line-2); border-bottom-width: 2px; }
 h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 6px; }
 h2 { font-size: 18px; line-height: 22px; font-weight: 600; margin: 28px 0 12px; }
+/* display headings: condensed capitals, like the website's title cards */
+.logo, .topbar-title b, .row-head h2, .summary-info h1, .profile .who h1, .stats b { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -52,7 +57,7 @@ body.scrolled .topbar::before { opacity: 1; }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .topbar-right { justify-content: flex-end; }
 .topbar-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.topbar-title b { font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-title b { font-size: 26px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-title small { font-size: 12px; color: var(--muted); }
 .rail { position: fixed; z-index: 10; top: 12px; bottom: 12px; left: 12px; width: 48px; display: flex; flex-direction: column; gap: 2px; padding: 4px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px; transition: width .15s; }
@@ -60,7 +65,7 @@ body.rail-wide .rail { width: 180px; }
 .rail-head { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; }
 body.rail-wide .rail-head { flex-direction: row; gap: 6px; }
 .rail-head .rail-item { flex: none; width: 38px; }
-.logo { font-weight: 800; font-size: 20px; line-height: 30px; letter-spacing: -.02em; text-decoration: none; color: var(--accent); }
+.logo { font-size: 28px; line-height: 30px; text-decoration: none; color: var(--accent); }
 .logo-full, body.rail-wide .logo-short { display: none; }
 body.rail-wide .logo-full { display: inline; }
 .rail-item { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: 38px; padding: 0 9px;
@@ -272,7 +277,7 @@ dialog[open]::backdrop { opacity: 1; }
 .row-head { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 8px; }
 .row-heading { display: flex; flex-direction: column; min-width: 0; }
 .row-heading small { font-size: 12px; }
-.row-head h2 { margin: 0; font-size: 18px; line-height: 22px; }
+.row-head h2 { margin: 0; font-size: 25px; line-height: 28px; }
 .row-title { display: flex; align-items: center; gap: 2px; min-width: 0; text-decoration: none; }
 .row-title .i { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast); }
 @media (hover: hover) { .row-title:hover h2, .row-title:hover .i { color: var(--accent-text); } }
@@ -319,7 +324,8 @@ dialog[open]::backdrop { opacity: 1; }
 .poster .art, .person .art { aspect-ratio: 2/3; }
 /* hover is an outline and no movement. Hover styles apply only where there is a pointer: on a touch screen they would stick after a tap. */
 .poster:focus-visible .art, .ep-card:focus-visible .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
-@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); } }
+@media (hover: hover) { .media-card:hover .art, .ep-card:hover .art { outline: 2px solid var(--accent); outline-offset: -2px; transition: outline-color var(--fast); }
+ }
 .is-watched .art { opacity: .75; }
 .bright .is-watched .art { opacity: 1; }
 .cover-title { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
@@ -437,7 +443,7 @@ dialog[open]::backdrop { opacity: 1; }
 .no-poster { display: grid; place-items: center; padding: 16px; background: var(--surface-2); color: var(--muted); font-weight: 600; text-align: center; }
 .no-poster .i { width: 40%; height: 40%; }
 .summary-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.summary-info h1 { margin: 0 0 8px; font-size: clamp(24px, 4cqw, 48px); line-height: 1.1; font-weight: 600; }
+.summary-info h1 { margin: 0 0 10px; font-size: clamp(40px, 7cqw, 88px); line-height: .95; text-wrap: balance; }
 .credit-line { margin: 0 0 4px; }
 .credit-line a { text-decoration: none; }
 @media (hover: hover) { .credit-line a:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; } }
@@ -833,7 +839,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
   .summary-info > *, .title-side { grid-column: 1 / -1; min-width: 0; }
   .summary-info > :is(h1, .credit-line, .meta-line, .sk) { order: -2; }
   .action-bar { order: -1; }
-  .summary-info > h1 { grid-area: 2 / 2; margin: 0 0 4px; font-size: 24px; overflow-wrap: anywhere; }
+  .summary-info > h1 { grid-area: 2 / 2; margin: 0 0 4px; font-size: 34px; line-height: 1; overflow-wrap: anywhere; }
   .summary-info > .credit-line { grid-area: 3 / 2; margin: 0; font-size: 13px; }
   .credit-line a { padding-block: 12px; }
   .summary-info > .meta-line { grid-area: 4 / 2; gap: 6px 8px; font-size: 13px; }

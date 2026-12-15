@@ -2,7 +2,7 @@
 
 What the owner does in [Partner Center](https://partner.microsoft.com/dashboard) for each Store release, with every text ready to paste. How the package is built and tested is in [MSIX.md](MSIX.md). Re-read the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) before each submission: this was written against version 7.20 (effective 22 October 2026), which tightened age-rating upkeep and reporting for user-generated content.
 
-Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.FilmieApp_a7ccwk4vg4vf2`.
+Product: **Filmie App** (the reserved name; inside the app it is still Filmie), Store ID `9NTFN324HFS0`, package family name `abusayed.dev.FilmieApp_a7ccwk4vg4vf2`.
 
 ## Checklist
 
@@ -38,7 +38,7 @@ Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.
 
 Check each sentence against the build before using it.
 
-**Product name:** Filmie
+**Product name:** Filmie App
 
 **Short description**
 
@@ -200,7 +200,7 @@ On a test-signed copy of the package from Store run [49566682807](https://github
 
 These are recorded, not changed in the app. The owner decides.
 
-- **Name clearance.** Similar marks exist: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service at filmie.id under the same name. Check them before relying on "Filmie" in the Store.
+- **Name.** Owner's position: the app is listed as "Filmie App" by publisher abusayed.dev, and the owner believes it does not infringe. For the record, the IP review found similar marks: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service named Filmie at filmie.id.
 - **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
 - **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
 - **Poster art in screenshots.** Screenshots 01, 02, 03, 05 and 06 show TMDB posters and artwork owned by studios.

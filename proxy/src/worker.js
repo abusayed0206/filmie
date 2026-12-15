@@ -34,7 +34,6 @@ const num = (v, lo, hi) => {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi) throw new Bad();
   return v;
 };
-const optNum = (v, lo, hi) => (v == null ? null : num(v, lo, hi));
 const list = (v, max) => {
   if (!Array.isArray(v)) throw new Bad();
   return v.slice(0, max);
@@ -65,8 +64,6 @@ export function projectTitle(body) {
   const t = obj(all[0]);
   return {
     imdbId: imdb(t.imdbId),
-    crowdRating: optNum(t.crowdRating, 0, 10),
-    crowdSize: optNum(t.crowdSize, 0, 100),
     keywords: each(list(t.keywords ?? [], 20), k => ({ term: str(obj(k).term, 60), fpm: num(k.fpm, 0, 1e9) })),
     mostLikeTitles: each(list(t.mostLikeTitles ?? [], 20), x => ({ title: str(obj(x).title, 300), year: num(x.year, 1870, 2100) })),
   };
@@ -78,8 +75,6 @@ export function projectTier(body) {
     subtierList: each(list(t.subtierList ?? [], 40), x => ({ subtier: str(obj(x).subtier, 60) })),
     titleList: each(list(t.titleList ?? [], 1000), x => ({
       imdbId: imdb(obj(x).imdbId),
-      crowdRating: num(x.crowdRating, 0, 10),
-      crowdSize: optNum(x.crowdSize, 0, 100),
     })),
   };
 }
@@ -251,7 +246,7 @@ export default {
       if (!success) return fail(429, 'rate_limited', { 'retry-after': '60' });
     }
     const cache = globalThis.caches?.default;
-    const key = new Request(CACHE_HOST + url.pathname);
+    const key = new Request(CACHE_HOST + '/recommendations-only' + url.pathname);
     const hit = cache && (await cache.match(key));
     if (hit) return new Response(hit.body, { status: 200, headers: { ...HEADERS, 'x-cache': 'hit' } });
     let job = inflight.get(url.pathname);

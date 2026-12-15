@@ -55,7 +55,7 @@ try {
     assert.equal(r.headers.get('access-control-allow-origin'), null);
     const body = await r.json();
     assert.equal(body.v, 1);
-    assert.deepEqual(Object.keys(body.data), ['imdbId', 'crowdRating', 'crowdSize', 'keywords', 'mostLikeTitles']);
+    assert.deepEqual(Object.keys(body.data), ['imdbId', 'keywords', 'mostLikeTitles']);
     assert.equal(body.data.imdbId, 'tt1375666');
     assert.ok(body.data.keywords.length > 0 && body.data.mostLikeTitles.every(t => Object.keys(t).join() === 'title,year'));
   });
@@ -68,7 +68,7 @@ try {
   await check('a genre list is projected', async () => {
     const body = await (await go('/v1/tiers/western', signedHeaders('/v1/tiers/western'))).json();
     assert.ok(body.data.titleList.length > 100);
-    assert.deepEqual(Object.keys(body.data.titleList[0]), ['imdbId', 'crowdRating', 'crowdSize']);
+    assert.deepEqual(Object.keys(body.data.titleList[0]), ['imdbId']);
   });
   await check('the catalog is projected', async () => {
     const body = await (await go('/v1/catalog', signedHeaders('/v1/catalog'))).json();

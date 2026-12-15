@@ -1,7 +1,9 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import worker, { route, signed, HOME, Nonces, _test } from '../src/worker.js';
+import worker, { route, signed, Nonces, _reset } from '../src/worker.js';
+
+const HOME = 'https://filmie.sayed.app/';
 
 // The vector src-tauri/src/nanocrowd.rs checks too: seed 7 x 32.
 const VECTOR = Buffer.from('302e020100300506032b6570042204200707070707070707070707070707070707070707070707070707070707070707', 'hex');
@@ -30,10 +32,12 @@ const TIER = [{
 // A stand-in for the Durable Object's SQLite storage, enough for the two statements Nonces runs.
 function fakeSql() {
   const rows = new Map();
+  // Like workerd's cursor, a statement runs when it is read.
+  const cursor = run => ({ toArray: run });
   return { exec(q, a, b) {
-    if (q.startsWith('DELETE')) { for (const [n, at] of rows) if (at < a) rows.delete(n); return { rowsWritten: 0 }; }
-    if (q.startsWith('INSERT')) { if (rows.has(a)) return { rowsWritten: 0 }; rows.set(a, b); return { rowsWritten: 1 }; }
-    return { rowsWritten: 0 };
+    if (q.startsWith('DELETE')) return cursor(() => { for (const [n, at] of rows) if (at < a) rows.delete(n); return []; });
+    if (q.startsWith('INSERT')) return cursor(() => { if (rows.has(a)) return []; rows.set(a, b); return [{ nonce: a }]; });
+    return cursor(() => []);
   } };
 }
 function fakeNamespace() {
@@ -51,7 +55,7 @@ function fakeNamespace() {
 let calls, answers, store, env;
 const json = (body, init = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
 beforeEach(() => {
-  _test.reset();
+  _reset();
   calls = [];
   store = new Map();
   env = { KEYS, NONCES: fakeNamespace() };

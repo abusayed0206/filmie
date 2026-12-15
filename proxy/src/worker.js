@@ -2,9 +2,9 @@
 // Every API call must be signed by an enrolled install's key. It answers only what the app shows (see
 // docs/NANOCROWD-PROXY.md), keeps the guest token to itself, logs nothing and caches only projected public data briefly.
 
-export const UPSTREAM = 'https://bananastreampie.com';
-export const SCHEMA = 1;
-export const GENRES = new Set([
+const UPSTREAM = 'https://bananastreampie.com';
+const SCHEMA = 1;
+const GENRES = new Set([
   'action', 'adventure', 'animation', 'biography', 'comedy', 'cops', 'documentary', 'drama', 'fantasy', 'historical', 'horror',
   'kids', 'musical', 'mystery', 'quest', 'relationships', 'romance', 'romantic-comedy', 'sci-fi', 'sports', 'spy', 'superhero',
   'thriller', 'war', 'western',
@@ -175,16 +175,20 @@ const fail = (status, error, extra) => reply(status, { v: SCHEMA, error }, extra
 const inflight = new Map();
 
 // Browsers visiting the host go to the website; the target is fixed and nothing of the request is carried over.
-export const HOME = 'https://filmie.sayed.app/';
+const HOME = 'https://filmie.sayed.app/';
 const isBrowser = (request, url) =>
   url.pathname === '/' || request.headers.get('sec-fetch-mode') === 'navigate' || (request.headers.get('accept') ?? '').includes('text/html');
 
 // Per-install Ed25519 signatures. KEYS is a Worker secret: JSON { keyId: base64url raw public key }.
-export const SKEW_S = 60;
-export const NONCE_TTL_S = 2 * SKEW_S;
-export const signed = (kid, ts, nonce, method, path) => `filmie-nanocrowd-v1\n${kid}\n${ts}\n${nonce}\n${method}\n${path}`;
+const SKEW_S = 60;
+const NONCE_TTL_S = 2 * SKEW_S;
+export function signed(kid, ts, nonce, method, path) {
+  return `filmie-nanocrowd-v1\n${kid}\n${ts}\n${nonce}\n${method}\n${path}`;
+}
 const b64url = s => {
-  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  // workerd's atob wants the padding that base64url leaves out.
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 };
 function enrolled(env) {
@@ -223,8 +227,9 @@ export class Nonces {
   async fetch(request) {
     const url = new URL(request.url);
     const nonce = url.pathname.slice(1), at = Number(url.searchParams.get('at'));
-    this.sql.exec('DELETE FROM seen WHERE at < ?', at - NONCE_TTL_S);
-    const fresh = this.sql.exec('INSERT OR IGNORE INTO seen (nonce, at) VALUES (?, ?)', nonce, at).rowsWritten === 1;
+    this.sql.exec('DELETE FROM seen WHERE at < ?', at - NONCE_TTL_S).toArray();
+    // RETURNING gives a row only when the nonce was new; rowsWritten would count the index write too.
+    const fresh = this.sql.exec('INSERT OR IGNORE INTO seen (nonce, at) VALUES (?, ?) RETURNING nonce', nonce, at).toArray().length === 1;
     return new Response(null, { status: fresh ? 201 : 409 });
   }
 }
@@ -271,4 +276,9 @@ export default {
   },
 };
 
-export const _test = { reset() { token = null; minting = null; inflight.clear(); } };
+// workerd takes every export as an entrypoint, so only functions and classes are exported.
+export function _reset() {
+  token = null;
+  minting = null;
+  inflight.clear();
+}

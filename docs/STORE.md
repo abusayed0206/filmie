@@ -28,7 +28,7 @@ Product: **Filmie App** (the reserved name; inside the app it is still Filmie), 
 | Privacy policy | `https://filmie.sayed.app/privacy` (the website's copy of PRIVACY.md, `site/public/privacy.html`). Deploy the site first, then open it in a private window. Deploy it from the `store` branch, which has the Store wording. If the site is down, use `https://github.com/abusayed0206/filmie/blob/store/PRIVACY.md`. |
 | Support | `https://github.com/abusayed0206/filmie/issues` |
 | Website | `https://filmie.sayed.app` |
-| Review server (for the certification notes) | `https://filmie.sayed.app/review` |
+| Demo server (built into the Store build) | `https://filmie.sayed.app/server` |
 
 ## Why the app needs runFullTrust
 
@@ -46,9 +46,9 @@ Check each sentence against the build before using it.
 
 **Description**
 
-> Filmie plays only from a video server you add yourself and have the right to use: it includes no films, episodes, subscriptions or video servers. Around that, it is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
+> Filmie plays real titles only from a video server you add yourself and have the right to use: it includes no films, episodes or subscriptions, only a demo server with free sample films. Around that, it is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
 >
-> Add a compatible HTTPS server in Settings using the title's TMDB ID and, for shows, the season and episode number.
+> A built-in demo server plays a free sample film for every title, so you can try the player at once. Real titles need your own server: add a compatible HTTPS server in Settings using the title's TMDB ID and, for shows, the season and episode number.
 >
 > Connect an optional Trakt account to see your watchlist, lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Extra ratings from MDBList need your own free API key.
 >
@@ -107,7 +107,7 @@ In listing order, from `docs/store/screenshots/`. Each is 1440×900 PNG: above t
 | `06-palette.png` | Jump anywhere with the command palette: press Ctrl+K. |
 | `07-profile.png` | Connect Trakt to see your stats, history and lists. |
 
-- `04-player.png` shows Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, streamed from a file hosted by the Internet Archive: authorized playback, the same as the review server. Name the Internet Archive only as the host, never with its logo.
+- `04-player.png` shows Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, streamed from a file hosted by the Internet Archive: authorized playback, the same film the demo server plays. Name the Internet Archive only as the host, never with its logo.
 - `01`, `02` and `03` show TMDB posters, so the listing keeps the TMDB attribution line.
 - `07-profile.png` shows the owner's own Trakt name and avatar, published with the owner's agreement.
 - They were made from the website's real-app shots (`site/public/shots/*-1440.webp`). After a visible UI change, retake those with `scripts/site-shots/capture.mjs` against a running build (see `scripts/site-shots/README.md`), then convert the 1440 px WebPs to PNG under the same names here.
@@ -140,34 +140,36 @@ restricted capabilities. It runs as the signed-in user and updates only through 
 
 No account is needed: browsing and playback work without signing in. Trakt sign-in is optional.
 
-Filmie ships with no video servers; users add servers they have the right to play from. To test
-playback, add our review server. It plays two openly licensed films streamed from the Internet
-Archive: Big Buck Bunny (2008, Blender Foundation, CC BY 3.0) and Pioneer One season 1 episode 1
-(Josh Bernhard and Bracey Smith, CC BY-NC-SA 3.0). Every other title shows the server's 404 page.
-
-Add the server
-1. Open Settings (bottom of the left rail), go to Video servers and press Add server.
-2. Fill in:
-   Name (optional):  Review
-   Server link:      https://filmie.sayed.app/review
-   Movie structure:  /movie/{tmdb_id}
-   TV structure:     /tv/{tmdb_id}/{season}/{episode}
-3. Press Add server.
+A demo server is built into this Store build, so playback works with nothing to set up. It plays
+openly licensed sample films for every title, streamed from the Internet Archive: Big Buck Bunny
+(2008, Blender Foundation, CC BY 3.0) for every movie and Pioneer One season 1 episode 1
+(Josh Bernhard and Bracey Smith, VODO, CC BY-NC-SA 3.0) for every episode. The page says so
+under the video. Real titles need the user's own server.
 
 Play a movie
-4. Search (Ctrl+K or the search box), choose Movies, and type "Big Buck Bunny".
+1. Search (Ctrl+K or the search box), choose Movies, and type "Big Buck Bunny".
    Open Big Buck Bunny (2008).
-5. Press Play. The film loads in the player; press its play button if it does not start by itself.
-6. Seek forward and back with the video's own controls, then press Back.
-7. On Home, the "Recently played" row now shows Big Buck Bunny with your progress.
+2. Press Play. The sample film loads in the player; press its play button if it does not
+   start by itself.
+3. Seek forward and back with the video's own controls, then press Back.
+4. On Home, the "Recently played" row now shows Big Buck Bunny with your progress.
+   Any title plays the sample, but Recently played only records a video at least half as
+   long as the title, so use Big Buck Bunny for this check.
 
 Play a TV episode
-8. Search Shows for "Pioneer One" (2010), open it, open season 1 and play episode 1.
+5. Search Shows for any show, open it, open a season and play an episode: the sample
+   episode plays.
+
+Add your own server
+6. Settings (bottom of the left rail) > Video servers > Add server. Enter the server's
+   link and its movie and TV structures, using {tmdb_id}, {season} and {episode}, and
+   press Add server. Pick it from the player's server menu.
 
 Optional: Trakt
-9. Settings > Sign in with Trakt, open the link shown and enter the code, using this
+7. Settings > Sign in with Trakt, open the link shown and enter the code, using this
    test account: [Trakt test user] / [password]. Signed in, the player offers
-   "Finished? Add to history" near the end of a video (seek past 90% to see it).
+   "Finished? Add to history" near the end of a video (seek past 90% of Big Buck Bunny
+   to see it); it needs Trakt sign-in.
    Nothing is sent to Trakt unless you press it.
 
 Embedded players run in cross-origin iframes with no access to the app's commands.
@@ -180,14 +182,20 @@ Privacy policy: https://filmie.sayed.app/privacy
 Support: https://github.com/abusayed0206/filmie/issues
 ```
 
-The review server is the website itself: `site/public/review/` holds one page per title, `movie/10378.html` and `tv/33050/1/1.html`, each a plain `<video controls>` with its credit. The files stream from the Internet Archive:
+The demo server is a Cloudflare Worker on the website, `site/src/worker.js`, answering only these routes:
 
-- `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes)
-- `https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4` (H.264 and AAC, 204 MB, 34 minutes; the item's 720p upload stops at 18 minutes)
+- `https://filmie.sayed.app/server/movie/{id}`: Big Buck Bunny, for any numeric id.
+- `https://filmie.sayed.app/server/tv/{id}/{season}/{episode}`: Pioneer One S1E1, for any numeric ids.
+- Anything else under `/server/`: 404. The old `/review/*` pages redirect there with a 301.
 
-archive.org redirects each to a storage host under `*.archive.org`, which answers byte ranges, so seeking works. `site/public/_headers` gives `/review/*` its own CSP: media only from archive.org, and framing only by `tauri.localhost`, the app's origin. The full-length files matter: Filmie records progress only for a video at least half the title's runtime, so a trailer-length clip would never reach Recently played.
+Its media, each checked for 200/206 byte ranges:
 
-Before each submission, open both pages in a browser and in the app, and check that TMDB still lists Big Buck Bunny as movie 10378 and Pioneer One as show 33050. The site must stay deployed for the whole review and any resubmission.
+- `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes), with `https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm` (Wikimedia Commons, VP9 and Opus) as the fallback source
+- `https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4` (H.264 and AAC, 204 MB, 34 minutes)
+
+archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime.
+
+Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in a browser and in the app. The site must stay deployed, from `store`, for the whole review and any resubmission.
 
 ## Test results
 

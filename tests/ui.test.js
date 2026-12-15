@@ -368,6 +368,7 @@ test('only the Store build starts with the demo server, in the shape Settings sa
   assert.equal(fillTemplate(demo.movie, { tmdb_id: 27205 }), 'https://filmie.sayed.app/server/movie/27205');
   assert.equal(fillTemplate(demo.tv, { tmdb_id: 1396, season: 5, episode: 14 }), 'https://filmie.sayed.app/server/tv/1396/5/14');
   assert.match(demo.note, /Big Buck Bunny/);
+  assert.match(demo.note, /Sintel \(CC BY\) for TV/);
   // Settings can edit it like a server added by hand. The id doesn't survive that, but its address keeps it the demo.
   const { id, ...plain } = demo;
   assert.equal(id, 'demo');

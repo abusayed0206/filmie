@@ -10,7 +10,7 @@ const STORE_SOURCES = [{
   name: 'Demo (free sample film)',
   movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
   tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
-  note: 'Plays Big Buck Bunny (CC BY) for movies and Pioneer One S1E1 (CC BY-NC-SA) for TV, so you can try the player. Add your own server to play the real title.',
+  note: 'Plays Big Buck Bunny (CC BY) for movies and Sintel (CC BY) for TV, so you can try the player. Add your own server to play the real title.',
 }];
 // By its id, or by its address for a demo saved or edited before it had one.
 const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);

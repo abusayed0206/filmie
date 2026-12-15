@@ -29,7 +29,7 @@
       <li>A copy of your Trakt watch history and ratings is kept in the same database to work out your stats and streak on your PC. Signing out deletes it.</li>
       <li>Whether ad blocking is off is kept in a file in the app's data folder.</li>
     </ul>
-    <p>The Microsoft Store app keeps all of this apart from the GitHub installer's: its own data folders and its own Credential Manager entries (named <code>filmie-store</code>), so the two never read each other's data. Uninstalling the Store app removes its folders. Windows keeps Credential Manager entries after uninstalling, so sign out of Trakt and remove the MDBList key first if you want them gone.</p>
+    <p>The Microsoft Store app keeps all of this apart from the GitHub installer's: its own data folders and its own Credential Manager entries (named <code>filmie-store</code>), so the two never read each other's data. On a PC without the GitHub installer, Windows keeps the Store app's folders in its private app storage and removes them when you uninstall it. If the GitHub installer's Filmie is already on the PC, Windows puts the Store app's <code>Store</code> folder inside the installer's existing data folder (<code>%APPDATA%\app.filmie.desktop\Store</code>) and leaves it there after you uninstall the Store app: delete that folder yourself to remove it. Windows keeps Credential Manager entries after uninstalling, so sign out of Trakt and remove the MDBList key first if you want them gone.</p>
 
     <h2>Sent to other services</h2>
     <ul>

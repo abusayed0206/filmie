@@ -282,8 +282,9 @@ function decadeOptions(year = new Date().getFullYear()) {
 }
 // ---------- ratings
 // Every rating Filmie shows. `max` is the source's own scale, and each value also gets a 0-100 score so sources
-// can be compared and averaged. Nanocrowd needs no setup. The rest come from MDBList with the person's own key, and
-// `mdb` names the source there. Trakt also comes free on Trakt's own items, and TMDB on title pages.
+// can be compared and averaged. `free` ones need no setup: Nanocrowd (while "Deep recommendations" is on), Trakt and
+// TMDB, which come with the titles' own records. The rest come from MDBList with the person's own key, and `mdb`
+// names the source there.
 // `minVotes`: below this many votes (or reviews, for critics) a rating says too little to show or rank by, as a
 // brand-new title with one 10/10 vote would otherwise top every list. A source that gives no count passes.
 // `trust`: for sorting, how many votes it takes before a rating counts mostly for itself (see rankScore).
@@ -296,7 +297,7 @@ const RATING_SOURCES = [
   { key: 'metacritic', label: 'Metacritic', tag: 'MC', max: 100, mdb: ['metacritic'], minVotes: 4, trust: 15 },
   { key: 'letterboxd', label: 'Letterboxd', tag: 'LB', max: 5, mdb: ['letterboxd'], minVotes: 25, trust: 5000 },
   { key: 'trakt', label: 'Trakt', tag: 'Trakt', max: 100, unit: '%', mdb: ['trakt'], free: true, minVotes: 10, trust: 500 },
-  { key: 'tmdb', label: 'TMDB', tag: 'TMDB', max: 100, unit: '%', mdb: ['tmdb'], minVotes: 20, trust: 500 },
+  { key: 'tmdb', label: 'TMDB', tag: 'TMDB', max: 100, unit: '%', mdb: ['tmdb'], free: true, minVotes: 20, trust: 500 },
   { key: 'mdblist', label: 'MDBList score', tag: 'MDB', max: 100, about: "MDBList's own blend" },
   { key: 'rogerebert', label: 'Roger Ebert', tag: 'Ebert', max: 4, mdb: ['rogerebert'] },
   { key: 'mal', label: 'MyAnimeList', tag: 'MAL', max: 10, mdb: ['myanimelist', 'mal'], minVotes: 25, trust: 2000 },
@@ -304,6 +305,18 @@ const RATING_SOURCES = [
 const ratingSource = key => RATING_SOURCES.find(s => s.key === key);
 // Whether a source works without an MDBList key. Trakt only does on cards from Trakt's own lists.
 const freeRating = key => !!ratingSource(key)?.free;
+// Whether a source can be offered at all: Nanocrowd only while its switch is on, and the sources only MDBList provides
+// only with the person's own key.
+function ratingUsable(key, { mdb = false, nanocrowd = true } = {}) {
+  const src = ratingSource(key);
+  return !!src && (key === 'nanocrowd' ? nanocrowd : !!src.free || mdb);
+}
+// The rating cards show until the person picks one.
+const defaultCardRating = nanocrowd => nanocrowd ? 'nanocrowd' : 'tmdb';
+// A source only MDBList provides says so wherever it is offered.
+const ratingLabel = key => freeRating(key) ? ratingSource(key).label : `${ratingSource(key).label} (via MDBList)`;
+// A saved rating sort or filter on a source that can't be used now is left out, rather than hiding every title.
+const usableRank = (spec, usable) => ({ ...spec, sort: spec.sort && usable(spec.sort) ? spec.sort : null, ranges: spec.ranges.filter(r => usable(r.key)) });
 
 // raw: the `ratings` command's answer for one title. extra: { trakt, traktVotes, tmdb, tmdbVotes }, each rating out
 // of 10, from the title's own record. Returns { source: { value, score, votes? } } for the sources that have one.
@@ -323,6 +336,7 @@ function ratingsOf(raw, extra = {}) {
     if (r) put(src.key, src.key === 'letterboxd' && r.value > 5 ? r.value / 2 : r.value, r.votes);
   }
   put('mdblist', m?.score);
+  if (!out.tmdb) put('tmdb', raw?.tmdb?.rating * 10, raw?.tmdb?.votes);
   if (!out.trakt) put('trakt', extra.trakt * 10, extra.traktVotes);
   if (!out.tmdb && extra.tmdbVotes) put('tmdb', extra.tmdb * 10, extra.tmdbVotes);
   // Filmie's own combined score. Trakt's terms allow one only labeled as Filmie's and naming its sources: `from` does.
@@ -347,7 +361,7 @@ function ratingTitle(key, r) {
   const of = src.unit === '%' ? '' : ` out of ${src.max}`;
   const votes = r.votes ? ` from ${compactNumber(r.votes)} votes` : '';
   const about = r.from ? `, the average of ${r.from.map(k => ratingSource(k).label).join(', ')}` : src.about ? ` (${src.about})` : '';
-  return `${src.label}: ${ratingText(key, r)}${of}${votes}${about}`;
+  return `${src.label}: ${ratingText(key, r)}${of}${votes}${about}${src.free ? '' : ', via MDBList'}`;
 }
 const compactNumber = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(n);
 
@@ -431,7 +445,7 @@ const FILTERS = [
   { key: 'ignore_watchlisted', label: 'Watchlisted', display: true, auth: true, flag: true, options: [{ label: 'Yes', value: 'false' }, { label: 'No', value: 'true' }] },
   // Local ones: Filmie sorts and filters on these itself, over the titles it has loaded. They're never sent to Trakt.
   { key: 'rank', label: 'Sort by rating', local: true, sort: true },
-  ...['nanocrowd', 'filmie', 'imdb', 'tomatoes', 'popcorn', 'metacritic', 'letterboxd', 'mdblist'].map(ratingFilter),
+  ...['nanocrowd', 'filmie', 'tmdb', 'trakt', 'imdb', 'tomatoes', 'popcorn', 'metacritic', 'letterboxd', 'mdblist'].map(ratingFilter),
   { key: 'rate_unrated', label: 'Without that rating', local: true, flag: true, options: [{ label: 'Keep', value: 'true' }] },
   // Advanced's ratings slider also sets these, so they count as one filter.
   { key: 'imdb_ratings', alias: true, range: [0, 10] }, { key: 'rt_meters', alias: true, range: [0, 100] }, { key: 'rt_user_meters', alias: true, range: [0, 100] },
@@ -531,4 +545,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

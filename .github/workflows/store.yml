@@ -1,0 +1,66 @@
+name: Store
+
+# Builds the Microsoft Store package for upload to Partner Center by hand. It is never published to GitHub Releases:
+# the Store signs the package and delivers it, and an unsigned MSIX is no use to anyone else.
+on:
+  workflow_dispatch:
+  # While the Store build is in development. Drop this once it is merged.
+  push:
+    branches: [store]
+
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  msix:
+    name: Build the MSIX
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # Every run makes an upload candidate, so it needs working keys.
+      - name: Check the release keys are set
+        shell: bash
+        env:
+          TMDB: ${{ secrets.TMDB }}
+          TRAKT: ${{ secrets.TRAKT }}
+        run: |
+          if [ -z "$TMDB" ] || [ -z "$TRAKT" ]; then
+            echo "::error::Add the TMDB and TRAKT repository secrets. A build without them has no working data."
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: store
+          tmdb: ${{ secrets.TMDB }}
+          trakt: ${{ secrets.TRAKT }}
+          trakt-redirect-uri: ${{ secrets.TRAKT_REDIRECT_URI }}
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
+
+      # Tauri has no MSIX target, so build the exe alone and let pack.ps1 package it.
+      - run: cargo tauri build --ci --no-bundle --features store
+        working-directory: src-tauri
+
+      - name: Pack and check the MSIX
+        shell: pwsh
+        run: ./packaging/msix/pack.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-upload
+          path: store-upload/
+          if-no-files-found: error
+          retention-days: 30

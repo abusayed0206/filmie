@@ -482,19 +482,28 @@ function confirmDeleteList(list) {
 
 // ---------- Profile: stats worked out on this PC, since Trakt's own are VIP only
 const barStyle = (n, most) => `--h:${most ? Math.round(100 * n / most) : 0}%`;
+// Plays per month as a line over a shaded area, one hover cell per month under it
+function activityChart(months, top, label) {
+  const w = 600, h = 140, step = w / months.length;
+  const points = months.map((m, i) => `${((i + 0.5) * step).toFixed(1)},${(h - (h - 4) * m.plays / top).toFixed(1)}`).join(' ');
+  const [first, last] = [(step / 2).toFixed(1), (w - step / 2).toFixed(1)];
+  return `<div class="stat-line" role="img" aria-label="${esc(label)}">
+    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon class="stat-area" points="${first},${h} ${points} ${last},${h}"/><polyline class="stat-stroke" points="${points}"/></svg>
+    <div class="stat-months">${months.map((m, i) => `<span title="${esc(m.name)}: ${num(m.plays)} plays">${i % 6 === 5 ? `<small class="muted">${esc(m.name)}</small>` : ''}</span>`).join('')}</div></div>`;
+}
 function statsCharts(s) {
   const most = list => Math.max(0, ...list);
-  const months = recentMonths(s.by_month, isoDate(), 24);
+  const monthName = m => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const months = recentMonths(s.by_month, isoDate(), 24).map(m => ({ ...m, name: monthName(m.month) }));
   const ratings = Array.from({ length: 10 }, (_, i) => ({ rating: i + 1, count: s.ratings.find(r => r.rating === i + 1)?.count ?? 0 }));
   const topPlays = most(s.top_genres.map(g => g.plays));
   const topRating = most(ratings.map(r => r.count));
   const topMonth = most(months.map(m => m.plays));
-  const monthName = m => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const empty = what => `<p class="muted">${what}</p>`;
   return `<div class="stat-charts">
-    <section class="stat-chart"><h2>Top genres</h2>${s.top_genres.length ? `<div class="stat-bars">${s.top_genres.map(g => `<div class="stat-bar"><span>${esc(statusText(g.genre))}</span><i style="--w:${100 * g.plays / topPlays}%"></i><small class="muted">${num(g.plays)}</small></div>`).join('')}</div>` : empty('Nothing yet.')}</section>
-    <section class="stat-chart"><h2>Your ratings</h2>${topRating ? `<div class="stat-columns" role="img" aria-label="${esc(ratings.map(r => `${r.count} rated ${r.rating}`).join(', '))}">${ratings.map(r => `<div title="${num(r.count)} rated ${r.rating}"><i style="${barStyle(r.count, topRating)}"></i><small class="muted">${r.rating}</small></div>`).join('')}</div>` : empty('Nothing rated yet.')}</section>
-    <section class="stat-chart stat-wide"><h2>Activity</h2>${topMonth ? `<div class="stat-columns months" role="img" aria-label="${esc(`Plays in the last 24 months, with ${num(months.reduce((n, m) => n + m.plays, 0))} in total`)}">${months.map((m, i) => `<div title="${esc(monthName(m.month))}: ${num(m.plays)} plays"><i style="${barStyle(m.plays, topMonth)}"></i>${i % 6 === 5 ? `<small class="muted">${esc(monthName(m.month))}</small>` : ''}</div>`).join('')}</div>` : empty('No plays in the last 24 months.')}</section></div>`;
+    <section class="stat-chart"><h2>Top genres</h2>${s.top_genres.length ? `<ol class="stat-rank">${s.top_genres.map(g => `<li><span>${esc(statusText(g.genre))}</span><small class="muted">${num(g.plays)}</small><i style="--w:${100 * g.plays / topPlays}%"></i></li>`).join('')}</ol>` : empty('Nothing yet.')}</section>
+    <section class="stat-chart"><h2>Your ratings</h2>${topRating ? `<div class="stat-columns lollipop" role="img" aria-label="${esc(ratings.map(r => `${r.count} rated ${r.rating}`).join(', '))}">${ratings.map(r => `<div title="${num(r.count)} rated ${r.rating}"><i style="${barStyle(r.count, topRating)}"></i><small class="muted">${r.rating}</small></div>`).join('')}</div>` : empty('Nothing rated yet.')}</section>
+    <section class="stat-chart stat-wide"><h2>Activity</h2>${topMonth ? activityChart(months, topMonth, `Plays in the last 24 months, with ${num(months.reduce((n, m) => n + m.plays, 0))} in total`) : empty('No plays in the last 24 months.')}</section></div>`;
 }
 
 // Signed out there's no Trakt history, but this PC's own Recently played still has something to say.

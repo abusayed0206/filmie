@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
-use tokio::sync::{Mutex, Semaphore};
+use tokio::sync::{Mutex, RwLock, RwLockReadGuard, Semaphore};
 
 const BASE_URL: &str = "https://bananastreampie.com";
 const DAY: i64 = 86_400;
@@ -62,6 +62,10 @@ pub struct NanocrowdState {
     lookups: Semaphore,
     // The person's "Deep recommendations" switch. While off, nothing here sends a request.
     on: AtomicBool,
+    // Every request is sent holding this for reading, and turning off takes it for writing, so once Off returns no
+    // request can start, a token mint and a retry included. Off waits for the ones already sent.
+    gate: RwLock<()>,
+    base: String,
 }
 
 /// The switch's saved value, `on` or `off` in the data folder's `nanocrowd` file. With none, the Store build starts
@@ -81,6 +85,8 @@ impl NanocrowdState {
     pub fn new(on: bool) -> Self {
         Self {
             on: AtomicBool::new(on),
+            gate: RwLock::new(()),
+            base: BASE_URL.into(),
             token: Mutex::default(),
             catalog: tokio::sync::OnceCell::new(),
             ratings: tokio::sync::OnceCell::new(),
@@ -95,6 +101,17 @@ impl NanocrowdState {
         self.on.load(Ordering::Relaxed)
     }
 
+    /// Hold the returned guard until the request has been answered.
+    async fn admit(&self) -> Result<RwLockReadGuard<'_, ()>, String> {
+        let held = self.gate.read().await;
+        if self.is_on() { Ok(held) } else { Err(OFF.into()) }
+    }
+
+    pub async fn set_on(&self, on: bool) {
+        let _held = self.gate.write().await;
+        self.on.store(on, Ordering::Relaxed);
+    }
+
     pub async fn token(&self, s: &State) -> Result<String, String> {
         if !self.is_on() {
             return Err(OFF.into());
@@ -103,7 +120,7 @@ impl NanocrowdState {
         if let Some(t) = &*held {
             return Ok(t.clone());
         }
-        let body = s.db.through(TOKEN_KEY, TOKEN_TTL, false, mint(&s.http)).await?;
+        let body = s.db.through(TOKEN_KEY, TOKEN_TTL, false, mint(self, &s.http)).await?;
         let t = body["token"].as_str().ok_or("nanocrowd sent no token")?.to_string();
         *held = Some(t.clone());
         Ok(t)
@@ -119,8 +136,9 @@ impl NanocrowdState {
     }
 }
 
-async fn mint(http: &reqwest::Client) -> Result<Value, String> {
-    let resp = http.get(format!("{BASE_URL}/api/init/token")).send().await.map_err(|e| format!("nanocrowd token request failed: {e}"))?;
+async fn mint(nc: &NanocrowdState, http: &reqwest::Client) -> Result<Value, String> {
+    let _admitted = nc.admit().await?;
+    let resp = http.get(format!("{}/api/init/token", nc.base)).send().await.map_err(|e| format!("nanocrowd token request failed: {e}"))?;
     log_request("nanocrowd", "GET", resp.status().as_u16(), "/api/init/token");
     if !resp.status().is_success() {
         return Err(format!("nanocrowd token request returned status {}", resp.status()));
@@ -188,8 +206,9 @@ fn catalog_ids(catalog: &Catalog, title: &str, year: u32, max: usize) -> Vec<u64
 }
 
 async fn fetch_with_auth(s: &State, nc: &NanocrowdState, path: &str) -> Result<Value, String> {
-    let url = format!("{BASE_URL}{path}");
+    let url = format!("{}{path}", nc.base);
     let send = async |token: &str| {
+        let _admitted = nc.admit().await?;
         let resp = s
             .http
             .get(&url)
@@ -334,10 +353,10 @@ fn read_index(body: &Value) -> RatingIndex {
 }
 
 /// Turns Nanocrowd on or off from Settings, at once and for later runs.
-#[tauri::command(async)]
-pub fn nanocrowd_set(s: tauri::State<'_, State>, nc_s: tauri::State<'_, NanocrowdState>, on: bool) -> Result<(), String> {
+#[tauri::command]
+pub async fn nanocrowd_set(s: tauri::State<'_, State>, nc_s: tauri::State<'_, NanocrowdState>, on: bool) -> Result<(), String> {
     std::fs::write(s.library_path.with_file_name(SWITCH_FILE), if on { "on" } else { "off" }).map_err(|e| e.to_string())?;
-    nc_s.on.store(on, Ordering::Relaxed);
+    nc_s.set_on(on).await;
     Ok(())
 }
 
@@ -423,6 +442,53 @@ mod tests {
             assert!(nc.token(&s).await.is_err());
             assert!(nc.rating_index(&s).await.is_err());
             assert!(nc.index_failed.lock().await.is_none());
+        });
+    }
+
+    #[test]
+    fn nothing_is_sent_after_off_returns_even_by_a_request_already_waiting_on_its_token() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::sync::mpsc;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (seen_tx, seen) = mpsc::channel::<String>();
+        let (release, released) = mpsc::channel::<()>();
+        // A server that holds the token's answer until released, and reports every path it is asked for.
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let Ok(mut conn) = conn else { return };
+                let mut line = String::new();
+                BufReader::new(&conn).read_line(&mut line).unwrap();
+                let path = line.split_whitespace().nth(1).unwrap_or_default().to_string();
+                let _ = seen_tx.send(path.clone());
+                if path == "/api/init/token" {
+                    let _ = released.recv();
+                }
+                let body = if path == "/api/init/token" { r#"{"token":"t"}"# } else { "[{}]" };
+                let _ = write!(conn, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        let s = State::new(std::env::temp_dir().join("filmie-nanocrowd-gate.json"), crate::db::Db::open(":memory:"));
+        let nc = NanocrowdState { base, ..NanocrowdState::new(true) };
+        tauri::async_runtime::block_on(async {
+            let lookup = fetch_with_auth(&s, &nc, "/api/titles/1");
+            let off = async {
+                // Off is pressed while the token is being fetched.
+                let first = tauri::async_runtime::spawn_blocking(move || seen.recv().map(|p| (p, seen))).await.unwrap().unwrap();
+                assert_eq!(first.0, "/api/init/token");
+                let turning_off = nc.set_on(false);
+                let releasing = async {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    release.send(()).unwrap();
+                };
+                futures_util::future::join(turning_off, releasing).await;
+                first.1
+            };
+            let (result, seen) = futures_util::future::join(lookup, off).await;
+            assert_eq!(result.unwrap_err(), OFF);
+            assert!(!nc.is_on());
+            // The token was answered, but the title was never asked for.
+            assert!(seen.recv_timeout(Duration::from_millis(300)).is_err());
         });
     }
 

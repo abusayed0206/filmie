@@ -11,6 +11,8 @@ Set-StrictMode -Version Latest
 $root = Resolve-Path (Join-Path $PSScriptRoot '../..')
 $exe = Join-Path $root 'src-tauri/target/release/filmie.exe'
 $extensions = Join-Path $root 'src-tauri/extensions'
+# Filmie's licence and the third-party notices, at the package root beside filmie.exe.
+$notices = 'LICENSE', 'THIRD_PARTY_NOTICES.md'
 $assets = @{ 'StoreLogo.png' = 50; 'Square44x44Logo.png' = 44; 'Square150x150Logo.png' = 150 }
 # Partner Center's identity for the reserved name. A package with anything else is refused on upload.
 $identity = @{
@@ -71,12 +73,15 @@ function Test-Package([string]$msix, [string]$version, [string]$makeappx) {
     $exeText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $dir 'filmie.exe')))
     if ($exeText -match 'VCRUNTIME140\.dll') { throw 'filmie.exe needs VCRUNTIME140.dll' }
     if (!(Test-Path (Join-Path $dir 'extensions/ubol/manifest.json'))) { throw 'uBlock Origin Lite is missing from extensions/ubol' }
+    # GPLv3 asks for its full text with the extension; the release zip carries it.
+    if (!(Select-String -Quiet -SimpleMatch 'GNU GENERAL PUBLIC LICENSE' (Join-Path $dir 'extensions/ubol/LICENSE.txt'))) { throw 'The GPLv3 text is missing from extensions/ubol' }
+    foreach ($n in $notices) { if (!(Test-Path (Join-Path $dir $n))) { throw "$n is missing from the package" } }
     foreach ($a in $assets.Keys) {
       $size = Get-PngSize (Join-Path $dir "Assets/$a")
       if ($size -ne "$($assets[$a])x$($assets[$a])") { throw "Assets/$a is $size, expected $($assets[$a]) px square" }
     }
     # Only what pack stages, plus MakeAppx's own metadata: no keys, logs or stray build output.
-    $allowed = 'AppxManifest.xml', 'AppxBlockMap.xml', '[Content_Types].xml', 'AppxMetadata', 'filmie.exe', 'extensions', 'Assets'
+    $allowed = @('AppxManifest.xml', 'AppxBlockMap.xml', '[Content_Types].xml', 'AppxMetadata', 'filmie.exe', 'extensions', 'Assets') + $notices
     $extra = @(Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -notin $allowed })
     if ($extra) { throw "Unexpected files in the package: $($extra.Name -join ', ')" }
     $stray = @(Get-ChildItem -LiteralPath (Join-Path $dir 'Assets') -Force | Where-Object { $_.Name -notin $assets.Keys })
@@ -99,6 +104,7 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'Assets'), $Out | Out-Null
 try {
   Copy-Item $exe $stage
   Copy-Item $extensions (Join-Path $stage 'extensions') -Recurse
+  foreach ($n in $notices) { Copy-Item (Join-Path $root $n) $stage }
   foreach ($a in $assets.Keys) { Copy-Item (Join-Path $PSScriptRoot "Assets/$a") (Join-Path $stage 'Assets') }
   $xml = (Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw).Replace('@VERSION@', $version)
   if ($xml -match '@\w+@') { throw "AppxManifest.xml has an unfilled $($Matches[0])" }

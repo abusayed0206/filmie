@@ -8,6 +8,7 @@ use reqwest::StatusCode;
 use reqwest::header::AUTHORIZATION;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Semaphore};
 
@@ -59,11 +60,27 @@ pub struct NanocrowdState {
     index_failed: Mutex<Option<Instant>>,
     // Cards look titles up one by one when the index misses them, so this keeps it to a few requests at a time.
     lookups: Semaphore,
+    // The person's "Deep recommendations" switch. While off, nothing here sends a request.
+    on: AtomicBool,
 }
 
+/// The switch's saved value, `on` or `off` in the data folder's `nanocrowd` file. With none, the Store build starts
+/// with Nanocrowd off and the others with it on.
+pub const SWITCH_FILE: &str = "nanocrowd";
+pub fn starts_on(saved: Option<&str>, store: bool) -> bool {
+    match saved.map(str::trim) {
+        Some("on") => true,
+        Some("off") => false,
+        _ => !store,
+    }
+}
+
+const OFF: &str = "Deep recommendations are off";
+
 impl NanocrowdState {
-    pub fn new() -> Self {
+    pub fn new(on: bool) -> Self {
         Self {
+            on: AtomicBool::new(on),
             token: Mutex::default(),
             catalog: tokio::sync::OnceCell::new(),
             ratings: tokio::sync::OnceCell::new(),
@@ -74,7 +91,14 @@ impl NanocrowdState {
 
     /// From memory, else the database, else a new one from Nanocrowd. The lock is held while it is fetched,
     /// so requests that arrive together share one new token instead of each asking for their own.
+    pub fn is_on(&self) -> bool {
+        self.on.load(Ordering::Relaxed)
+    }
+
     pub async fn token(&self, s: &State) -> Result<String, String> {
+        if !self.is_on() {
+            return Err(OFF.into());
+        }
         let mut held = self.token.lock().await;
         if let Some(t) = &*held {
             return Ok(t.clone());
@@ -238,6 +262,9 @@ pub async fn nanocrowd_title_info(
     year: u32,
     imdb_id: String,
 ) -> Result<Value, String> {
+    if !nc_s.is_on() {
+        return Err(OFF.into());
+    }
     find(&s, &nc_s, &title, year, &imdb_id, 6).await
 }
 
@@ -250,6 +277,10 @@ impl NanocrowdState {
     pub async fn rating_index(&self, s: &State) -> Result<&RatingIndex, String> {
         self.ratings
             .get_or_try_init(async || {
+                // Checked first, so a switch turned on later doesn't wait out the retry delay.
+                if !self.is_on() {
+                    return Err(OFF.to_string());
+                }
                 if self.index_failed.lock().await.is_some_and(|at| at.elapsed() < INDEX_RETRY) {
                     return Err("nanocrowd rating index failed recently".to_string());
                 }
@@ -302,9 +333,20 @@ fn read_index(body: &Value) -> RatingIndex {
     body.as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), pair(v)?))).collect()
 }
 
+/// Turns Nanocrowd on or off from Settings, at once and for later runs.
+#[tauri::command(async)]
+pub fn nanocrowd_set(s: tauri::State<'_, State>, nc_s: tauri::State<'_, NanocrowdState>, on: bool) -> Result<(), String> {
+    std::fs::write(s.library_path.with_file_name(SWITCH_FILE), if on { "on" } else { "off" }).map_err(|e| e.to_string())?;
+    nc_s.on.store(on, Ordering::Relaxed);
+    Ok(())
+}
+
 /// One of the genres from `/api/fundamentals`: its mood words in `subtierList` and up to 1000 films in `titleList`.
 #[tauri::command]
 pub async fn nanocrowd_tier(s: tauri::State<'_, State>, nc_s: tauri::State<'_, NanocrowdState>, genre: String) -> Result<Value, String> {
+    if !nc_s.is_on() {
+        return Err(OFF.into());
+    }
     if !GENRES.contains(&genre.as_str()) {
         return Err("not a Nanocrowd genre".into());
     }
@@ -364,11 +406,32 @@ mod tests {
     }
 
     #[test]
+    fn the_switch_starts_off_only_in_the_store_build_until_set() {
+        assert!(starts_on(None, false));
+        assert!(!starts_on(None, true));
+        assert!(starts_on(Some("on\n"), true));
+        assert!(!starts_on(Some("off"), false));
+        assert!(!starts_on(Some("junk"), true));
+    }
+
+    #[test]
+    fn nothing_is_asked_while_off() {
+        tauri::async_runtime::block_on(async {
+            let s = State::new(std::env::temp_dir().join("filmie-nanocrowd-off.json"), crate::db::Db::open(":memory:"));
+            s.db.through(TOKEN_KEY, TOKEN_TTL, false, async { Ok(json!({ "token": "saved" })) }).await.unwrap();
+            let nc = NanocrowdState::new(false);
+            assert!(nc.token(&s).await.is_err());
+            assert!(nc.rating_index(&s).await.is_err());
+            assert!(nc.index_failed.lock().await.is_none());
+        });
+    }
+
+    #[test]
     fn saved_token_is_reused_and_only_the_refused_one_is_dropped() {
         tauri::async_runtime::block_on(async {
             let s = State::new(std::env::temp_dir().join("filmie-nanocrowd-test.json"), crate::db::Db::open(":memory:"));
             s.db.through(TOKEN_KEY, TOKEN_TTL, false, async { Ok(json!({ "token": "saved" })) }).await.unwrap();
-            let nc = NanocrowdState::new();
+            let nc = NanocrowdState::new(true);
             // From the database, with no request: a request would fail without a network in tests.
             assert_eq!(nc.token(&s).await.unwrap(), "saved");
             // A request refused with an older token leaves the current one alone.

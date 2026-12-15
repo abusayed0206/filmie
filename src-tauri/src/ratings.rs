@@ -1,6 +1,7 @@
-//! Ratings for cards and title pages. Nanocrowd's audience rating always works. Every other source (IMDb, Rotten
-//! Tomatoes, Metacritic, Letterboxd, Trakt, TMDB and MDBList's own score) comes from MDBList, once the person adds
-//! their own free API key in Settings. The frontend sorts and filters on these locally.
+//! Ratings for cards and title pages. TMDB's comes from the title's own record, and Nanocrowd's audience rating while
+//! its switch is on. Every other source (IMDb, Rotten Tomatoes, Metacritic, Letterboxd, MDBList's own score and the
+//! rest) comes from MDBList, once the person adds their own free API key in Settings. The frontend sorts and filters on
+//! these locally.
 
 use crate::nanocrowd::{self, NanocrowdState};
 use crate::trakt::{State, log_request};
@@ -170,9 +171,10 @@ pub struct Ask {
     year: Option<u32>,
 }
 
-/// Ratings for up to 200 titles, in the order asked: `{ imdb, nanocrowd: { rating, size }, mdblist: { score, average,
-/// ratings: { source: { value, votes } } } }`, each part null when unknown. `mdblist: false` skips MDBList, so cards
-/// showing only Nanocrowd's rating don't use the quota.
+/// Ratings for up to 200 titles, in the order asked: `{ imdb, nanocrowd: { rating, size }, tmdb: { rating, votes },
+/// mdblist: { score, average, ratings: { source: { value, votes } } } }`, each part null when unknown. `mdblist: false`
+/// skips MDBList, so cards showing only free ratings don't use the quota, and brings TMDB's from the card's own entry
+/// instead. Nanocrowd is asked only while its switch is on.
 #[tauri::command]
 pub async fn ratings(
     s: tauri::State<'_, State>,
@@ -188,11 +190,12 @@ pub async fn ratings(
         return Err("bad kind".into());
     }
     let from_mdb = if mdblist { mdblist_many(&s, &md, &items).await } else { HashMap::new() };
-    let index = nc.rating_index(&s).await.map_err(|e| eprintln!("{e}")).ok();
+    let on = nc.is_on();
+    let index = if on { nc.rating_index(&s).await.map_err(|e| eprintln!("{e}")).ok() } else { None };
     // Lookups that reach Nanocrowd wait their turn inside find_for_card; the rest answer from memory or the cache.
     // shortcut: the answer waits for the slowest lookup, so a first visit to a page of old titles the genre lists
     // miss paints its ratings late. Answering in two passes would fix it if people notice.
-    let crowd = join_all(items.iter().map(|it| crowd_rating(&s, &nc, index, it))).await;
+    let crowd = join_all(items.iter().map(async |it| if on { crowd_rating(&s, &nc, index, it).await } else { (None, Value::Null) })).await;
     Ok(items
         .iter()
         .zip(crowd)

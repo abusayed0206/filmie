@@ -52,6 +52,8 @@ A page of cards can't afford the catalog lookup per card, so `rating_index` buil
 
 Everything goes through `Db::through()` in `db.rs`, so an expired copy is still served when the network fails.
 
+The Store build asks none of these endpoints itself: it goes through the signed test proxy in [NANOCROWD-PROXY.md](NANOCROWD-PROXY.md).
+
 ### Token
 
 Minted at launch by a background task in `main.rs` setup and saved in the cache table under `nanocrowd token` with a 10-year lifetime, because Nanocrowd sends no expiry and hands out the same token for days. Later launches read it from the database with no request. A 401 or 403 drops it — only if no other request has already replaced it — then one new token is fetched under the lock and the request is retried once. Settings → Clear cache removes it, and the next request mints a new one.

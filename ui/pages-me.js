@@ -751,6 +751,8 @@ function renderServers(card, editing = null) {
     try {
       const s = read();
       setSources(saved ? list.map((x, i) => i === editing ? s : x) : [...list, s]);
+      // The first real server takes over from the demo as the default, even one picked by hand.
+      if (!saved && list.every(isDemo)) setServer(list.length);
       toast(`${saved ? 'Saved' : 'Added'} ${s.name}`);
       afterSave();
     } catch (e) {

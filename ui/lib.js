@@ -4,12 +4,16 @@
 // one, which plays the same openly licensed film for every title so the player can be tried. It can be removed like
 // any other, and a saved list replaces it.
 const DEFAULT_SOURCES = [];
+const DEMO_SERVER = 'https://filmie.sayed.app/server/';
 const STORE_SOURCES = [{
+  id: 'demo',
   name: 'Demo (free sample film)',
   movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
   tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
   note: 'Plays Big Buck Bunny (CC BY) for every title, so you can try the player. Add your own server to play the real title.',
 }];
+// By its id, or by its address for a demo saved or edited before it had one.
+const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);
 const defaultSources = store => store ? STORE_SOURCES : DEFAULT_SOURCES;
 const QUALITIES = ['auto', '1080p', '720p', '480p'];
 const qualityOf = q => QUALITIES.includes(q) ? q : '1080p';
@@ -99,6 +103,17 @@ function splitServer(s) {
 const serverAfterRemove = (current, removed) => current === removed ? 0 : current > removed ? current - 1 : current;
 // The server race: heights[i] is the tallest video server i reported, 0 if none. Returns the server to switch to,
 // or null to stay. A tie keeps the current server, then the earlier one in the list.
+// Which server the player opens and which ones Auto may race. Once a real server exists the demo is manual only:
+// Auto never races or probes it, never starts on it, and ignores a title's remembered win for it.
+function serverChoice(sources, saved, autoOn, rememberedName) {
+  const real = sources.flatMap((s, i) => isDemo(s) ? [] : [i]);
+  const pool = real.length ? real : sources.map((_, i) => i);
+  const auto = autoOn && pool.length > 1;
+  const remembered = auto ? pool.find(i => sources[i].name === rememberedName) ?? null : null;
+  const pick = Math.max(0, Math.min(saved, sources.length - 1));
+  const server = remembered ?? (autoOn && !pool.includes(pick) ? pool[0] : pick);
+  return { server, auto, remembered, pool };
+}
 function betterServer(heights, current) {
   let best = current;
   heights.forEach((h, i) => { if ((h || 0) > (heights[best] || 0)) best = i; });
@@ -554,4 +569,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

@@ -118,10 +118,7 @@ function getAutoServer() {
 // With Auto on, a title keeps the server that won its race, by name, so its next episodes skip the race.
 // shortcut: kept for the last 200 titles, oldest dropped first; raise it if people ask.
 const serverMemory = () => { try { return JSON.parse(localStorage.getItem('server-for')) ?? {}; } catch { return {}; } };
-function rememberedServer(type, id, sources) {
-  const i = sources.findIndex(x => x.name === serverMemory()[`${type}:${id}`]);
-  return i >= 0 ? i : null;
-}
+const rememberedServer = (type, id) => serverMemory()[`${type}:${id}`];
 function rememberServer(type, id, source) {
   const memory = serverMemory();
   delete memory[`${type}:${id}`];

@@ -19,9 +19,7 @@ Object.assign(pages, {
           <p class="muted">Only add servers you have the right to use.</p></div></section></div>`;
       return;
     }
-    const auto = sources.length > 1 && getAutoServer();
-    const remembered = auto ? rememberedServer(type, id, sources) : null;
-    const server = remembered ?? getServer(sources.length);
+    const { server, auto, remembered, pool } = serverChoice(sources, getServer(sources.length), getAutoServer(), rememberedServer(type, id));
     const tt = traktType(type);
     const d = await tmdb(`/${type}/${id}`);
     const next = type === 'tv' ? episodeAfter(d, s, e) : null;
@@ -45,7 +43,7 @@ Object.assign(pages, {
         <span class="server-option-text"><b>${esc(x.name)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>
         ${icon('check')}
       </button>`).join('');
-    const autoOption = sources.length > 1 ? `<button type="button" class="server-option" data-server="auto" aria-pressed="${auto}">
+    const autoOption = pool.length > 1 ? `<button type="button" class="server-option" data-server="auto" aria-pressed="${auto}">
         <span class="server-option-text"><b>Auto</b><small>Tries every server and plays the sharpest</small></span>
         ${icon('check')}
       </button>` : '';
@@ -146,6 +144,7 @@ Object.assign(pages, {
       stopRace();
       const frames = sources.map((_, i) => {
         if (i === current) return playerFrame;
+        if (!pool.includes(i)) return null; // the demo, once a real server exists
         const f = document.createElement('iframe');
         f.className = 'player-probe';
         f.tabIndex = -1;
@@ -163,8 +162,8 @@ Object.assign(pages, {
         if (!Number.isFinite(h) || h <= 0 || h > 10000) return;
         // The report comes from whichever nested frame holds the video, so climb to the frame this page made.
         for (let w = ev.source; w; w = w.parent) {
-          const i = frames.findIndex(f => f.contentWindow === w);
-          if (i >= 0) { heights[i] = Math.max(heights[i], h); return; }
+          const i = frames.findIndex(f => f?.contentWindow === w);
+          if (i >= 0) { if (pool.includes(i)) heights[i] = Math.max(heights[i], h); return; }
           if (w === w.parent) return;
         }
       };
@@ -184,7 +183,7 @@ Object.assign(pages, {
       stopRace = () => {
         clearTimeout(timer);
         removeEventListener('message', onMessage);
-        frames.forEach(f => { if (f !== playerFrame) f.remove(); });
+        frames.forEach(f => { if (f && f !== playerFrame) f.remove(); });
         stopRace = () => {};
       };
     };

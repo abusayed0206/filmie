@@ -360,9 +360,11 @@ test('only the Store build starts with the demo server, in the shape Settings sa
   assert.equal(fillTemplate(demo.movie, { tmdb_id: 27205 }), 'https://filmie.sayed.app/server/movie/27205');
   assert.equal(fillTemplate(demo.tv, { tmdb_id: 1396, season: 5, episode: 14 }), 'https://filmie.sayed.app/server/tv/1396/5/14');
   assert.match(demo.note, /Big Buck Bunny/);
-  // Settings can edit it like a server added by hand.
-  assert.deepEqual(buildServer({ ...splitServer(demo), name: demo.name, note: demo.note }), demo);
-  assert.deepEqual(parseSources(formatSources([demo])), [demo]);
+  // Settings can edit it like a server added by hand. The id doesn't survive that, but its address keeps it the demo.
+  const { id, ...plain } = demo;
+  assert.equal(id, 'demo');
+  assert.deepEqual(buildServer({ ...splitServer(demo), name: demo.name, note: demo.note }), plain);
+  assert.deepEqual(parseSources(formatSources([demo])), [plain]);
 });
 
 test('preferred quality is 1080p unless chosen', () => {
@@ -391,6 +393,30 @@ test('every script parses, loads from index.html (trailer.js from trailer.html),
     assert.ok((file === 'trailer.js' ? read('trailer.html') : html).includes(`src="${file}"`), `${file} is not loaded`);
     for (const [, name] of js.matchAll(/icon\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="i-${name}"`), `missing icon ${name} in ${file}`);
   }
+});
+
+test('once a real server exists, Auto never races, probes or starts on the demo', () => {
+  const { defaultSources, serverChoice, isDemo } = require('../ui/lib.js');
+  const [demo] = defaultSources(true);
+  const real = { name: 'Mine', movie: 'https://example.com/movie/{tmdb_id}', tv: 'https://example.com/tv/{tmdb_id}/{season}/{episode}' };
+  const urls = ({ server, auto, pool }, list) => [server, ...(auto ? pool : [])].map(i => list[i].movie);
+  // Demo first with one real server: the real one plays, nothing is raced, and a remembered demo win is ignored.
+  for (const remembered of [undefined, demo.name]) {
+    const pick = serverChoice([demo, real], 0, true, remembered);
+    assert.deepEqual(pick, { server: 1, auto: false, remembered: null, pool: [1] });
+    assert.ok(urls(pick, [demo, real]).every(u => !isDemo({ movie: u })));
+  }
+  // With two real servers the race leaves the demo out.
+  const two = [demo, real, { ...real, name: 'Other', movie: 'https://example.org/m/{tmdb_id}' }];
+  assert.deepEqual(serverChoice(two, 0, true, undefined), { server: 1, auto: true, remembered: null, pool: [1, 2] });
+  assert.equal(serverChoice(two, 0, true, 'Other').server, 2);
+  assert.equal(serverChoice(two, 0, true, demo.name).remembered, null);
+  // Picked by hand, with Auto off, the demo still plays.
+  assert.equal(serverChoice(two, 0, false, undefined).server, 0);
+  // On its own, or edited and saved without its id, it is still the demo.
+  assert.deepEqual(serverChoice([demo], 0, true, undefined), { server: 0, auto: false, remembered: null, pool: [0] });
+  assert.ok(isDemo({ name: 'Renamed', movie: demo.movie }));
+  assert.ok(!isDemo(real));
 });
 
 test('betterServer switches only to a taller video', () => {

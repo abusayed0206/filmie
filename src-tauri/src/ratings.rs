@@ -196,10 +196,15 @@ pub async fn ratings(
     // shortcut: the answer waits for the slowest lookup, so a first visit to a page of old titles the genre lists
     // miss paints its ratings late. Answering in two passes would fix it if people notice.
     let crowd = join_all(items.iter().map(async |it| if on { crowd_rating(&s, &nc, index, it).await } else { (None, Value::Null) })).await;
+    let tmdb =
+        join_all(items.iter().map(async |it| if mdblist { Value::Null } else { crate::tmdb_rating(&s, &it.kind, it.id).await })).await;
     Ok(items
         .iter()
         .zip(crowd)
-        .map(|(it, (imdb, crowd))| json!({ "imdb": imdb, "nanocrowd": crowd, "mdblist": from_mdb.get(&(it.kind.clone(), it.id)) }))
+        .zip(tmdb)
+        .map(|((it, (imdb, crowd)), tmdb)| {
+            json!({ "imdb": imdb, "nanocrowd": crowd, "tmdb": tmdb, "mdblist": from_mdb.get(&(it.kind.clone(), it.id)) })
+        })
         .collect())
 }
 

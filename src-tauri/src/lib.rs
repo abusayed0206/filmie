@@ -359,12 +359,14 @@ pub(crate) async fn tmdb_ids(s: &trakt::State, kind: &str, id: u64) -> Result<Va
     s.db.through(&format!("tmdb {path} {{}}"), 30 * 86_400, false, fetch).await
 }
 
-/// All a card draws from TMDB's record for a title.
+/// All a card draws from TMDB's record for a title: its pictures, and TMDB's own rating out of 10.
 fn art_of(d: &Value) -> Value {
     json!({
         "poster": d["poster_path"].as_str().or(d["profile_path"].as_str()),
         "backdrop": d["backdrop_path"].as_str(),
         "logo": d["images"]["logos"][0]["file_path"].as_str(),
+        "vote": d["vote_average"].as_f64(),
+        "votes": d["vote_count"].as_u64(),
     })
 }
 
@@ -375,20 +377,37 @@ async fn art(s: tauri::State<'_, trakt::State>, kind: String, id: u64) -> Result
     if !["movie", "tv", "person"].contains(&kind.as_str()) {
         return Err("bad art kind".into());
     }
+    card_entry(&s, &kind, id).await
+}
+
+/// TMDB's rating for a card, `{ rating, votes }` or null, from the same entry as its pictures, so it costs no request
+/// a card doesn't already make.
+pub(crate) async fn tmdb_rating(s: &trakt::State, kind: &str, id: u64) -> Value {
+    match card_entry(s, kind, id).await {
+        Ok(a) if a["votes"].as_u64().unwrap_or(0) > 0 => json!({ "rating": a["vote"], "votes": a["votes"] }),
+        _ => Value::Null,
+    }
+}
+
+async fn card_entry(s: &trakt::State, kind: &str, id: u64) -> Result<Value, String> {
+    // Ranking a long list asks for many at once, where cards on screen ask a few at a time.
+    static TURNS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(6);
     let query = BTreeMap::from([
         ("append_to_response".to_string(), "images".to_string()),
         ("include_image_language".to_string(), "en,null".to_string()),
     ]);
     let path = format!("/{kind}/{id}");
     let fetch = async {
-        match tmdb_fetch(&s, &path, &query).await {
+        let _turn = TURNS.acquire().await.map_err(|e| e.to_string())?;
+        match tmdb_fetch(s, &path, &query).await {
             Ok(d) => Ok(art_of(&d)),
             // Gone from TMDB, so remember that rather than asking again for every card.
             Err(e) if e.starts_with("404") => Ok(json!({})),
             Err(e) => Err(e),
         }
     };
-    s.db.through(&format!("art {kind} {id}"), 30 * 86_400, false, fetch).await
+    // "card", not the older "art": those entries have no rating.
+    s.db.through(&format!("card {kind} {id}"), 30 * 86_400, false, fetch).await
 }
 
 /// What the page can't know by itself: whether this is the Store build, and whether Nanocrowd is on.
@@ -510,11 +529,17 @@ mod tests {
     #[test]
     fn art_keeps_only_what_a_card_draws() {
         let movie = json!({ "title": "x", "poster_path": "/p.jpg", "backdrop_path": "/b.jpg", "images": { "logos": [{ "file_path": "/l.png" }, { "file_path": "/m.png" }] } });
-        assert_eq!(art_of(&movie), json!({ "poster": "/p.jpg", "backdrop": "/b.jpg", "logo": "/l.png" }));
-        assert_eq!(art_of(&json!({ "profile_path": "/f.jpg" })), json!({ "poster": "/f.jpg", "backdrop": null, "logo": null }));
+        let mut movie = movie;
+        movie["vote_average"] = json!(7.5);
+        movie["vote_count"] = json!(1200);
+        assert_eq!(art_of(&movie), json!({ "poster": "/p.jpg", "backdrop": "/b.jpg", "logo": "/l.png", "vote": 7.5, "votes": 1200 }));
+        assert_eq!(
+            art_of(&json!({ "profile_path": "/f.jpg" })),
+            json!({ "poster": "/f.jpg", "backdrop": null, "logo": null, "vote": null, "votes": null })
+        );
         assert_eq!(
             art_of(&json!({ "poster_path": null, "images": { "logos": [] } })),
-            json!({ "poster": null, "backdrop": null, "logo": null })
+            json!({ "poster": null, "backdrop": null, "logo": null, "vote": null, "votes": null })
         );
     }
 

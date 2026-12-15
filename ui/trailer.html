@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Narrows the app's CSP for this window: YouTube's player is the only frame it may hold. -->
+  <meta http-equiv="Content-Security-Policy" content="frame-src https://www.youtube.com">
   <title>Trailer</title>
   <style>
     html, body { height: 100%; margin: 0; background: #000; }

@@ -11,7 +11,13 @@ function once(key, start) {
   return inFlight.get(key);
 }
 const tmdb = (path, query) => once(`tmdb ${path}${JSON.stringify(query ?? {})}`, () => invoke('tmdb', { path, query }));
-const traktGet = path => once(`trakt ${path}`, () => invoke('trakt', { method: 'GET', path, body: null }));
+function traktGet(path) {
+  // Request certificates with the existing page, never a lookup per search hit or calendar entry.
+  if (restricted() && /^\/(search\/(movie|show)\?|calendars\/|sync\/(playback|progress)\/|movies\/boxoffice)/.test(path) && !path.includes('extended=')) {
+    path = addQuery(path, 'extended=full');
+  }
+  return once(`trakt ${path}`, () => invoke('trakt', { method: 'GET', path, body: null }));
+}
 const trakt = (method, path, body) => invoke('trakt', { method, path, body });
 
 let user = null;      // Trakt /users/settings, null when signed out
@@ -129,11 +135,24 @@ function rememberServer(type, id, source) {
   try { localStorage.setItem('server-for', JSON.stringify(memory)); } catch {}
 }
 // From Rust: whether this is the Store build, and whether Nanocrowd ("Deep recommendations") is on.
-let build = { store: false, nanocrowd: true };
+const restricted = () => build.store && !build.expanded;
+const norm = (x, type) => build.pending || build.store && !storeAllows(x?.movie ?? x?.show ?? x, build.expanded) ? null : normalizeTitle(x, type);
+const contentNotice = 'Hidden by the Store content filter. See Settings for higher-rated content.';
+function titleData(type, id, details = false) {
+  if (!build.store) return tmdb(`/${type}/${id}`, details ? { append_to_response: 'external_ids,videos,credits' } : undefined);
+  if (!['movie', 'tv'].includes(type) || !Number.isSafeInteger(id) || id < 1) throw new Error(contentNotice);
+  const ratings = type === 'tv' ? 'content_ratings' : 'release_dates';
+  return tmdb(`/${type}/${id}`, { append_to_response: 'external_ids,videos,credits,' + ratings });
+}
+
+let build = { store: false, nanocrowd: true, pending: true };
 // Guessing would be worse than stopping: the Store build's defaults (the demo server, Nanocrowd off, the trailer
 // window) differ, so a second failure is thrown for start-up to show.
 const refreshBuild = async () => {
   build = await retryOnce(() => invoke('build_info'));
+  if (build.store) {
+    try { build.expanded = localStorage.getItem('store-expanded') === 'yes'; } catch { build.expanded = false; }
+  }
   if (build.ubol) {
     build.blockerWanted = build.ubol !== 'off';
     if (build.ubol === 'failed') toast(blockerStatus(build.ubol, true));

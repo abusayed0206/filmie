@@ -254,6 +254,8 @@ Object.assign(pages, {
       <section class="card" id="ratings"></section>
       <section class="card">
         <div class="card-head"><h2>Playback</h2><p class="muted">Nothing is marked watched on Trakt until you press Mark watched.</p></div>
+        ${build.store ? field('Higher-rated content', 'By default only titles with US family ratings are shown and only the demo can play. Allow higher-rated and unrated titles, trailers, people, Vibes and playback from your own servers. External pages may contain mature material. Use only lawful, non-explicit sources.',
+          `<label class="check"><input id="expanded" type="checkbox" ${build.expanded ? 'checked' : ''}>Allow higher-rated content</label>`) : ''}
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}
         ${field('Ad blocking', isAndroid ? '<span id="adblock-info">Checking…</span>'
@@ -277,6 +279,13 @@ Object.assign(pages, {
         ${isAndroid ? '<p>Ad block lists by <a href="https://github.com/hagezi/dns-blocklists" target="_blank">HaGeZi</a> and <a href="https://github.com/AdguardTeam/AdGuardSDNSFilter" target="_blank">AdGuard</a> (GPLv3). Your own servers are never blocked.</p>' : '<p>Ad blocking by uBlock Origin Lite (GPLv3), <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank">source</a>.</p>'}
         <p class="muted">Privacy: ${build.store ? "Windows Credential Manager keeps your Trakt tokens. Signing out clears them and your local library and avatar." : `your Trakt tokens and MDBList key are kept in ${isAndroid ? 'private app storage until removed or uninstalled' : 'Windows Credential Manager'}, and your library copy and avatar in this app's data folder. Signing out deletes the Trakt ones, and Remove key deletes the MDBList key. Only TMDB ids are sent to MDBList.`} Your Recently played list, cached pages, and a copy of your Trakt history and ratings are kept in a local database. You can clear the first two above, and signing out deletes the copy of your history and ratings.</p></section></div>`;
     const $ = id => document.getElementById(id);
+    if (build.store) $('expanded').onchange = async e => {
+      try {
+        if (!e.target.checked) await invoke('trailer_close');
+        localStorage.setItem('store-expanded', e.target.checked ? 'yes' : 'no');
+        location.reload(); // discard rendered cards, dialogs, in-flight work and in-memory caches
+      } catch (error) { e.target.checked = build.expanded; toast(error); }
+    };
     if (pendingTrakt) showTraktCode($('trakt-box'), pendingTrakt);
     else busy($('connect'), () => connectTrakt($('trakt-box')));
     const signOut = async () => { await invoke('sign_out'); await refreshUser(); route(); };
@@ -582,6 +591,7 @@ async function favoritesView() {
 const noteCard = n => {
   const note = n.note ?? n;
   const it = norm(n.item ?? n);
+  if (restricted() && !it) return '';
   return `<article class="media-card note-card" data-note="${+note.id}" data-note-text="${esc(note.notes)}">
     ${it ? `<a href="#/title/${it.type}/${it.id}"><b>${esc(it.title)}</b></a>` : ''}
     <small class="muted">${esc(fullDate(note.updated_at ?? note.created_at))}${note.spoiler ? ' · Spoiler' : ''}</small>

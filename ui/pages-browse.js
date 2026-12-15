@@ -10,7 +10,7 @@ const recommendedRow = more => ({
   id: 'recommended', title: 'Recommended', more, bright: true,
   load: traktPosters(`${forMode('/media/recommendations', '/recommendations/shows', '/recommendations/movies')}?limit=${more ? rowLimit(ROW_ITEMS) : 30}&extended=full`, forMode('movie', 'show', 'movie')),
 });
-const recentRow = () => ({ id: 'recent', title: 'Recently played', kind: 'landscape', load: recentCards });
+const recentRow = () => !restricted() && ({ id: 'recent', title: 'Recently played', kind: 'landscape', load: recentCards });
 const continueRow = () => ({
   id: 'continue', title: 'Continue Watching', kind: 'landscape', more: '#/progress', empty: 'Nothing in progress. Start something and it will show here.',
   load: async () => (await loadContinue(rowLimit(ROW_ITEMS))).map(continueCard).join(''),
@@ -135,6 +135,7 @@ Object.assign(pages, {
     searchBox.setAttribute('aria-label', SEARCH_PLACEHOLDERS[mode]);
     app.innerHTML = `<div class="page"><h1 class="sr-only">${query ? `Results for ${esc(query)}` : 'Search'}</h1></div>`;
     const into = app.firstElementChild;
+    if (restricted() && mode === 'person') throw new Error(contentNotice);
     return query ? searchResults(into, query, mode) : searchEmpty(into, mode);
   },
 });
@@ -143,7 +144,7 @@ const SEARCH_PLACEHOLDERS = { media: 'Search movies and shows', show: 'Search sh
 const SEARCH_PAGE = 40;
 const publicListTile = l => l?.ids?.trakt ? listTile(l, `#/list/${+l.ids.trakt}/public`) : '';
 // Trakt has no photos we can load, so this asks TMDB for one when the card comes near the screen.
-const searchPersonCard = p => p?.ids?.tmdb ? `<div class="media-card"><a class="person" href="#/person/${+p.ids.tmdb}" data-type="person" data-id="${+p.ids.tmdb}" title="${esc(p.name)}"><div class="art">${icon('user')}</div><b>${esc(p.name)}</b>${p.known_for_department ? `<span>${esc(statusText(p.known_for_department))}</span>` : ''}</a></div>` : '';
+const searchPersonCard = p => p?.ids?.tmdb && !(build.store && p.adult) ? `<div class="media-card"><a class="person" href="#/person/${+p.ids.tmdb}" data-type="person" data-id="${+p.ids.tmdb}" title="${esc(p.name)}"><div class="art">${icon('user')}</div><b>${esc(p.name)}</b>${p.known_for_department ? `<span>${esc(statusText(p.known_for_department))}</span>` : ''}</a></div>` : '';
 
 function searchResults(into, query, mode) {
   const enc = encodeURIComponent(query);
@@ -198,6 +199,7 @@ const VIBES_GENRES = [
 
 // #/discover/vibes/<genre>: Nanocrowd's films for a genre, in its order, with the mood words viewers use for it.
 async function vibesPage(into, term) {
+  if (restricted()) throw new Error(contentNotice);
   if (!build.nanocrowd) {
     into.innerHTML = `<div class="row-empty"><p class="muted">Vibes groups films by what viewers say about them. It comes from Nanocrowd, an independent third-party service, which is off.</p>
       <a class="btn" href="#/settings/ratings">Turn on Deep recommendations in Settings</a></div>`;
@@ -232,8 +234,8 @@ async function vibesPage(into, term) {
   });
 }
 
-const movieCard = m => m ? { type: 'movie', id: m.id, title: m.title, year: m.release_date?.slice(0, 4) || undefined } : null;
-const showCard = m => m ? { type: 'tv', id: m.id, title: m.name, year: m.first_air_date?.slice(0, 4) || undefined } : null;
+const movieCard = m => m && (!build.store || m.adult === false) ? { type: 'movie', id: m.id, title: m.title, year: m.release_date?.slice(0, 4) || undefined } : null;
+const showCard = m => m && (!build.store || m.adult === false) ? { type: 'tv', id: m.id, title: m.name, year: m.first_air_date?.slice(0, 4) || undefined } : null;
 const tmdbByImdb = async imdb => {
   const it = movieCard((await tmdb(`/find/${imdb}`, { external_source: 'imdb_id' }).catch(() => null))?.movie_results?.[0]);
   return it && { ...it, imdb };

@@ -261,7 +261,7 @@ async function renderGrid(into, { load, card, pageSize = 100, cls = '', filtered
     const before = grid.children.length;
     grid.insertAdjacentHTML('beforeend', items.map(card).join(''));
     observeArt([...grid.children].slice(before));
-    done = items.length < pageSize;
+    done = items.length < pageSize || (restricted() && grid.children.length === before);
     // `card` may leave a whole page out, so an empty grid only means nothing once the pages run out.
     if (done && !grid.children.length) grid.outerHTML = filtered && filterCount(activeFilters()) ? FILTER_EMPTY : `<div class="row-empty"><p class="muted">${esc(empty)}</p></div>`;
   };

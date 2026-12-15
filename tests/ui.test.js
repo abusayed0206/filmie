@@ -40,6 +40,46 @@ test('Store rejects shared list links and only sets privacy on creation', async 
   assert.equal(Object.hasOwn(calls[1][2], 'privacy'), false);
 });
 
+const { storeAllows, storeTitleAllowed, playbackSources, defaultSources: storeDefaults } = require('../ui/lib.js');
+
+test('Store screens cards before display, including unknown and adult certificates', () => {
+  for (const certification of ['PG', 'G', 'TV-Y7', 'tv-pg']) assert.ok(storeAllows({ certification }, false));
+  for (const certification of ['R', 'TV-MA', 'TV-14', 'PG-13', undefined, 'NR']) {
+    assert.ok(!storeAllows({ certification }, false));
+    assert.ok(storeAllows({ certification }, true));
+  }
+  for (const item of [{ adult: true }, { genres: ['adult'] }, { certification: 'NC-17' }, { certification: 'X' }]) {
+    assert.ok(!storeAllows(item, true));
+  }
+});
+
+test('Store title and playback checks use US releases and reject conflicting ratings and adult flags', () => {
+  const film = { adult: false, release_dates: { results: [
+    { iso_3166_1: 'US', release_dates: [{ certification: 'PG' }] },
+    { iso_3166_1: 'GB', release_dates: [{ certification: '15' }] },
+  ] } };
+  assert.ok(storeTitleAllowed(film, null, false));
+  assert.ok(!storeTitleAllowed(film, { certification: 'R' }, false));
+  assert.ok(!storeTitleAllowed({ ...film, adult: true }, null, true));
+  assert.ok(!storeTitleAllowed({}, null, true));
+  assert.ok(!storeTitleAllowed({ adult: false }, null, false));
+  const series = { adult: false, content_ratings: { results: [{ iso_3166_1: 'US', rating: 'TV-MA' }] } };
+  assert.ok(!storeTitleAllowed(series, null, false));
+  assert.ok(storeTitleAllowed(series, null, true));
+  film.release_dates.results[0].release_dates.push({ certification: 'NC-17' });
+  assert.ok(!storeTitleAllowed(film, null, true));
+});
+
+test('Store default playback allows only the exact demo templates, including Auto candidates', () => {
+  const [demo] = storeDefaults(true);
+  for (const kind of ['movie', 'tv']) {
+    const edited = { ...demo, [kind]: demo[kind] + '?changed' };
+    assert.deepStrictEqual(playbackSources([edited], true), []);
+    assert.deepStrictEqual(playbackSources([edited, demo], true), [demo]);
+    assert.deepStrictEqual(playbackSources([edited, demo], false), [edited, demo]);
+  }
+});
+
 test('Store ad blocking reports the running extension separately from the next-launch preference', () => {
   assert.match(blockerStatus('failed', true), /Ads may load/);
   assert.match(blockerStatus('off', true), /off.*Restart/);

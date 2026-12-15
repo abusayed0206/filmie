@@ -45,6 +45,7 @@ function modal({ title, body = '', actions = [], onClose }) {
 // A YouTube video in its own dialog. YouTube requires the Referer it gets from this policy, and that nothing covers the
 // player, so the title and buttons sit above it. Leaving the iframe in place would keep the sound going until it's removed.
 function playVideo(key, title) {
+  if (restricted()) return toast(contentNotice);
   if (!/^[\w-]+$/.test(key)) return;
   // The Store build plays it in a window of its own, whose profile runs no ad blocker, so YouTube's player is untouched.
   if (build.store && !isAndroid) return void invoke('trailer_open', { key, title: title ?? '' }).catch(toast);

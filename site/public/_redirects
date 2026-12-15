@@ -1,0 +1,2 @@
+# The old certification pages, now the demo server.
+/review/* /server/:splat 301

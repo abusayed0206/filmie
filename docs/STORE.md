@@ -146,8 +146,8 @@ No account is needed: browsing and playback work without signing in. Trakt sign-
 
 A demo server is built into this Store build, so playback works with nothing to set up. It plays
 openly licensed sample films for every title, streamed from the Internet Archive: Big Buck Bunny
-(2008, Blender Foundation, CC BY 3.0) for every movie and Pioneer One season 1 episode 1
-(Josh Bernhard and Bracey Smith, VODO, CC BY-NC-SA 3.0) for every episode. The page says so
+(2008, Blender Foundation, CC BY 3.0) for every movie and Sintel
+(2010, Blender Foundation, CC BY 3.0) for every episode. The page says so
 under the video. Real titles need the user's own server.
 
 Play a movie
@@ -189,15 +189,17 @@ Support: https://github.com/abusayed0206/filmie/issues
 The demo server is a Cloudflare Worker on the website, `site/src/worker.js`, answering only these routes:
 
 - `https://filmie.sayed.app/server/movie/{id}`: Big Buck Bunny, for any numeric id.
-- `https://filmie.sayed.app/server/tv/{id}/{season}/{episode}`: Pioneer One S1E1, for any numeric ids.
+- `https://filmie.sayed.app/server/tv/{id}/{season}/{episode}`: Sintel, for any numeric ids.
 - Anything else under `/server/`: 404. The old `/review/*` pages redirect there with a 301.
 
 Its media, each checked for 200/206 byte ranges:
 
 - `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes), with `https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm` (Wikimedia Commons, VP9 and Opus) as the fallback source
-- `https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4` (H.264 and AAC, 204 MB, 34 minutes)
+- `https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4` (Internet Archive transcode, H.264 and AAC, 564 x 240, 77 MB, 14 minutes 48 seconds)
 
-archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime.
+archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime. Use an episode under 29 minutes to check progress with Sintel.
+
+[Blender Foundation licenses Sintel](https://durian.blender.org/sharing/) and [Big Buck Bunny](https://peach.blender.org/about/) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which permits commercial reuse with attribution. Keep the full closing credits and the visible credit and license links. On 2026-12-15 all three sources returned HTTP 206. The [Sintel file](https://archive.org/details/Sintel) also returned bytes 1000000-1000010 of 77410288. The full download matched the Archive checksum, ffprobe confirmed the codecs and duration, and the closing credits were visible.
 
 Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in a browser and in the app. The site must stay deployed, from `store`, for the whole review and any resubmission.
 
@@ -217,7 +219,6 @@ These are recorded, not changed in the app. The owner decides.
 - **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
 - **Poster art in screenshots.** Resolved: the listing screenshots use invented titles and generated art, plus Big Buck Bunny (CC BY) in the player.
 - **YouTube trailers** use a separate extension-free WebView2 profile. Verify playback on an installed package with ad blocking enabled in the main window.
-- **TV sample.** Confirm Pioneer One S1E1’s CC BY-NC-SA 3.0 non-commercial condition fits the planned distribution before submission.
 
 ## Open risks for review
 

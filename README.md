@@ -8,7 +8,7 @@ Filmie is a lightweight app for Windows and Android, for browsing movies and TV 
 
 **[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
-> **Filmie supplies only two Store demo samples, Big Buck Bunny and Pioneer One S1E1.** The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server that plays free, openly licensed sample films for every title, so the player can be tried. Otherwise Filmie only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
+> **Filmie supplies only two Store demo samples, Big Buck Bunny for movies and Sintel for TV episodes.** The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server that plays free, openly licensed sample films for every title, so the player can be tried. Otherwise Filmie only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
 <p align="center">
   <img src="site/public/shots/home-1440.webp" width="900" alt="Filmie's Home page with Continue Watching and Start Watching rows">

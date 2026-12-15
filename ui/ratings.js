@@ -6,21 +6,24 @@
 
 let mdb = { connected: false }; // the MDBList key's status, from Rust
 const refreshMdb = async (refresh = false) => (mdb = (await invoke('mdblist_status', { refresh }).catch(() => null)) ?? { connected: false });
-const usableRating = key => ratingUsable(key, { mdb: !!mdb.connected, nanocrowd: build.nanocrowd });
+const usableRating = key => ratingUsable(key, { mdb: !!mdb.connected, store: build.store, nanocrowd: build.nanocrowd });
 const usableSources = () => RATING_SOURCES.filter(s => usableRating(s.key));
 // Every source but the free ones needs MDBList, and so its quota.
 const needsMdb = keys => mdb.connected && keys.some(k => k && !freeRating(k));
 
 function getCardRating() {
-  try { return localStorage.getItem('card-rating') ?? defaultCardRating(build.nanocrowd); } catch { return defaultCardRating(build.nanocrowd); }
+  try { return localStorage.getItem('card-rating') ?? defaultCardRating(!build.store && build.nanocrowd); } catch { return defaultCardRating(!build.store && build.nanocrowd); }
 }
 const setCardRating = key => { try { localStorage.setItem('card-rating', key); } catch {} };
 // What a card shows: the sort's source, else the person's choice, else the default when that choice needs a key or
 // a switch that's gone.
 function cardSource() {
-  const pick = (filterKinds.rank && currentRank().sort) || getCardRating();
+  return (filterKinds.rank && currentRank().sort) || cardSetting();
+}
+function cardSetting() {
+  const pick = getCardRating();
   if (pick === 'none') return null;
-  return ratingSource(pick) && usableRating(pick) ? pick : defaultCardRating(build.nanocrowd);
+  return ratingSource(pick) && usableRating(pick) ? pick : defaultCardRating(!build.store && build.nanocrowd);
 }
 const rankingSpec = () => {
   const spec = filterKinds.rank ? currentRank() : null;
@@ -84,7 +87,7 @@ function rateAttrs(it) {
 // A rich slot (summary cards) shows a few sources; the others, the card's one.
 const ratingSlot = (rich = false) => cardSource() ? `<span class="rating-slot${rich ? ' rich' : ''}" hidden></span>` : '';
 const cardItem = c => ({ type: c.dataset.rk, id: +c.dataset.rid, imdb: c.dataset.rimdb, title: c.dataset.rtitle, year: c.dataset.ryear });
-const cardRatings = (c, raw) => ratingsOf(raw, { trakt: +c.dataset.rtrakt || 0, traktVotes: +c.dataset.rvotes || 0, usable: usableRating });
+const cardRatings = (c, raw) => ratingsOf(raw, { trakt: +c.dataset.rtrakt || 0, traktVotes: +c.dataset.rvotes || 0, store: build.store, usable: usableRating });
 const ratingChip = (key, r, main) => `<span class="rating-chip${main ? ' main' : ''}" title="${esc(ratingTitle(key, r))}">${key === 'nanocrowd'
   ? icon('star') : `<small>${esc(ratingSource(key).tag)}</small>`}<b>${esc(ratingText(key, r))}</b></span>`;
 // A summary card's main rating comes first, then up to two of these: three chips fit a narrow card in two lines.
@@ -259,7 +262,7 @@ function sortMenuItems() {
       { label: 'Highest first', checked: !spec.asc, onClick: () => changeSort({ asc: false }) },
       { label: 'Lowest first', checked: spec.asc, onClick: () => changeSort({ asc: true }) },
       ...(ratingSource(spec.sort).trust ? [{ label: 'Weigh by number of votes', checked: !spec.raw, onClick: () => changeSort({ raw: !spec.raw }) }] : [])] : []),
-    ...(filterKinds.rank && !mdb.connected ? [{ label: 'More ratings with MDBList…', icon: 'plus', onClick: () => { location.hash = '#/settings/ratings'; } }] : []),
+    ...(filterKinds.rank && !build.store && !mdb.connected ? [{ label: 'More ratings with MDBList…', icon: 'plus', onClick: () => { location.hash = '#/settings/ratings'; } }] : []),
     { label: filterKinds.rank ? 'Filter by rating…' : 'Filters…', icon: 'filter', onClick: () => openFilterDrawer().catch(toast) },
   ];
 }
@@ -275,7 +278,7 @@ async function titleRatings(box, { type, id, imdb, name, year, t, d, links, info
   const own = await info;
   if (token !== routeToken || !box.isConnected) return;
   const crowd = raw?.nanocrowd ?? (own?.crowdRating ? { rating: own.crowdRating } : null);
-  const r = ratingsOf({ ...raw, nanocrowd: crowd }, { trakt: t?.rating, traktVotes: t?.votes, tmdb: d.vote_average, tmdbVotes: d.vote_count, usable: usableRating });
+  const r = ratingsOf({ ...raw, nanocrowd: crowd }, { trakt: t?.rating, traktVotes: t?.votes, tmdb: d.vote_average, tmdbVotes: d.vote_count, store: build.store, usable: usableRating });
   const link = key => links.find(([n]) => n === TITLE_LINKS[key])?.[1];
   const chips = TITLE_ORDER.filter(k => r[k]).map(k => {
     const src = ratingSource(k);
@@ -283,7 +286,7 @@ async function titleRatings(box, { type, id, imdb, name, year, t, d, links, info
     const attrs = `class="title-rating${k === 'filmie' ? ' main' : ''}" title="${esc(ratingTitle(k, r[k]))}"`;
     return link(k) ? `<a ${attrs} href="${esc(link(k))}" target="_blank">${inner}</a>` : `<span ${attrs}>${inner}</span>`;
   });
-  if (!mdb.connected) chips.push(`<a class="title-rating more" href="#/settings/ratings" title="Add your own MDBList key for IMDb, Rotten Tomatoes, Metacritic and Letterboxd, provided via MDBList">${icon('plus')}<small>More ratings</small></a>`);
+  if (!build.store && !mdb.connected) chips.push(`<a class="title-rating more" href="#/settings/ratings" title="Add your own MDBList key for IMDb, Rotten Tomatoes, Metacritic and Letterboxd, provided via MDBList">${icon('plus')}<small>More ratings</small></a>`);
   box.innerHTML = chips.join('');
   box.hidden = false;
 }
@@ -303,14 +306,14 @@ function quotaText(m) {
 function renderRatingSettings(box) {
   const field = (title, help, control) => `<div class="field"><div><b>${title}</b><p class="muted">${help}</p></div>${control}</div>`;
   const draw = () => {
-    const now = getCardRating();
+    const now = build.store ? cardSetting() ?? 'none' : getCardRating();
     const picks = [...usableSources().map(s => ({ value: s.key, label: ratingLabel(s.key) })), { value: 'none', label: 'None' }];
-    box.innerHTML = `<div class="card-head"><h2>Ratings</h2><p class="muted">TMDB and Trakt ratings${build.nanocrowd ? " and Nanocrowd's audience rating" : ''} work with no setup. Your own free MDBList key adds IMDb, Rotten Tomatoes, Metacritic, Letterboxd, Roger Ebert, MyAnimeList and MDBList's own score, provided via MDBList, to cards, title pages and the rating sort and filters.</p></div>
-      ${build.store ? field('Deep recommendations', "Uses Nanocrowd, an independent third-party service, for vibes, similar titles and its audience rating. While off, Filmie sends it nothing.",
+    box.innerHTML = `<div class="card-head"><h2>Ratings</h2><p class="muted">${build.store ? 'Cards and title pages use TMDB and Trakt ratings.' : `TMDB and Trakt ratings${build.nanocrowd ? " and Nanocrowd's audience rating" : ''} work with no setup. Your own free MDBList key adds IMDb, Rotten Tomatoes, Metacritic, Letterboxd, Roger Ebert, MyAnimeList and MDBList's own score, provided via MDBList, to cards, title pages and the rating sort and filters.`}</p></div>
+      ${build.store ? field('Deep recommendations', "Enrolled test installations only. Filmie's Cloudflare proxy receives signed requests for Nanocrowd genres, catalog data and title IDs. Turn on higher-rated content under Playback to see Vibes. No requests while off.",
         `<select id="nanocrowd" aria-label="Deep recommendations"><option value="on">On</option><option value="off"${build.nanocrowd ? '' : ' selected'}>Off</option></select>`) : ''}
       ${field('On cards', 'The rating every card shows, unless its page is sorted by another.',
         `<select id="card-rating" aria-label="Rating on cards">${picks.map(p => `<option value="${p.value}"${p.value === now ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select>`)}
-      ${mdb.connected
+      ${build.store ? '' : mdb.connected
         ? `${field('MDBList', `Connected${mdb.username ? ` as ${esc(mdb.username)}` : ''}${mdb.supporter ? ' · Supporter' : ''}. Its ratings are saved on this ${isAndroid ? "device" : "PC"} for 8 hours, so pages you come back to don't ask again.`, '<button id="mdb-remove" class="btn">Remove key</button>')}
           ${field('Requests left today', `<span id="mdb-quota">${esc(quotaText(mdb))}</span>`, '<button id="mdb-refresh" class="btn">Check again</button>')}`
         : field('MDBList API key', `Sign in at MDBList, then copy your key from <a href="https://mdblist.com/preferences/#api" target="_blank">Preferences, API</a>. ${isAndroid ? 'The key stays in private app storage until you remove it or uninstall Filmie.' : 'It is kept in Windows Credential Manager.'} The free tier allows 1,000 requests a day, and one request rates up to 100 titles.`,
@@ -339,7 +342,7 @@ function renderRatingSettings(box) {
         await invoke('mdblist_forget_key').catch(toast);
         mdb = { connected: false };
         clearRatingMemo();
-        if (!usableRating(getCardRating())) setCardRating(defaultCardRating(build.nanocrowd));
+        if (!usableRating(getCardRating())) setCardRating(defaultCardRating(!build.store && build.nanocrowd));
         draw();
       } }],
     });

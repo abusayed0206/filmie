@@ -11,7 +11,13 @@ function once(key, start) {
   return inFlight.get(key);
 }
 const tmdb = (path, query) => once(`tmdb ${path}${JSON.stringify(query ?? {})}`, () => invoke('tmdb', { path, query }));
-const traktGet = path => once(`trakt ${path}`, () => invoke('trakt', { method: 'GET', path, body: null }));
+function traktGet(path) {
+  // Request certificates with the existing page, never a lookup per search hit or calendar entry.
+  if (restricted() && /^\/(search\/(movie|show)\?|calendars\/|sync\/(playback|progress)\/|movies\/boxoffice)/.test(path) && !path.includes('extended=')) {
+    path = addQuery(path, 'extended=full');
+  }
+  return once(`trakt ${path}`, () => invoke('trakt', { method: 'GET', path, body: null }));
+}
 const trakt = (method, path, body) => invoke('trakt', { method, path, body });
 
 let user = null;      // Trakt /users/settings, null when signed out
@@ -62,6 +68,7 @@ const forMode = (media, show, movie) => ({ media, show, movie })[getMode()];
 let searchOnly = null;
 const getSearchMode = () => searchOnly ?? getMode();
 function setSearchMode(m) {
+  if (build.store && m === 'list') return;
   searchOnly = MODES.includes(m) ? null : m;
   if (!searchOnly) saveMode(m);
   route({ soft: true });
@@ -103,7 +110,7 @@ function setActiveFilters(filters) {
 }
 const saveDefaultFilters = f => { try { localStorage.setItem('filters-default', JSON.stringify(keepHidden(savedDefaultFilters(), f))); } catch {} };
 const defaultFiltersHere = () => Object.fromEntries(Object.entries(savedDefaultFilters()).filter(([k]) => filterApplies(k)));
-const withFilters = path => addQuery(path, filterQuery(activeFilters()));
+const withFilters = path => addQuery(path, filterQuery(activeFilters(), build.store));
 // The local rating sort and filters on this page.
 const currentRank = () => usableRank(rankSpec(activeFilters()), usableRating);
 // Trakt's own sort orders, where a page has them (`bar.sorts`). Each page remembers its choice until the app closes,
@@ -128,15 +135,29 @@ function rememberServer(type, id, source) {
   try { localStorage.setItem('server-for', JSON.stringify(memory)); } catch {}
 }
 // From Rust: whether this is the Store build, and whether Nanocrowd ("Deep recommendations") is on.
-let build = { store: false, nanocrowd: true };
+const restricted = () => build.store && !build.expanded;
+const norm = (x, type) => build.pending || build.store && !storeAllows(x?.movie ?? x?.show ?? x, build.expanded) ? null : normalizeTitle(x, type);
+const contentNotice = 'Hidden by the Store content filter. See Settings for higher-rated content.';
+function titleData(type, id, details = false) {
+  if (!build.store) return tmdb(`/${type}/${id}`, details ? { append_to_response: 'external_ids,videos,credits' } : undefined);
+  if (!['movie', 'tv'].includes(type) || !Number.isSafeInteger(id) || id < 1) throw new Error(contentNotice);
+  const ratings = type === 'tv' ? 'content_ratings' : 'release_dates';
+  return tmdb(`/${type}/${id}`, { append_to_response: 'external_ids,videos,credits,' + ratings });
+}
+
+let build = { store: false, nanocrowd: true, pending: true };
 // Guessing would be worse than stopping: the Store build's defaults (the demo server, Nanocrowd off, the trailer
 // window) differ, so a second failure is thrown for start-up to show.
 const refreshBuild = async () => {
   build = await retryOnce(() => invoke('build_info'));
+  if (build.store) {
+    try { build.expanded = localStorage.getItem('store-expanded') === 'yes'; } catch { build.expanded = false; }
+  }
   if (build.ubol) {
     build.blockerWanted = build.ubol !== 'off';
     if (build.ubol === 'failed') toast(blockerStatus(build.ubol, true));
   }
+  if (build.store) document.querySelectorAll('[data-nav="lists/liked"], [data-nav="lists/shared"]').forEach(a => a.remove());
   showNanocrowd();
 };
 // Vibes lists only Nanocrowd's films, so its rail item goes while Nanocrowd is off.

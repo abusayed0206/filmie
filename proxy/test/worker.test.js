@@ -101,7 +101,7 @@ test('browsers go to the website, with nothing carried over', async () => {
 });
 
 test('unsigned, forged, stale, unknown-key and replayed calls are refused before cache or upstream', async () => {
-  store.set('https://nanocrowd-proxy.cache/v1/catalog', '{"v":1,"data":[]}');
+  store.set('https://nanocrowd-proxy.cache/recommendations-only/v1/catalog', '{"v":1,"data":[]}');
   const other = generateKeyPairSync('ed25519').privateKey;
   const now = Math.floor(Date.now() / 1000);
   const refused = [
@@ -151,7 +151,7 @@ test('a title keeps only what the app shows, and never the token', async () => {
   const body = JSON.parse(text);
   assert.equal(body.v, 1);
   assert.match(body.source, /Nanocrowd/);
-  assert.deepEqual(Object.keys(body.data), ['imdbId', 'crowdRating', 'crowdSize', 'keywords', 'mostLikeTitles']);
+  assert.deepEqual(Object.keys(body.data), ['imdbId', 'keywords', 'mostLikeTitles']);
   assert.equal(body.data.imdbId, 'tt1375666');
   assert.equal(body.data.keywords.length, 20);
   assert.deepEqual(body.data.keywords[0], { term: 'word0', fpm: 100 });
@@ -164,7 +164,7 @@ test('a title keeps only what the app shows, and never the token', async () => {
 
 test('tiers and the catalog are projected too, and a missing title is null', async () => {
   const tier = (await (await get('/v1/tiers/western')).json()).data;
-  assert.deepEqual(tier, { subtierList: [{ subtier: 'dusty' }], titleList: [{ imdbId: 'tt0105695', crowdRating: 3.8, crowdSize: 4.5 }] });
+  assert.deepEqual(tier, { subtierList: [{ subtier: 'dusty' }], titleList: [{ imdbId: 'tt0105695' }, { imdbId: 'tt2' }] });
   const catalog = (await (await get('/v1/catalog')).json()).data;
   assert.deepEqual(catalog, [{ title: 'Inception (2010)', ncTitleId: 20000 }]);
   assert.equal((await (await get('/v1/titles/5')).json()).data, null);

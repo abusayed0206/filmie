@@ -138,17 +138,18 @@ async function showTitle(type, id, season = null) {
   const tt = traktType(type);
   const none = e => { console.warn('Trakt lookup failed', e); return null; };
   const [d, t] = await Promise.all([
-    tmdb(`/${type}/${id}`, { append_to_response: 'external_ids,videos,credits' }),
+    titleData(type, id, true),
     traktGet(`/search/tmdb/${id}?type=${tt}`).then(r => {
       const found = r[0]?.[tt];
       return found ? traktGet(`/${tt}s/${found.ids.trakt}?extended=full`) : null;
     }).catch(none),
   ]);
   if (token !== routeToken) return;
+  if (build.store && !storeTitleAllowed(d, t, build.expanded)) throw new Error(contentNotice);
   const name = d.title ?? d.name;
   const imdb = d.external_ids?.imdb_id;
   const trailerKey = pickTrailer(d.videos?.results)?.key ?? youtubeKey(t?.trailer);
-  const trailerLink = trailerKey && videoLink(trailerKey, `${name}: Trailer`);
+  const trailerLink = !restricted() && trailerKey && videoLink(trailerKey, `${name}: Trailer`);
   const q = encodeURIComponent(name);
   const links = [
     t && ['Trakt', `https://app.trakt.tv/${tt}s/${encodeURIComponent(t.ids.slug)}`],
@@ -166,7 +167,7 @@ async function showTitle(type, id, season = null) {
   const credits = type === 'movie'
     ? ['Directed by', (d.credits?.crew ?? []).filter(c => c.job === 'Director')]
     : ['Created by', d.created_by ?? []];
-  const people = credits[1].slice(0, 2);
+  const people = restricted() ? [] : credits[1].slice(0, 2);
   const length = runtimeText(t?.runtime ?? d.runtime);
   const airing = t?.status ?? d.status;
   const line = [yearOf(d), length, type === 'tv' && (t?.aired_episodes ?? d.number_of_episodes) && `${t?.aired_episodes ?? d.number_of_episodes} episodes`, t?.certification, statusText(t?.genres?.[0] ?? d.genres?.[0]?.name), airing && !/^released$/i.test(airing) && statusText(airing)].filter(Boolean);
@@ -237,7 +238,7 @@ async function showTitle(type, id, season = null) {
 
   // Nanocrowd: what viewers say the title is about, titles that feel like it, and its audience rating. Its catalog
   // holds movies and shows, and spells titles without accents.
-  const vibes = build.nanocrowd && imdb && yearOf(d)
+  const vibes = !restricted() && build.nanocrowd && imdb && yearOf(d)
     ? invoke('nanocrowd_title_info', { title: plainTitle(name), year: +yearOf(d), imdbId: imdb }).catch(e => { console.warn(e); return null; })
     : null;
   titleRatings($('title-ratings'), { type, id, imdb, name, year: yearOf(d), t, d, links, info: vibes });
@@ -252,7 +253,7 @@ async function showTitle(type, id, season = null) {
   const into = $('title-rows');
   const seasons = type === 'tv' ? await seasonRail({ d, id, t, into, season, next }) : null;
   if (token !== routeToken) return;
-  const cast = d.credits?.cast?.slice(0, 20) ?? [];
+  const cast = restricted() ? [] : d.credits?.cast?.filter(c => !build.store || c.adult === false).slice(0, 20) ?? [];
   // One row of similar titles from both Nanocrowd (titles it knows) and Trakt's Related, taking turns, each title once.
   // A show's similar titles in Nanocrowd are shows, and a movie's are movies.
   const fromTrakt = async () => t ? (await traktGet(`${base}/related?limit=20&extended=full`)).map(x => norm(x, tt)).filter(Boolean) : [];
@@ -266,7 +267,7 @@ async function showTitle(type, id, season = null) {
   const rows = renderRows([
     cast.length && { id: 'cast', title: 'Cast', load: async () => cast.map(personCard).join('') },
     similar && { id: 'similar', title: 'More like this', bright: true, load: similar },
-    t && { id: 'lists', title: 'Lists', kind: 'list', load: async () => (await traktGet(`${base}/lists/personal/popular?limit=10`)).map(publicListCard).join('') },
+    !build.store && t && { id: 'lists', title: 'Lists', kind: 'list', load: async () => (await traktGet(`${base}/lists/personal/popular?limit=10`)).map(publicListCard).join('') },
   ], into);
   await rows;
 }
@@ -350,10 +351,12 @@ function episodeDrawer({ id, season, e, watched, name, onChange }) {
 
 // ---------- people. Cast comes from TMDB, so a person's address is their TMDB id.
 async function showPerson(id) {
+  if (restricted()) throw new Error(contentNotice);
   const token = routeToken;
   const none = () => null;
   const [photo, found] = await Promise.all([tmdb(`/person/${id}`).catch(none), traktGet(`/search/tmdb/${id}?type=person`).catch(none)]);
   if (token !== routeToken) return;
+  if (build.store && photo?.adult !== false) throw new Error(contentNotice);
   const slug = found?.[0]?.person?.ids?.trakt;
   const p = slug ? await traktGet(`/people/${slug}?extended=full`).catch(none) : null;
   if (token !== routeToken) return;

@@ -432,14 +432,16 @@ async fn card_entry(s: &trakt::State, kind: &str, id: u64) -> Result<Value, Stri
     let fetch = async {
         let _turn = TURNS.acquire().await.map_err(|e| e.to_string())?;
         match tmdb_fetch(s, &path, &query).await {
+            Ok(d) if STORE && d["adult"].as_bool() != Some(false) => Ok(json!({})),
             Ok(d) => Ok(art_of(&d)),
             // Gone from TMDB, so remember that rather than asking again for every card.
             Err(e) if e.starts_with("404") => Ok(json!({})),
             Err(e) => Err(e),
         }
     };
-    // "card", not the older "art": those entries have no rating.
-    s.db.through(&format!("card {kind} {id}"), 30 * 86_400, false, fetch).await
+    // Never serve Store artwork cached before the adult flag was checked.
+    let prefix = if STORE { "screened-card" } else { "card" };
+    s.db.through(&format!("{prefix} {kind} {id}"), 30 * 86_400, false, fetch).await
 }
 
 /// What the page can't know by itself: whether this is the Store build, and whether Nanocrowd is on.
@@ -455,6 +457,18 @@ async fn build_info(app: tauri::AppHandle) -> Value {
     info
 }
 
+// The trailer has its own window, so reloading Settings alone would leave it playing.
+#[tauri::command]
+async fn trailer_close(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(mobile)]
+    let _ = app;
+    #[cfg(desktop)]
+    if let Some(old) = app.get_webview_window("trailer") {
+        old.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Plays a YouTube video in a window of its own, whose WebView2 profile runs no extensions and no INJECT_PLAYER, so
 /// YouTube's player plays exactly as YouTube serves it. The window holds only `trailer.html` with YouTube's iframe,
 /// has no IPC (capabilities name only "main", and `may_invoke` refuses it the app's commands), stays on trailer.html,
@@ -468,9 +482,7 @@ async fn trailer_open(app: tauri::AppHandle, key: String, title: String) -> Resu
     return Err(format!("no trailer window on this platform for {title}"));
     #[cfg(desktop)]
     {
-        if let Some(old) = app.get_webview_window("trailer") {
-            old.destroy().map_err(|e| e.to_string())?;
-        }
+        trailer_close(app.clone()).await?;
         let main = app.get_webview_window("main").ok_or("no main window")?;
         let dir = variant_dir(app.path().app_local_data_dir().map_err(|e| e.to_string())?, STORE).join("Trailer");
         let handle = app.clone();
@@ -574,6 +586,7 @@ pub fn run() {
             art,
             build_info,
             trailer_open,
+            trailer_close,
             trakt::trakt,
             trakt::device_start,
             trakt::device_poll,

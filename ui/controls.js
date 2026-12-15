@@ -45,6 +45,7 @@ function modal({ title, body = '', actions = [], onClose }) {
 // A YouTube video in its own dialog. YouTube requires the Referer it gets from this policy, and that nothing covers the
 // player, so the title and buttons sit above it. Leaving the iframe in place would keep the sound going until it's removed.
 function playVideo(key, title) {
+  if (restricted()) return toast(contentNotice);
   if (!/^[\w-]+$/.test(key)) return;
   // The Store build plays it in a window of its own, whose profile runs no ad blocker, so YouTube's player is untouched.
   if (build.store && !isAndroid) return void invoke('trailer_open', { key, title: title ?? '' }).catch(toast);
@@ -309,7 +310,7 @@ async function openFilterDrawer() {
     return `<h3 class="filter-section">Ratings</h3>
       ${defs.map(def => rangeSlider(def, ratingLabel(def.rating), draft[def.key])).join('')}
       <label class="check"><input type="checkbox" data-keep-unrated${draft.rate_unrated === 'true' ? ' checked' : ''}>Keep titles with no rating to compare</label>
-      <p class="muted filter-hint">Filmie rates and orders up to the first ${RANK_POOL} titles of a page itself.${mdb.connected ? '' : ' For IMDb, Rotten Tomatoes, Metacritic and Letterboxd, provided via MDBList, <a href="#/settings/ratings">add your own MDBList key in Settings</a>.'}</p>`;
+      <p class="muted filter-hint">Filmie rates and orders up to the first ${RANK_POOL} titles of a page itself.${build.store || mdb.connected ? '' : ' For IMDb, Rotten Tomatoes, Metacritic and Letterboxd, provided via MDBList, <a href="#/settings/ratings">add your own MDBList key in Settings</a>.'}</p>`;
   };
   const traktSection = () => {
     const controls = tab === 'simple' ? shown.filter(f => !f.advancedOnly && !f.display).map(simpleControl) : shown.filter(f => !f.display).map(advancedControl);
@@ -338,7 +339,7 @@ async function openFilterDrawer() {
     track.style.setProperty('--b', (max - lo) / (hi - lo));
     setValue(def.key, `${min}-${max}`);
     // Advanced's one ratings slider also sets IMDb, which is out of 10, and Rotten Tomatoes.
-    if (def.key === 'ratings' && tab === 'advanced') {
+    if (!build.store && def.key === 'ratings' && tab === 'advanced') {
       setValue('imdb_ratings', `${min / 10}-${max / 10}`);
       setValue('rt_meters', `${min}-${max}`);
       setValue('rt_user_meters', `${min}-${max}`);

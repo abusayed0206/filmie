@@ -1,5 +1,5 @@
 // Filmie's demo server: the Store build's one default server. Every movie plays one openly licensed sample film and every
-// episode one sample episode, so the player can be tried without a server of one's own. Only /server/* reaches this code;
+// episode another sample film, so the player can be tried without a server of one's own. Only /server/* reaches this code;
 // everything else is served from public/ with _headers.
 
 const FILMS = {
@@ -12,9 +12,9 @@ const FILMS = {
     credit: 'Sample film: Big Buck Bunny &copy; 2008 Blender Foundation / <a target="_blank" rel="noopener" href="https://www.bigbuckbunny.org">www.bigbuckbunny.org</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Filmie\'s demo server plays this same film for every movie.',
   },
   tv: {
-    title: 'Pioneer One, season 1 episode 1',
-    sources: [['https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4', 'video/mp4']],
-    credit: 'Sample episode: Pioneer One, season 1 episode 1 &copy; 2010 Josh Bernhard and Bracey Smith, released through VODO, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>. Filmie\'s demo server plays this same episode for every show.',
+    title: 'Sintel',
+    sources: [['https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4', 'video/mp4']],
+    credit: 'Sample film: Sintel &copy; 2010 Blender Foundation / <a target="_blank" rel="noopener" href="https://durian.blender.org/">durian.blender.org</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Filmie\'s demo server plays this same film for every TV episode.',
   },
 };
 

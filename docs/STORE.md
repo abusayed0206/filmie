@@ -12,7 +12,7 @@ Product: **Filmie App** (the reserved name; inside the app it is still Filmie), 
    - [x] Where the data folders go and whether uninstalling removes them: tested, see [Test results](#test-results). PRIVACY.md matches.
    - [ ] The `filmie-store` entries stay in Credential Manager after uninstalling. If Windows removes them, drop the sentence saying they stay.
 4. **Start the submission** under the existing reservation, and confirm **Product identity** still matches the table in MSIX.md.
-5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt, Nanocrowd and MDBList is allowed; manual publishing (**Publish this submission manually**) for the first release.
+5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt and Nanocrowd is allowed; manual publishing (**Publish this submission manually**) for the first release.
 6. **Properties:** category **Entertainment**; privacy policy and support URLs from [Links](#links); system requirements: internet connection, Microsoft Edge WebView2 Runtime, a video server of your own. Declare no in-app purchases and no ads shown by the app itself.
 7. **Age ratings:** the IARC questionnaire, [suggested answers below](#age-rating-iarc).
 8. **Packages:** upload `Filmie-Store-x64.msix` unsigned. Partner Center reads the identity, version and `x64` from it. Fix any validation error before going on.
@@ -32,7 +32,7 @@ Product: **Filmie App** (the reserved name; inside the app it is still Filmie), 
 
 ## Why the app needs runFullTrust
 
-> Filmie is a Win32 desktop app built with Tauri: a native Rust executable that hosts Microsoft Edge WebView2. It runs as the signed-in user, without elevation, through Windows.FullTrustApplication. It needs full trust to run that executable and host WebView2 with a browser extension (uBlock Origin Lite) for its embedded video players, keep a local SQLite database of the user's history in its app data folder, keep optional Trakt sign-in tokens and an optional MDBList API key in Windows Credential Manager, and open approved HTTPS links in the default browser. It installs no services or drivers and does not update itself; updates come only through the Microsoft Store.
+> Filmie is a Win32 desktop app built with Tauri: a native Rust executable that hosts Microsoft Edge WebView2. It runs as the signed-in user, without elevation, through Windows.FullTrustApplication. It needs full trust to run that executable and host WebView2 with a browser extension (uBlock Origin Lite) for its embedded video players, keep a local SQLite database of the user's history in its app data folder, keep optional Trakt sign-in tokens in Windows Credential Manager, and open approved HTTPS links in the default browser. It installs no services or drivers and does not update itself; updates come only through the Microsoft Store.
 
 ## Listing
 
@@ -50,7 +50,7 @@ Check each sentence against the build before using it.
 >
 > A built-in demo server plays a free sample film for every title, so you can try the player at once. Real titles need your own server: add a compatible HTTPS server in Settings using the title's TMDB ID and, for shows, the season and episode number.
 >
-> Connect an optional Trakt account to see your watchlist, lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Extra ratings from MDBList need your own free API key.
+> Connect an optional Trakt account to see your watchlist, private lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Ratings come from TMDB and Trakt. Only private lists are available. In Settings under Playback, enable Allow higher-rated content to use your own servers or watch trailers.
 >
 > Filmie needs an internet connection and the Microsoft Edge WebView2 Runtime, which comes with Windows 11.
 >
@@ -61,14 +61,14 @@ Keep the TMDB and Trakt line: the app shows TMDB data and uses Trakt.
 **Product features** (up to 20, 200 characters each)
 
 1. Browse trending, popular and upcoming movies and TV shows
-2. Search movies, shows, people and lists
+2. Search movies and shows, plus people when higher-rated content is enabled
 3. Title pages with cast, seasons, episodes and similar titles
 4. Ratings from several sources side by side, plus Filmie's own combined score
 5. Sort and filter any list by rating
 6. Play from video servers you add yourself, with TMDB ID based links
 7. Picks the server that plays best when you have more than one
 8. Recently played list with your progress, kept on your PC
-9. Optional Trakt account: watchlist, lists, progress, history and stats
+9. Optional Trakt account: watchlist, private lists, progress, history and stats
 10. Mark titles watched by hand; nothing is tracked on its own
 11. Up next for the shows you are watching
 12. Calendar of upcoming episodes and releases
@@ -119,20 +119,23 @@ Optional: a 300×300 app tile icon for the listing.
 
 ## Age rating (IARC)
 
-Suggested answers. The questionnaire's wording changes, so answer for what the app can show, not only what it ships with, and keep the rating current with each update.
+Draft for the publisher. [Partner Center guidance](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/age-ratings) explains that category determines the follow-up questions. Use the live information icons and include the listing, samples, online features and optional content. IARC assigns ratings by market. Review those results before release and update answers when content or features change under [Store policies 11.7 and 11.11](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies).
 
-| Question | Answer | Why |
-|---|---|---|
-| Category | App (not a game), Entertainment / video | A browser for movie and TV information with a video player. |
-| Violence, sexual content, language, drugs, gambling made by the developer | No | The app's own interface has none of this. |
-| Shows content from other sources | Yes | TMDB titles, posters and overviews include adult themes, violence and language. Filmie never sends `include_adult`, so TMDB's default leaves adult-only titles out of search and discovery. |
-| Unrestricted internet or web content | Yes | It plays web pages from video servers the user adds, which Filmie does not control. |
-| Users interact or exchange content | Yes, if asked about user-generated content | Signed in, a user can create Trakt lists and notes, which Trakt may make public, and Search shows other users' public lists. There is no chat. |
-| Shares the user's location | No | |
-| Shares personal information with third parties | Yes, if asked broadly | Depending on settings and playback choices, title IDs can go to TMDB, Trakt, Nanocrowd, MDBList, the demo server and user servers. Nothing goes to other users. |
-| Digital purchases | No | |
+| If asked about | Draft response for the integrated Store build |
+|---|---|
+| Category | App, entertainment. Select the closest video or streaming option. Filmie browses movies and shows, tracks viewing and plays video. |
+| Online or externally supplied content | Yes. Trakt and TMDB supply text and images. The demo streams Big Buck Bunny and Sintel. Optional features include third-party metadata, YouTube trailers and user-configured web players. |
+| Violence and frightening material | Yes, including cartoon violence in Big Buck Bunny. Other works may contain realistic violence and disturbing themes. Review both samples and listing images for intensity and frequency. |
+| Language, sexual themes, substances and gambling | Online works can depict these. No gambling functionality, betting or intended sexually explicit material. Check how each question distinguishes developer-selected content from the online catalog. Verify both samples for dialogue and depictions before answering individual descriptors. |
+| Web access | Disclose user-entered server addresses and embedded third-party pages as potentially unrestricted web content. No general browsing address bar. Filmie cannot rate everything a remote page serves. |
+| Users interact or share content | No in-app public publishing, public list discovery or chat assumed. Verify final Store restrictions on lists and notes. Disclose private Trakt sync and possible interaction through external pages where covered. |
+| Location, purchases, ads and data | No location sharing feature, in-app purchases, paid random items or Filmie ad inventory. External players may show ads. Disclose account sync, viewing data and identifiers sent to enabled providers if asked about third-party data. |
 
-If IARC gives a rating lower than what the app can show, policy 11.11.3 expects filtered content by default with an opt-in. Filmie has no content filter. Decide before the first submission whether to add one.
+**Check the filter on a clean Store profile.** Settings > Playback > Allow higher-rated content starts off, including after Trakt sign-in. Cards use available US certificates (G, PG, TV-Y, TV-Y7, TV-Y7-FV, TV-G and TV-PG). Missing certificates can leave rows empty. Title and play routes check TMDB adult flags and US releases or TV ratings. Details also check Trakt. Try a family title with a US rating, an R title, a TV-MA show and an unrated title through Search, the command palette and direct links. Only original demo URLs may play by default, even with Auto or an edited demo entry.
+
+Opt in and recheck higher-rated and unrated titles, People, Recently played, Vibes with Deep recommendations enabled, trailers and a lawful custom server. Opt out with a trailer open. Check that the trailer closes, the app reloads and cached results and Back navigation respect the default again. The device preference provides no age verification or PIN.
+
+**Review limits.** Opt-in never authorizes pornography or sexually explicit content under 11.7. Adult flags and certificates can be incorrect, incomplete or stale. Artwork is screened using the parent record without individual image classification. External pages, ads and streams remain outside Filmie's editorial control. Review these risks and the demo against assigned market ratings before submission. Tighten defaults if needed. This section supersedes the older open-risk note about a missing filter.
 
 ## Notes for certification
 
@@ -146,8 +149,8 @@ No account is needed: browsing and playback work without signing in. Trakt sign-
 
 A demo server is built into this Store build, so playback works with nothing to set up. It plays
 openly licensed sample films for every title, streamed from the Internet Archive: Big Buck Bunny
-(2008, Blender Foundation, CC BY 3.0) for every movie and Pioneer One season 1 episode 1
-(Josh Bernhard and Bracey Smith, VODO, CC BY-NC-SA 3.0) for every episode. The page says so
+(2008, Blender Foundation, CC BY 3.0) for every movie and Sintel
+(2010, Blender Foundation, CC BY 3.0) for every episode. The page says so
 under the video. Real titles need the user's own server.
 
 Play a movie
@@ -189,15 +192,17 @@ Support: https://github.com/abusayed0206/filmie/issues
 The demo server is a Cloudflare Worker on the website, `site/src/worker.js`, answering only these routes:
 
 - `https://filmie.sayed.app/server/movie/{id}`: Big Buck Bunny, for any numeric id.
-- `https://filmie.sayed.app/server/tv/{id}/{season}/{episode}`: Pioneer One S1E1, for any numeric ids.
+- `https://filmie.sayed.app/server/tv/{id}/{season}/{episode}`: Sintel, for any numeric ids.
 - Anything else under `/server/`: 404. The old `/review/*` pages redirect there with a 301.
 
 Its media, each checked for 200/206 byte ranges:
 
 - `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes), with `https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm` (Wikimedia Commons, VP9 and Opus) as the fallback source
-- `https://archive.org/download/PioneerOneS01E01/Content/Pioneer.One.S01E01.REFIX.Xvid-VODO.mp4` (H.264 and AAC, 204 MB, 34 minutes)
+- `https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4` (Internet Archive transcode, H.264 and AAC, 564 x 240, 77 MB, 14 minutes 48 seconds)
 
-archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime.
+archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime. Use an episode under 29 minutes to check progress with Sintel.
+
+[Blender Foundation licenses Sintel](https://durian.blender.org/sharing/) and [Big Buck Bunny](https://peach.blender.org/about/) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which permits commercial reuse with attribution. Keep the full closing credits and the visible credit and license links. On 2026-12-15 all three sources returned HTTP 206. The [Sintel file](https://archive.org/details/Sintel) also returned bytes 1000000-1000010 of 77410288. The full download matched the Archive checksum, ffprobe confirmed the codecs and duration, and the closing credits were visible.
 
 Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in a browser and in the app. The site must stay deployed, from `store`, for the whole review and any resubmission.
 
@@ -214,14 +219,13 @@ These are recorded, not changed in the app. The owner decides.
 
 - **Name.** Owner's position: the app is listed as "Filmie App" by publisher abusayed.dev, and the owner believes it does not infringe. For the record, the IP review found similar marks: FILMZIE (US 6166524, WIPO 1529063), FILMII (US 6436560) and a service named Filmie at filmie.id.
 - **Nanocrowd data.** Ratings, vibes and similar titles come from Nanocrowd's undocumented API with no licence. Nanocrowd offers licensing.
-- **Rating providers.** Scores from IMDb, Rotten Tomatoes, Metacritic and Letterboxd, through MDBList, are shown with no display agreement with those providers.
+- **Rating providers.** Store ratings are limited to TMDB and Trakt. See [Store rights](STORE-RIGHTS.md) before restoring additional providers.
 - **Poster art in screenshots.** Resolved: the listing screenshots use invented titles and generated art, plus Big Buck Bunny (CC BY) in the player.
 - **YouTube trailers** use a separate extension-free WebView2 profile. Verify playback on an installed package with ad blocking enabled in the main window.
-- **TV sample.** Confirm Pioneer One S1E1’s CC BY-NC-SA 3.0 non-commercial condition fits the planned distribution before submission.
 
 ## Open risks for review
 
 - **10.2.2 and third-party content.** uBOL and the ad-removing player script stay by the owner's decision. If certification objects, the fallback is a Store build without them and, if asked, without the Auto server race (which opens the title on every added server in hidden frames).
 - **11.2 and 11.8.** Nanocrowd's API is undocumented and unapproved. TMDB and Trakt forbid use in apps that promote piracy (see `docs/PLAN.md`), so no listing text, screenshot or review note may suggest free access to commercial films.
-- **11.11.3.** See the age rating section: there is no content filter.
+- **11.11.3.** Check the default US certificate filter against each market’s assigned rating. It cannot classify external streams or individual images.
 - **Attribution.** Settings → About shows TMDB's approved logo (`ui/tmdb.svg`, unmodified, smaller than Filmie's own name) and notice, as the [TMDB FAQ](https://developer.themoviedb.org/docs/faq) asks, and the Trakt notice the [Trakt API use policy](https://github.com/trakt/trakt-api/blob/master/projects/developer/src/lib/guides/api-use-policy.md) requires. The Trakt logo is optional there and not used.

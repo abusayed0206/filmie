@@ -130,6 +130,9 @@ impl MdbState {
 /// Whether a key is saved, and the quota. `refresh` asks MDBList; without it this answers from memory.
 #[tauri::command]
 pub async fn mdblist_status(s: tauri::State<'_, State>, md: tauri::State<'_, MdbState>, refresh: bool) -> Result<Value, String> {
+    if crate::STORE {
+        return Ok(json!({ "connected": false }));
+    }
     let Some(key) = md.key().await else { return Ok(json!({ "connected": false })) };
     if refresh && let Err(e) = md.refresh_user(&s, &key, false).await {
         eprintln!("{e}");
@@ -140,6 +143,9 @@ pub async fn mdblist_status(s: tauri::State<'_, State>, md: tauri::State<'_, Mdb
 /// Checks a key with MDBList, then keeps it in Windows Credential Manager.
 #[tauri::command]
 pub async fn mdblist_set_key(s: tauri::State<'_, State>, md: tauri::State<'_, MdbState>, key: String) -> Result<Value, String> {
+    if crate::STORE {
+        return Err("MDBList is unavailable in this build".into());
+    }
     let key = key.trim().to_string();
     if key.len() < 8 || key.len() > 128 || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
         return Err("That doesn't look like an MDBList API key. Copy it from your MDBList preferences.".into());
@@ -190,8 +196,8 @@ pub async fn ratings(
     if items.iter().any(|it| it.kind != "movie" && it.kind != "tv") {
         return Err("bad kind".into());
     }
-    let from_mdb = if mdblist { mdblist_many(&s, &md, &items).await } else { HashMap::new() };
-    let on = nc.is_on();
+    let from_mdb = if mdblist && !crate::STORE { mdblist_many(&s, &md, &items).await } else { HashMap::new() };
+    let on = !crate::STORE && nc.is_on();
     let index = if on { nc.rating_index(&s).await.map_err(|e| eprintln!("{e}")).ok() } else { None };
     // Lookups that reach Nanocrowd wait their turn inside find_for_card; the rest answer from memory or the cache.
     // shortcut: the answer waits for the slowest lookup, so a first visit to a page of old titles the genre lists

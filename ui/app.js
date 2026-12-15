@@ -1,11 +1,16 @@
 // The player page, then the router and start-up.
 Object.assign(pages, {
   async play(type, id, s, e) {
-    const sources = getSources();
+    const sources = playbackSources(getSources(), restricted());
     [id, s, e] = [+id, +s, +e];
     const token = routeToken;
+    if (!sources.length && restricted()) {
+      app.innerHTML = '<div class="page"><p>Custom servers require higher-rated content to be enabled.</p><a class="btn" href="#/settings">Settings</a></div>';
+      return;
+    }
     if (!sources.length) {
-      const d = await tmdb(`/${type}/${id}`).catch(() => null);
+      const d = await titleData(type, id).catch(() => null);
+      if (build.store && !storeTitleAllowed(d, null, build.expanded)) throw new Error(contentNotice);
       if (token !== routeToken) return;
       const name = d?.title ?? d?.name;
       const what = type === 'tv' && name ? `${name}, S${s}E${e}` : name;
@@ -21,7 +26,13 @@ Object.assign(pages, {
     }
     const { server, auto, remembered, pool } = serverChoice(sources, getServer(sources.length), getAutoServer(), rememberedServer(type, id));
     const tt = traktType(type);
-    const d = await tmdb(`/${type}/${id}`);
+    const d = await titleData(type, id);
+    if (build.store && !storeTitleAllowed(d, null, build.expanded)) {
+      if (token !== routeToken) return;
+      document.body.classList.remove('playing');
+      app.innerHTML = `<div class="page"><p>${contentNotice}</p><a class="btn" href="#/">Home</a> <a class="btn" href="#/settings">Settings</a></div>`;
+      return;
+    }
     const next = type === 'tv' ? episodeAfter(d, s, e) : null;
     const episode = type === 'tv' ? (await tmdb(`/tv/${id}/season/${s}`).catch(() => null))?.episodes?.find(x => x.episode_number === e) : null;
     if (token !== routeToken) return;
@@ -316,7 +327,7 @@ Object.assign(pages, {
 });
 
 // With no server to play, this is an ordinary page and keeps the rail and top bar.
-const showsPlayer = page => page === 'play' && getSources().length > 0;
+const showsPlayer = page => page === 'play' && playbackSources(getSources(), restricted()).length > 0;
 pages.play.bar = () => showsPlayer('play') ? {} : { title: 'Play', back: true };
 
 // ---------- router
@@ -372,7 +383,7 @@ function setBar(next = {}) {
   if (center.dataset.shown !== shown) {
     center.dataset.shown = shown;
     center.innerHTML = shown === 'bar' ? segmented('mode', MODE_OPTIONS, getMode(), setMode, 'Media type')
-      : shown === 'search' ? segmented('search-mode', SEARCH_OPTIONS, getSearchMode(), setSearchMode, 'Search for') : '';
+      : shown === 'search' ? segmented('search-mode', SEARCH_OPTIONS.filter(o => !build.store || o.value !== 'list'), getSearchMode(), setSearchMode, 'Search for') : '';
   } else if (shown) center.querySelector(`input[value="${shown === 'search' ? getSearchMode() : getMode()}"]`).checked = true;
   updateFilterButton();
   // A phone page with no mode switch, back button or list controls does not need the bar at all.
@@ -387,6 +398,7 @@ addEventListener('scroll', () => document.body.classList.toggle('scrolled', scro
 // soft: refresh this page in place, for changes the user didn't navigate to. It renders into a hidden copy,
 // which comes first in the document so the pages' getElementById calls find it, then swaps in one step.
 async function route({ soft = false } = {}) {
+  if (build.pending) return;
   const token = ++routeToken;
   nowPlaying = null;
   document.getElementById('soft-render')?.remove();

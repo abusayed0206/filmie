@@ -10,7 +10,7 @@ const STORE_SOURCES = [{
   name: 'Demo (free sample film)',
   movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}',
   tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}',
-  note: 'Plays Big Buck Bunny (CC BY) for movies and Pioneer One S1E1 (CC BY-NC-SA) for TV, so you can try the player. Add your own server to play the real title.',
+  note: 'Plays Big Buck Bunny (CC BY) for movies and Sintel (CC BY) for TV, so you can try the player. Add your own server to play the real title.',
 }];
 // By its id, or by its address for a demo saved or edited before it had one.
 const isDemo = s => s?.id === 'demo' || String(s?.movie ?? '').startsWith(DEMO_SERVER);
@@ -136,7 +136,32 @@ function episodeAfter(show, s, e) {
 }
 
 // Trakt items come bare ({title, ids}) or wrapped ({movie}, {show}, {type, movie}). Returns null without a TMDB id.
-function norm(x, bareType) {
+// US certificates are a screening signal, independent of Filmie's eventual IARC ratings.
+function storeAllows(item, expanded) {
+  if (!item || item.adult || item.genres?.includes('adult')) return false;
+  const cert = String(item.certification ?? '').trim().toUpperCase();
+  return ['G', 'PG', 'TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG'].includes(cert)
+    || (expanded && ['', 'NR', 'UNRATED', 'PG-13', 'R', 'TV-14', 'TV-MA'].includes(cert));
+}
+
+function storeTitleAllowed(d, t, expanded) {
+  if (d?.adult !== false || (t && !storeAllows(t, true))) return false;
+  const us = rows => (rows ?? []).filter(r => r.iso_3166_1 === 'US');
+  const certs = [
+    t?.certification,
+    ...us(d.release_dates?.results).flatMap(r => r.release_dates.map(x => x.certification)),
+    ...us(d.content_ratings?.results).map(x => x.rating),
+  ].filter(Boolean);
+  return certs.length ? certs.every(certification => storeAllows({ certification }, expanded)) : expanded;
+}
+
+function playbackSources(sources, restricted) {
+  // A saved demo ID alone proves nothing about its editable URLs.
+  const demo = STORE_SOURCES[0];
+  return restricted ? (sources.some(s => s.movie === demo.movie && s.tv === demo.tv) ? [demo] : []) : sources;
+}
+
+function normalizeTitle(x, bareType) {
   // /media/popular returns bare items with no type, and only shows have aired_episodes.
   const tt = x?.movie ? 'movie' : x?.show ? 'show' : x?.aired_episodes !== undefined ? 'show' : bareType;
   const m = x?.movie ?? x?.show ?? x;
@@ -340,7 +365,8 @@ const ratingSource = key => RATING_SOURCES.find(s => s.key === key);
 const freeRating = key => !!ratingSource(key)?.free;
 // Whether a source can be offered at all: Nanocrowd only while its switch is on, and the sources only MDBList provides
 // only with the person's own key.
-function ratingUsable(key, { mdb = false, nanocrowd = true } = {}) {
+function ratingUsable(key, { mdb = false, nanocrowd = true, store = false } = {}) {
+  if (store) return key === 'tmdb' || key === 'trakt';
   const src = ratingSource(key);
   return !!src && (key === 'nanocrowd' ? nanocrowd : !!src.free || mdb);
 }
@@ -363,7 +389,7 @@ function ratingsOf(raw, extra = {}) {
     out[key] = { value: v, score: Math.round(v / max * 1000) / 10, ...(votes ? { votes } : {}) };
   };
   put('nanocrowd', raw?.nanocrowd?.rating);
-  const m = raw?.mdblist;
+  const m = extra.store ? null : raw?.mdblist;
   for (const src of RATING_SOURCES.filter(s => s.mdb)) {
     const r = src.mdb.map(name => m?.ratings?.[name]).find(Boolean);
     // Batch answers can give Letterboxd out of 10 rather than 5.
@@ -375,7 +401,7 @@ function ratingsOf(raw, extra = {}) {
   if (!out.tmdb && extra.tmdbVotes) put('tmdb', extra.tmdb * 10, extra.tmdbVotes);
   // Filmie's own combined score. Trakt's terms allow one only labeled as Filmie's and naming its sources: `from` does.
   const from = Object.keys(out).filter(k => k !== 'mdblist');
-  if (from.length) {
+  if (from.length && (!extra.usable || extra.usable('filmie'))) {
     const avg = from.reduce((n, k) => n + out[k].score, 0) / from.length;
     out.filmie = { value: Math.round(avg), score: Math.round(avg * 10) / 10, from };
   }
@@ -500,7 +526,7 @@ function cleanFilters(filters) {
 }
 
 // Commas separate multiple values in Trakt's query strings, so they stay readable.
-const filterQuery = filters => Object.entries(cleanFilters(filters)).filter(([k]) => !filterDef(k).local)
+const filterQuery = (filters, store = false) => Object.entries(cleanFilters(filters)).filter(([k]) => !filterDef(k).local && !(store && filterDef(k).alias))
   .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`).join('&');
 const filterCount = filters => Object.keys(cleanFilters(filters)).filter(k => !filterDef(k).alias).length;
 const addQuery = (path, query) => query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path;
@@ -579,4 +605,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, blockerStatus, retryOnce, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingUsable, defaultCardRating, ratingLabel, usableRank, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, defaultSources, blockerStatus, retryOnce, isDemo, serverChoice, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm: normalizeTitle, storeAllows, storeTitleAllowed, playbackSources };

@@ -9,8 +9,8 @@
 | Route | Upstream | Answer (`data`) | Cached |
 |---|---|---|---|
 | `GET /v1/catalog` | `/api/titlesearch/` | `[{ title, ncTitleId }]` | 6 hours |
-| `GET /v1/titles/<1–9 digits>` | `/api/titles/<id>` | `{ imdbId, crowdRating, crowdSize, keywords: [{ term, fpm }] ≤20, mostLikeTitles: [{ title, year }] ≤20 }`, or `null` | 1 hour |
-| `GET /v1/tiers/<one of the 25 genres>` | `/api/tiers/<genre>` | `{ subtierList: [{ subtier }], titleList: [{ imdbId, crowdRating, crowdSize }] ≤1000 }` | 1 hour |
+| `GET /v1/titles/<1–9 digits>` | `/api/titles/<id>` | `{ imdbId, keywords: [{ term, fpm }] ≤20, mostLikeTitles: [{ title, year }] ≤20 }`, or `null` | 1 hour |
+| `GET /v1/tiers/<one of the 25 genres>` | `/api/tiers/<genre>` | `{ subtierList: [{ subtier }], titleList: [{ imdbId }] ≤1000 }` | 1 hour |
 
 Every answer is `{ "v": 1, "source": "Nanocrowd (nanocrowd.com)", "data": ... }`. `v` is the schema version, and the app refuses any other. Errors are `{ "v": 1, "error": "<code>" }` and never include anything from upstream.
 
@@ -52,7 +52,7 @@ All commands run from the repo root, signed in with `npx wrangler@4.173.1 login`
 
 ## Privacy wording (for PRIVACY.md and the Store listing, if the proxy ships)
 
-> With Deep recommendations turned on, the Microsoft Store version of Filmie gets Nanocrowd's vibes, similar titles and audience ratings through Filmie's own server at recommender.sayed.app, run on Cloudflare Workers, instead of from Nanocrowd directly. Each request names only a Nanocrowd title number, one of Nanocrowd's genre words, or the whole title list. It is signed with a key your installation created, and only the public half of that key is registered with the server. The server keeps no request logs. It remembers each request's one-time number for two minutes, to refuse repeats, and counts requests per key for one minute, to limit abuse. It caches Nanocrowd's public answers for up to six hours, and never anything about you. Cloudflare handles your connection under its own privacy policy. With Deep recommendations off, nothing is sent.
+> With Deep recommendations turned on, the Microsoft Store version of Filmie gets Nanocrowd's vibes and similar titles through Filmie's own server at recommender.sayed.app, run on Cloudflare Workers, instead of from Nanocrowd directly. Each request names only a Nanocrowd title number, one of Nanocrowd's genre words, or the whole title list. It is signed with a key your installation created, and only the public half of that key is registered with the server. The server keeps no request logs. It remembers each request's one-time number for two minutes, to refuse repeats, and counts requests per key for one minute, to limit abuse. It caches Nanocrowd's public answers for up to six hours, and never anything about you. Cloudflare handles your connection under its own privacy policy. With Deep recommendations off, nothing is sent.
 
 ## Checked live on 2026-12-15
 

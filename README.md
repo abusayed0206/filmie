@@ -8,7 +8,7 @@ Filmie is a lightweight app for Windows and Android, for browsing movies and TV 
 
 **[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
-> **Filmie supplies only two Store demo samples, Big Buck Bunny and Pioneer One S1E1.** The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server that plays free, openly licensed sample films for every title, so the player can be tried. Otherwise Filmie only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
+> **Filmie supplies only two Store demo samples, Big Buck Bunny for movies and Sintel for TV episodes.** The direct download and the Android app include no video servers. The Microsoft Store version includes one demo server that plays free, openly licensed sample films for every title, so the player can be tried. Otherwise Filmie only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
 <p align="center">
   <img src="site/public/shots/home-1440.webp" width="900" alt="Filmie's Home page with Continue Watching and Start Watching rows">
@@ -41,9 +41,9 @@ The player shots show [Big Buck Bunny](https://peach.blender.org), an open film 
 - **Browse:** trending, releases, anticipated, popular and more charts, switching between Media, Shows and Movies, with filters for genre, decade, runtime, rating and more.
 - **Find anything:** press **Ctrl+K** to jump to a page or title, or search movies, shows, people and lists.
 - **See the details:** seasons and episodes, cast and person pages, and one More like this row that mixes Nanocrowd's similar titles with Trakt's Related.
-- **See the ratings:** Store cards default to TMDB. Other builds default to Nanocrowd. Add your own free [MDBList](https://mdblist.com/preferences/#api) key in Settings for IMDb, Rotten Tomatoes (critics and audience), Metacritic, and Letterboxd, plus the Filmie score, the average of them all. Settings shows how many MDBList requests are left today.
+- **See the ratings:** The Store test build uses TMDB and Trakt. Other builds default to Nanocrowd and let you add your own free [MDBList](https://mdblist.com/preferences/#api) key in Settings for IMDb, Rotten Tomatoes (critics and audience), Metacritic, and Letterboxd, plus the Filmie score, the average of them all. Settings shows how many MDBList requests are left today.
 - **Sort and filter by rating:** order any page or row of titles, Home included, by any of those ratings, or keep only the ones within a range, such as IMDb 7.5 and up. The sort menu sits in the top bar on every page, the ranked titles are numbered, and a rating from few votes counts for less, as on IMDb's Top 250. It all happens on your PC, over the first 300 titles of a page.
-- **Browse by vibe:** In the Store app, enable Deep recommendations to use Nanocrowd and Vibes. Nanocrowd's genres with the mood words viewers use for them, plus each movie's and show's vibe tags and titles that feel like it.
+- **Browse by vibe:** In the Store test build, Vibes requires manual enrollment, Deep recommendations and higher-rated content enabled. Nanocrowd's genres with the mood words viewers use for them, plus each movie's and show's vibe tags and titles that feel like it.
 - **Track with Trakt:** continue watching, calendar, watchlist, history, library, progress, your lists, ratings, favorites, notes and recommendations.
 - **See your stats:** totals, top genres, ratings, activity and a watching streak, worked out on your device with no VIP needed. They work offline too.
 - **Stay in control:** nothing is marked as watched until you ask, with no check-ins or scrobbling.

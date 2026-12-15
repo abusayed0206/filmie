@@ -3,6 +3,83 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { blockerStatus, rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
+test('Store shows only direct ratings even with saved keys, deep recommendations and stale results', () => {
+  const { ratingUsable } = require('../ui/lib.js');
+  const usable = key => ratingUsable(key, { store: true, mdb: true, nanocrowd: true });
+  assert.deepEqual(RATING_SOURCES.map(s => s.key).filter(usable).sort(), ['tmdb', 'trakt']);
+  const raw = { nanocrowd: { rating: 5 }, tmdb: { rating: 6, votes: 100 }, mdblist: { ratings: { trakt: { value: 95, votes: 100 } } } };
+  const result = ratingsOf(raw, { store: true, usable, trakt: 7, traktVotes: 100 });
+  assert.deepEqual(Object.keys(result).sort(), ['tmdb', 'trakt']);
+  assert.equal(result.trakt.value, 70);
+  const filters = { ratings: '30-100', imdb_ratings: '3-10', rt_meters: '30-100' };
+  assert.deepEqual(filterQuery(filters, true), filterQuery({ ratings: '30-100' }));
+});
+
+test('Store rejects shared list links and only sets privacy on creation', async () => {
+  const calls = [];
+  const form = { querySelector: () => ({ value: 'sample', focus() {} }) };
+  const ctx = {
+    pages: {}, app: {}, build: { store: true }, document: { addEventListener() {} }, esc,
+    drawer({ body }) {
+      assert.doesNotMatch(body, /list-privacy/);
+      return { querySelector: () => form, close() {} };
+    },
+    trakt: async (...args) => calls.push(args), toast() {}, route() {},
+  };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(`${__dirname}/../ui/pages-me.js`, 'utf8'), ctx);
+  for (const scope of ['public', 'user']) {
+    await ctx.pages.list('1', scope);
+    assert.match(ctx.app.innerHTML, /private lists/);
+  }
+  for (const list of [null, { ids: { trakt: 1 }, privacy: 'private' }]) {
+    ctx.openListForm(list);
+    await form.onsubmit({ preventDefault() {} });
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][2].privacy, 'private');
+  assert.equal(Object.hasOwn(calls[1][2], 'privacy'), false);
+});
+
+const { storeAllows, storeTitleAllowed, playbackSources, defaultSources: storeDefaults } = require('../ui/lib.js');
+
+test('Store screens cards before display, including unknown and adult certificates', () => {
+  for (const certification of ['PG', 'G', 'TV-Y7', 'tv-pg']) assert.ok(storeAllows({ certification }, false));
+  for (const certification of ['R', 'TV-MA', 'TV-14', 'PG-13', undefined, 'NR']) {
+    assert.ok(!storeAllows({ certification }, false));
+    assert.ok(storeAllows({ certification }, true));
+  }
+  for (const item of [{ adult: true }, { genres: ['adult'] }, { certification: 'NC-17' }, { certification: 'X' }]) {
+    assert.ok(!storeAllows(item, true));
+  }
+});
+
+test('Store title and playback checks use US releases and reject conflicting ratings and adult flags', () => {
+  const film = { adult: false, release_dates: { results: [
+    { iso_3166_1: 'US', release_dates: [{ certification: 'PG' }] },
+    { iso_3166_1: 'GB', release_dates: [{ certification: '15' }] },
+  ] } };
+  assert.ok(storeTitleAllowed(film, null, false));
+  assert.ok(!storeTitleAllowed(film, { certification: 'R' }, false));
+  assert.ok(!storeTitleAllowed({ ...film, adult: true }, null, true));
+  assert.ok(!storeTitleAllowed({}, null, true));
+  assert.ok(!storeTitleAllowed({ adult: false }, null, false));
+  const series = { adult: false, content_ratings: { results: [{ iso_3166_1: 'US', rating: 'TV-MA' }] } };
+  assert.ok(!storeTitleAllowed(series, null, false));
+  assert.ok(storeTitleAllowed(series, null, true));
+  film.release_dates.results[0].release_dates.push({ certification: 'NC-17' });
+  assert.ok(!storeTitleAllowed(film, null, true));
+});
+
+test('Store default playback allows only the exact demo templates, including Auto candidates', () => {
+  const [demo] = storeDefaults(true);
+  for (const kind of ['movie', 'tv']) {
+    const edited = { ...demo, [kind]: demo[kind] + '?changed' };
+    assert.deepStrictEqual(playbackSources([edited], true), []);
+    assert.deepStrictEqual(playbackSources([edited, demo], true), [demo]);
+    assert.deepStrictEqual(playbackSources([edited, demo], false), [edited, demo]);
+  }
+});
+
 test('Store ad blocking reports the running extension separately from the next-launch preference', () => {
   assert.match(blockerStatus('failed', true), /Ads may load/);
   assert.match(blockerStatus('off', true), /off.*Restart/);
@@ -368,6 +445,7 @@ test('only the Store build starts with the demo server, in the shape Settings sa
   assert.equal(fillTemplate(demo.movie, { tmdb_id: 27205 }), 'https://filmie.sayed.app/server/movie/27205');
   assert.equal(fillTemplate(demo.tv, { tmdb_id: 1396, season: 5, episode: 14 }), 'https://filmie.sayed.app/server/tv/1396/5/14');
   assert.match(demo.note, /Big Buck Bunny/);
+  assert.match(demo.note, /Sintel \(CC BY\) for TV/);
   // Settings can edit it like a server added by hand. The id doesn't survive that, but its address keeps it the demo.
   const { id, ...plain } = demo;
   assert.equal(id, 'demo');

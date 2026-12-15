@@ -261,7 +261,7 @@ async function renderGrid(into, { load, card, pageSize = 100, cls = '', filtered
     const before = grid.children.length;
     grid.insertAdjacentHTML('beforeend', items.map(card).join(''));
     observeArt([...grid.children].slice(before));
-    done = items.length < pageSize;
+    done = items.length < pageSize || (restricted() && grid.children.length === before);
     // `card` may leave a whole page out, so an empty grid only means nothing once the pages run out.
     if (done && !grid.children.length) grid.outerHTML = filtered && filterCount(activeFilters()) ? FILTER_EMPTY : `<div class="row-empty"><p class="muted">${esc(empty)}</p></div>`;
   };
@@ -350,7 +350,7 @@ function openListPicker(it) {
   const d = drawer({ title: 'Add to list', body: '<p class="muted">Loading your lists…</p>' });
   const body = d.querySelector('.drawer-body');
   traktGet('/users/me/lists').then(lists => {
-    if (!lists.length) { body.innerHTML = '<p class="muted">You have no lists yet.</p>'; return; }
+    if (!lists.length) { body.innerHTML = build.store ? '<p class="muted">You have no private lists yet.</p>' : '<p class="muted">You have no lists yet.</p>'; return; }
     body.innerHTML = `<div class="list-picker">${lists.map(l => `<button type="button" class="btn" data-list="${l.ids.trakt}">${esc(l.name)}</button>`).join('')}</div>`;
     body.onclick = async ev => {
       const button = ev.target.closest('[data-list]');

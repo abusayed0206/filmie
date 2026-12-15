@@ -15,6 +15,8 @@ src-tauri/package.json
 # Local Android APKs and UI screenshots
 dist/
 artifacts/
+# Written by packaging/msix/pack.ps1
+store-upload/
 
 # Downloaded by scripts/fetch-ubol.ps1
 src-tauri/extensions/

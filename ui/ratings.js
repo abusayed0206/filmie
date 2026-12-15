@@ -309,7 +309,7 @@ function renderRatingSettings(box) {
     const now = build.store ? cardSetting() ?? 'none' : getCardRating();
     const picks = [...usableSources().map(s => ({ value: s.key, label: ratingLabel(s.key) })), { value: 'none', label: 'None' }];
     box.innerHTML = `<div class="card-head"><h2>Ratings</h2><p class="muted">${build.store ? 'Cards and title pages use TMDB and Trakt ratings.' : `TMDB and Trakt ratings${build.nanocrowd ? " and Nanocrowd's audience rating" : ''} work with no setup. Your own free MDBList key adds IMDb, Rotten Tomatoes, Metacritic, Letterboxd, Roger Ebert, MyAnimeList and MDBList's own score, provided via MDBList, to cards, title pages and the rating sort and filters.`}</p></div>
-      ${build.store ? field('Deep recommendations', "Enrolled test installations only. Filmie's Cloudflare proxy receives signed requests for Nanocrowd genres, catalog data and title IDs. Turn on higher-rated content under Playback to see Vibes. No requests while off.",
+      ${build.store && build.pilot ? field('Deep recommendations', "Enrolled test installations only. Filmie's Cloudflare proxy receives signed requests for Nanocrowd genres, catalog data and title IDs. Turn on higher-rated content under Playback to see Vibes. No requests while off.",
         `<select id="nanocrowd" aria-label="Deep recommendations"><option value="on">On</option><option value="off"${build.nanocrowd ? '' : ' selected'}>Off</option></select>`) : ''}
       ${field('On cards', 'The rating every card shows, unless its page is sorted by another.',
         `<select id="card-rating" aria-label="Rating on cards">${picks.map(p => `<option value="${p.value}"${p.value === now ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select>`)}

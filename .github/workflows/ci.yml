@@ -62,5 +62,8 @@ jobs:
           components: clippy
       - run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: src-tauri
+      # The Store build's own code paths; only this crate recompiles.
+      - run: cargo clippy --locked --all-targets --features store -- -D warnings
+        working-directory: src-tauri
       - run: cargo test --locked
         working-directory: src-tauri

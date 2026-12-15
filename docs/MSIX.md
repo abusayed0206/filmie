@@ -4,6 +4,19 @@ The Store gets its own x64 package, built on GitHub Actions. NSIS stays the dire
 
 Submission steps, the listing draft and reviewer notes are in [STORE.md](STORE.md).
 
+## The `store` branch
+
+The Store build lives only on the `store` branch and is never merged into `main`. Store-only work goes in pull requests into `store`. Keep it current with `main` regularly:
+
+```bash
+git fetch origin
+git checkout store
+git rebase origin/main        # resolve conflicts keeping both sides' intent
+git push --force-with-lease origin store
+```
+
+The push runs CI on the pull request and `store.yml` on the branch, and both must pass before the next Store upload. The website changes made here (`site/public/review/`, the `/review/*` rule in `_headers`, the privacy page) exist only on `store`: deploy the site from `store`, or port them to `main` first, or a deploy from `main` takes the review server down.
+
 ## Identity
 
 | Field | Value |
@@ -19,7 +32,7 @@ The first four are in `packaging/msix/AppxManifest.xml` and checked by `pack.ps1
 
 ## What gets built
 
-`.github/workflows/store.yml` runs by hand (`gh workflow run store.yml`) and on pushes to the `store` branch:
+`.github/workflows/store.yml` runs on every push to `store` and by hand (`gh workflow run store.yml --ref store`):
 
 1. The shared `.github/actions/setup` with the real `TMDB`, `TRAKT` and `TRAKT_REDIRECT_URI` secrets, and uBlock Origin Lite. The run fails without the first two.
 2. `cargo tauri build --ci --no-bundle --features store` in `src-tauri`. Tauri has no MSIX target ([tauri-cli 2.13.1](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-cli/src/bundle.rs)), so it builds the exe alone, with `ui/` embedded.

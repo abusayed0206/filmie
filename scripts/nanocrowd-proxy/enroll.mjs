@@ -29,8 +29,9 @@ function defaultPub() {
 }
 
 function upload(keys) {
-  const r = spawnSync('npx', ['--yes', WRANGLER, 'secret', 'put', 'KEYS'], {
-    cwd: proxyDir, input: JSON.stringify(keys), stdio: ['pipe', 'inherit', 'inherit'], shell: process.platform === 'win32',
+  // A fixed command line: nothing from the key list reaches the shell, only Wrangler's stdin.
+  const r = spawnSync(`npx --yes ${WRANGLER} secret put KEYS`, {
+    cwd: proxyDir, input: JSON.stringify(keys), stdio: ['pipe', 'inherit', 'inherit'], shell: true,
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
   });
   if (r.status !== 0) throw new Error('wrangler secret put failed; the registry was not changed');

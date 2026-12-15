@@ -626,3 +626,13 @@ test('a ratings reply sent before a settings change is dropped and asked for aga
   assert.deepEqual(await vm.runInContext('ask => rateOne(ask, false)', ctx)(ask), { nanocrowd: null });
   assert.equal(replies.length, 2);
 });
+
+test('build discovery tries twice, then fails instead of guessing', async () => {
+  const { retryOnce } = require('../ui/lib.js');
+  let calls = 0;
+  const flaky = () => ++calls === 1 ? Promise.reject(new Error('ipc')) : Promise.resolve({ store: true });
+  assert.deepEqual(await retryOnce(flaky), { store: true });
+  calls = 0;
+  await assert.rejects(retryOnce(() => { calls++; return Promise.reject(new Error('refused')); }), /refused/);
+  assert.equal(calls, 2);
+});

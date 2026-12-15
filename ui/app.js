@@ -555,4 +555,9 @@ try {
 } catch {}
 setInterval(() => syncInBackground().catch(console.warn), 15 * 60e3);
 // The MDBList status comes from memory and the credential store, so it costs no request.
-Promise.all([refreshUser().catch(toast), refreshMdb(), refreshBuild()]).finally(() => { route(); syncInBackground().catch(console.warn); });
+Promise.all([refreshUser().catch(toast), refreshMdb(), refreshBuild()]).then(() => { route(); syncInBackground().catch(console.warn); }, e => {
+  app.innerHTML = `<div class="page"><section class="no-server"><div class="no-server-text"><h1>Filmie couldn't start</h1>
+    <p>It couldn't learn which build this is, so it stopped rather than guess its settings.</p><p class="muted">${esc(e?.message ?? e)}</p>
+    <div class="no-server-actions"><button type="button" class="btn primary" id="start-again">Try again</button></div></div></section></div>`;
+  document.getElementById('start-again').onclick = () => location.reload();
+});

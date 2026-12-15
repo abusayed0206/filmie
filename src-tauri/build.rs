@@ -20,5 +20,10 @@ fn main() {
     }
     masked += &format!("const PAD: &[u8] = &{pad:?};\n");
     std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("keys.rs"), masked).unwrap();
-    tauri_build::build();
+    if cfg!(feature = "store") && std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        let windows = tauri_build::WindowsAttributes::new().app_manifest(include_str!("store.manifest"));
+        tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows)).expect("failed to run tauri-build");
+    } else {
+        tauri_build::build();
+    }
 }

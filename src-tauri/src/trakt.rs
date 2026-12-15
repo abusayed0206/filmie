@@ -113,9 +113,10 @@ fn tokens_from(v: &Value) -> Option<Tokens> {
 }
 
 // Windows Credential Manager caps a secret at 2560 bytes, so each token gets its own entry.
+// The Store build has its own, so the two installs never spend each other's single-use refresh token.
 #[cfg(not(target_os = "android"))]
 pub(crate) fn entry(name: &str) -> Result<keyring_core::Entry, String> {
-    keyring_core::Entry::new("filmie", name).map_err(err)
+    keyring_core::Entry::new(if cfg!(feature = "store") { "filmie-store" } else { "filmie" }, name).map_err(err)
 }
 
 // Android has no platform keyring, so secrets live in a JSON file in the app's private data dir, which other apps

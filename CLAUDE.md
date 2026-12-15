@@ -38,6 +38,10 @@ node --test --test-name-pattern=episodeAfter tests/ui.test.js # one UI test
 
 See `docs/ANDROID-DEV.md`. From the repo root: `.\scripts\android\setup.ps1` once, `.\scripts\android\build.ps1`, `.\scripts\android\install.ps1 -Uninstall` when switching from a CI build, `.\scripts\android\logcat.ps1`, and `npm --prefix scripts/android/ui run check` for mocked landscape renders at phone sizes. Local and CI APKs use different debug keys. `android.yml` builds the APK on GitHub; build there rather than locally. What only Android needs goes in `tauri.android.conf.json` and `capabilities/android.json`: the Windows identifier must stay `app.filmie.desktop`, because it names the folder that holds people's servers, settings and history.
 
+## Microsoft Store
+
+See `docs/MSIX.md` (how it is built and what to test) and `docs/STORE.md` (the Partner Center steps and texts). `store.yml` builds `cargo tauri build --no-bundle --features store`, and `packaging/msix/pack.ps1` packs it with MakeAppx, checks the result and leaves `Filmie-Store-x64.msix` in the `store-upload` artifact, never in a GitHub release. The Store version is `packaging/msix/version.txt`, not `tauri.conf.json`'s: raise it for every upload. The `store` feature only moves the data folder and the WebView2 profile into a `Store` subfolder (`variant_dir`) and switches the Credential Manager service to `filmie-store`, so a Store install never touches an NSIS install's data. Everything else, uBOL and `INJECT_PLAYER` included, is the same as NSIS. The manifest's identity is Partner Center's: never change it.
+
 ## Running changes
 
 - `ui/` is embedded in the binary at compile time and there is no dev server, so UI edits only appear after a rebuild.

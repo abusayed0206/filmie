@@ -46,9 +46,9 @@ Check each sentence against the build before using it.
 
 **Description**
 
-> Filmie is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
+> Filmie plays only from a video server you add yourself and have the right to use: it includes no films, episodes, subscriptions or video servers. Around that, it is a movie and TV browser for Windows. Search and discover titles, see cast, seasons and ratings from several sources, and keep a list of what you played recently.
 >
-> Playback needs your own compatible HTTPS video server and the right to play what it serves. Filmie includes no films, episodes, subscriptions or video servers. Add a server in Settings using the title's TMDB ID and, for shows, the season and episode number.
+> Add a compatible HTTPS server in Settings using the title's TMDB ID and, for shows, the season and episode number.
 >
 > Connect an optional Trakt account to see your watchlist, lists, progress and stats, and to mark titles watched. Filmie never marks anything watched on its own. Extra ratings from MDBList need your own free API key.
 >
@@ -81,11 +81,13 @@ Check 7, 11 and 12 against the build before pasting.
 
 **Search terms** (up to 7)
 
-> movies, tv shows, trakt, watchlist, tmdb, movie tracker, tv tracker
+> movies, tv shows, watchlist, movie tracker, tv tracker, episode tracker, viewing history
+
+No other product names here (policy 10.1.3): TMDB and Trakt are named in the description only.
 
 **Copyright and trademark info**
 
-> © 2026 abusayed.dev. Filmie is open source under the MIT License.
+> © 2026 MD. ABU SAYED. Third-party trademarks belong to their respective owners.
 
 **Additional license terms:** `https://github.com/abusayed0206/filmie/blob/main/TERMS.md`
 

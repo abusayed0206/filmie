@@ -4,6 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Filmie is a Windows and Android app (Tauri 2) for browsing movies and TV via TMDB, tracking with Trakt, and playing video from configurable servers in an iframe.
 
+## Workflow rules
+
+- **Every build runs on GitHub Actions, never on this machine.** Push and let `ci.yml` (format, Clippy, tests), `android.yml` (APK) or `release.yml` (installer and APK) do it, and start one by hand with `gh workflow run <file>` (all of them take `workflow_dispatch`). Read results with `gh run watch` and `gh run view --log-failed`. The local commands below are for reference and for the quick `node --test` UI tests, not for building.
+- **Keep the repo clean.** Don't commit build output, APKs, screenshots, logs, scratch scripts or downloaded files: anything a tool generates belongs in `.gitignore` or in a temp folder outside the repo. Leave `git status` clean when a task is done.
+- **No large change in one commit.** Split work into small commits that each do one thing and still pass CI (for example the Rust command, then the UI that uses it, then the docs), in the repo's `type(scope): summary` style.
+
 ## Commands
 
 Rust and app commands run from `src-tauri/`. The app has no frontend build step and no JS linter.
@@ -130,7 +136,7 @@ How pages work:
 ## Docs
 
 - `docs/PLAN.md` is the running record of API facts, decisions and sources. Before changing a Trakt, TMDB, Tauri or WebView2 integration, re-check the official docs, since Trakt changed a lot in 2026 and older sources are often wrong. Record what you find there with links. For Trakt, the source is the guides and contracts in github.com/trakt/trakt-api.
-- `specs/002-trakt-design-parity/` holds the spec, contracts and task list for the Trakt redesign, and `contracts/api-usage.md` lists which endpoint each page uses.
+- Feature specs go in `specs/NNN-short-name/` at the repo root, numbered in sequence: that is where Spec Kit (`.specify/`, the `speckit-*` skills) creates them, and `.specify/memory/constitution.md` holds its project principles. `specs/002-trakt-design-parity/` holds the spec, contracts and task list for the Trakt redesign, and `contracts/api-usage.md` lists which endpoint each page uses.
 - The plan preserves the original options and dated decisions. Trakt forbids apps that promote piracy and can revoke the client ID. TMDB prohibits API use that violates laws, regulations or anyone's rights, including intellectual property rights.
 - Known limits are marked in code with `shortcut:` comments.
 

@@ -113,7 +113,7 @@ function serverChoice(sources, saved, autoOn, rememberedName) {
   const auto = autoOn && pool.length > 1;
   const remembered = auto ? pool.find(i => sources[i].name === rememberedName) ?? null : null;
   const pick = Math.max(0, Math.min(saved, sources.length - 1));
-  const server = remembered ?? (autoOn && !pool.includes(pick) ? pool[0] : pick);
+  const server = remembered ?? (!pool.includes(pick) ? pool[0] : pick);
   return { server, auto, remembered, pool };
 }
 function betterServer(heights, current) {

@@ -627,10 +627,10 @@ const PROFILE_VIEWS = {
 function renderServers(card, editing = null) {
   const list = getSources();
   if (!list.length && editing === null) editing = -1;
-  const current = getServer(list.length);
+  const { server: current, pool } = serverChoice(list, getServer(list.length), false);
   const host = s => { try { return new URL(s.movie).hostname; } catch { return ''; } };
   const rows = list.map((s, i) => `<li class="server-row">
-      <input type="radio" name="default-server" value="${i}" ${i === current ? 'checked' : ''} title="Default server" aria-label="Use ${esc(s.name)} by default">
+      <input type="radio" name="default-server" value="${i}" ${pool.includes(i) ? '' : 'disabled'} ${i === current ? 'checked' : ''} title="Default server" aria-label="Use ${esc(s.name)} by default">
       <div class="server-row-text"><b>${esc(s.name)}</b><small class="muted">${esc([host(s), s.note].filter(Boolean).join(' · '))}</small></div>
       <span class="tag">Default</span>
       ${isAndroid && list.length > 1 ? `<button type="button" class="icon-btn ghost" data-up="${i}" aria-label="Move ${esc(s.name)} up" ${i ? '' : 'disabled'}>${icon('chevron')}</button>` : ''}

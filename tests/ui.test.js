@@ -411,8 +411,9 @@ test('once a real server exists, Auto never races, probes or starts on the demo'
   assert.deepEqual(serverChoice(two, 0, true, undefined), { server: 1, auto: true, remembered: null, pool: [1, 2] });
   assert.equal(serverChoice(two, 0, true, 'Other').server, 2);
   assert.equal(serverChoice(two, 0, true, demo.name).remembered, null);
-  // Picked by hand, with Auto off, the demo still plays.
-  assert.equal(serverChoice(two, 0, false, undefined).server, 0);
+  // An old saved demo must not open the next title even with Auto disabled.
+  assert.equal(serverChoice(two, 0, false, undefined).server, 1);
+  assert.equal(serverChoice(two, 2, false, undefined).server, 2);
   // On its own, or edited and saved without its id, it is still the demo.
   assert.deepEqual(serverChoice([demo], 0, true, undefined), { server: 0, auto: false, remembered: null, pool: [0] });
   assert.ok(isDemo({ name: 'Renamed', movie: demo.movie }));

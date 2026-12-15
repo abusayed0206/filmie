@@ -134,7 +134,7 @@ Object.assign(pages, {
       try { playerFrame.contentWindow.location.replace(srcFor(i)); } catch { playerFrame.src = srcFor(i); }
       syncQuality();
       serverBtn.querySelector('.server-btn-name').textContent = sources[i].name;
-      serverMenu.querySelectorAll('[data-server]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.server === String(i) || (o.dataset.server === 'auto' && getAutoServer()))));
+      serverMenu.querySelectorAll('[data-server]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.server === String(i) || (o.dataset.server === 'auto' && pool.includes(i) && getAutoServer()))));
     };
     // The race: every other server loads in a hidden, muted frame, each frame's injected script reports its video height,
     // and after a few seconds the player moves to the tallest if it beats the current one, or to any that played if it didn't.
@@ -142,6 +142,7 @@ Object.assign(pages, {
     let stopRace = () => {};
     const race = () => {
       stopRace();
+      if (!pool.includes(current)) switchTo(pool[0]);
       const frames = sources.map((_, i) => {
         if (i === current) return playerFrame;
         if (!pool.includes(i)) return null; // the demo, once a real server exists
@@ -199,8 +200,11 @@ Object.assign(pages, {
         return;
       }
       stopRace();
-      setAutoServer(false); // a server picked by hand stays until Auto is picked again
-      setServer(+option.dataset.server);
+      // A manual demo plays only this time. Keep the real default and Auto preference.
+      if (pool.includes(+option.dataset.server)) {
+        setAutoServer(false);
+        setServer(+option.dataset.server);
+      }
       switchTo(+option.dataset.server);
       if (isAndroid) toast(`Loading ${sources[+option.dataset.server].name}`);
     };

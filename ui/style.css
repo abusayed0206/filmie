@@ -3,10 +3,10 @@
 @font-face { font-family: "League Gothic"; src: url("fonts/league-gothic-latin-wdth-normal.woff2") format("woff2"); font-stretch: 75% 100%; font-display: swap; }
 
 :root {
-  /* Trakt's greys */
-  --bg: oklch(19.5% .009 300); --surface: oklch(16.5% .008 300); --surface-2: oklch(22% .01 300); --surface-3: oklch(24% .01 300);
-  --line: oklch(30% .011 300); --line-2: oklch(38% .012 300); --text: oklch(99% .004 300); --muted: oklch(67% .013 300);
-  /* Filmie's red, in the roles Trakt gives its accent */
+  /* warm charcoal greys, a touch toward the red */
+  --bg: oklch(19.5% .005 30); --surface: oklch(16.5% .005 30); --surface-2: oklch(22% .006 30); --surface-3: oklch(24% .006 30);
+  --line: oklch(30% .007 30); --line-2: oklch(38% .007 30); --text: oklch(99% .003 30); --muted: oklch(67% .008 30);
+  /* Filmie's red, with a darker shade for hover and a lighter one for text */
   --accent: #d4383e; --accent-hover: color-mix(in oklch, var(--accent) 85%, black); --accent-text: color-mix(in oklch, var(--accent) 65%, white);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --focus: var(--accent);
   --radius: 6px; --gutter: 24px; --gap: 12px; --rail: 60px; --topbar: 56px;

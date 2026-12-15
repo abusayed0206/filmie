@@ -1,7 +1,34 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import worker, { route, signed, Nonces, _reset } from '../src/worker.js';
+import worker, { route, signed, Nonces, Recommendations } from '../src/worker.js';
+
+import { DatabaseSync } from 'node:sqlite';
+
+function coordinator() {
+  const db = new DatabaseSync(':memory:');
+  let alarm = null;
+  const storage = {
+    sql: { exec(q, ...args) {
+      const rows = db.prepare(q).all(...args.map(a => a instanceof ArrayBuffer ? new Uint8Array(a) : a));
+      return { toArray: () => rows };
+    } },
+    transactionSync: run => run(),
+    getAlarm: async () => alarm,
+    setAlarm: async time => { alarm = time; },
+  };
+  let object = new Recommendations({ storage });
+  return {
+    idFromName: name => name,
+    get(name) {
+      assert.equal(name, 'global');
+      return { fetch: url => object.fetch(new Request(url)) };
+    },
+    restart() { object = new Recommendations({ storage }); },
+    alarm: () => object.alarm(),
+    db,
+  };
+}
 
 const HOME = 'https://filmie.sayed.app/';
 
@@ -55,10 +82,9 @@ function fakeNamespace() {
 let calls, answers, store, env;
 const json = (body, init = {}) => new Response(JSON.stringify(body), { status: 200, ...init });
 beforeEach(() => {
-  _reset();
   calls = [];
   store = new Map();
-  env = { KEYS, NONCES: fakeNamespace() };
+  env = { KEYS, NONCES: fakeNamespace(), RECOMMENDATIONS: coordinator(), LIMIT: { limit: async () => ({ success: true }) } };
   answers = {
     '/api/init/token': () => json({ token: TOKEN }),
     '/api/titlesearch/': () => json([{ title: 'Inception (2010)', ncTitleId: 20000 }, { title: 'No id (2000)' }]),
@@ -121,10 +147,11 @@ test('unsigned, forged, stale, unknown-key and replayed calls are refused before
 
 test('with no enrolled keys every call fails closed', async () => {
   for (const keys of [undefined, '', '{}', 'not json']) {
-    env = { KEYS: keys, NONCES: fakeNamespace() };
+    env.KEYS = keys;
     assert.equal((await get('/v1/catalog')).status, 503);
   }
-  env = { KEYS };
+  env.KEYS = KEYS;
+  delete env.NONCES;
   assert.equal((await get('/v1/catalog')).status, 503, 'no nonce book');
   assert.equal(calls.length, 0);
 });
@@ -200,12 +227,13 @@ test('failures come back as short errors with nothing from upstream', async () =
   });
   const expect = { 11: 502, 12: 502, 13: 503, 14: 502, 15: 502, 16: 502 };
   for (const [id, status] of Object.entries(expect)) {
+    env.RECOMMENDATIONS = coordinator();
     const r = await get(`/v1/titles/${id}`);
+    if (id === '13') assert.equal(r.headers.get('retry-after'), '99999');
     assert.equal(r.status, status, id);
     const body = await r.text();
     assert.ok(!/oops|boom|slow|elsewhere|token/i.test(body), body);
   }
-  assert.equal((await get('/v1/titles/13')).headers.get('retry-after'), '600');
   await settle();
   assert.equal(store.size, 0);
 });
@@ -216,7 +244,11 @@ test('a refused token is replaced once, then the request fails cleanly', async (
   assert.equal((await get('/v1/titles/20000')).status, 200);
   assert.deepEqual(calls.map(c => c.path), ['/api/init/token', '/api/titles/20000', '/api/init/token', '/api/titles/20000']);
   answers['/api/tiers/western'] = () => new Response('', { status: 403 });
-  assert.equal((await get('/v1/tiers/western')).status, 502);
+  assert.equal((await get('/v1/tiers/western')).status, 503);
+  assert.equal(calls.length, 5);
+  env.RECOMMENDATIONS.restart();
+  assert.equal((await get('/v1/catalog')).status, 503);
+  assert.equal(calls.length, 5);
 });
 
 test('a broken token answer is never used', async () => {

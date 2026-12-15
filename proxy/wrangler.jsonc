@@ -13,8 +13,8 @@
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   "logpush": false,
   // Enrolled installs' public keys come from the KEYS secret (`wrangler secret put KEYS`); without it every call is refused.
-  "durable_objects": { "bindings": [{ "name": "NONCES", "class_name": "Nonces" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Nonces"] }],
+  "durable_objects": { "bindings": [{ "name": "NONCES", "class_name": "Nonces" }, { "name": "RECOMMENDATIONS", "class_name": "Recommendations" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Nonces"] }, { "tag": "v2", "new_sqlite_classes": ["Recommendations"] }],
   // Per enrolled key and Cloudflare location; approximate by design.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 300, "period": 60 } }]
 }

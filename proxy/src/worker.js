@@ -12,7 +12,7 @@ const GENRES = new Set([
 const SOURCE = 'Nanocrowd (nanocrowd.com)';
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 6 * 1024 * 1024; // the catalog is about 1.7 MB
-const TTL = { catalog: 6 * 3600, title: 3600, tier: 3600 };
+const TTL = { catalog: 5 * 3600, title: 7200, tier: 7200 };
 const CACHE_HOST = 'https://nanocrowd-proxy.cache';
 
 // Map a path to its upstream request and projection, or null when it is not one of the three routes.
@@ -102,57 +102,139 @@ async function readCapped(resp) {
   return new TextDecoder().decode(all);
 }
 
-// Only `fetch` crosses the network, so tests can replace it.
-async function upstream(path, headers) {
-  let resp;
-  try {
-    resp = await fetch(UPSTREAM + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch (e) {
-    throw new Upstream(e?.name === 'TimeoutError' ? 504 : 502);
-  }
-  if (resp.status === 429) {
-    const wait = Math.min(Math.max(Number(resp.headers.get('retry-after')) || 60, 1), 600);
-    throw new Upstream(429, wait);
-  }
-  if (resp.status === 401 || resp.status === 403) throw new Upstream(resp.status);
-  if (resp.status !== 200) throw new Upstream(502);
-  try {
-    return JSON.parse(await readCapped(resp));
-  } catch (e) {
-    if (e instanceof Upstream) throw e;
-    throw new Upstream(502);
-  }
+function retryDelay(value, minimum) {
+  const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+  return Math.max(minimum, seconds || 0);
 }
 
-// The guest token lives only in this isolate's memory: never in a response, a cache entry or a log.
-let token = null;
-let minting = null;
-async function guestToken() {
-  if (token) return token;
-  minting ??= upstream('/api/init/token', { Accept: 'application/json' })
-    .then(b => {
-      if (typeof b?.token !== 'string' || !/^[\x21-\x7e]{10,500}$/.test(b.token)) throw new Upstream(502);
-      return (token = b.token);
-    })
-    .finally(() => { minting = null; });
-  return minting;
-}
+// A single named object owns all outbound calls, including token requests.
+// Synchronous SQL reserves slots before yielding to the network. The output
+// gate prevents outbound messages until the writes are durable.
+export class Recommendations {
+  constructor(state) {
+    this.storage = state.storage;
+    this.sql = state.storage.sql;
+    this.jobs = new Map();
+    this.sql.exec('CREATE TABLE IF NOT EXISTS parts (path TEXT, offsetBytes INTEGER, fresh INTEGER, expires INTEGER, body BLOB, PRIMARY KEY(path, offsetBytes))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, starts TEXT, day INTEGER, used INTEGER, pause INTEGER)');
+    this.sql.exec("INSERT OR IGNORE INTO budget VALUES (1, '[]', 0, 0, 0)");
+  }
 
-async function fetchProjected(r) {
-  for (let attempt = 0; ; attempt++) {
-    const used = await guestToken();
+  reserve() {
+    const now = Date.now(), day = Math.floor(now / 86400000);
+    const b = this.sql.exec('SELECT * FROM budget WHERE id=1').toArray()[0];
+    const starts = JSON.parse(b.starts).filter(t => t > now - 60000);
+    const used = day === b.day ? b.used : 0;
+    const until = Math.max(b.pause, starts.length >= 30 ? starts[0] + 60000 : 0, used >= 500 ? (day + 1) * 86400000 : 0);
+    if (now < until) throw new Upstream(503, Math.ceil((until - now) / 1000));
+    starts.push(now);
+    this.sql.exec('UPDATE budget SET starts=?, day=?, used=? WHERE id=1', JSON.stringify(starts), day, used + 1);
+  }
+
+  async upstream(path, headers) {
+    this.reserve();
+    let resp;
     try {
-      const body = await upstream(r.upstream, { Authorization: `Bearer ${used}`, Accept: 'application/json' });
-      if (body && !Array.isArray(body) && body.response === 'nope') throw new Upstream(502);
-      try { return r.project(body); } catch (e) { if (e instanceof Bad) throw new Upstream(502); throw e; }
+      resp = await fetch(UPSTREAM + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (resp.status === 200) return JSON.parse(await readCapped(resp));
     } catch (e) {
-      if (e instanceof Upstream && (e.status === 401 || e.status === 403)) {
-        if (token === used) token = null;
-        if (attempt === 0) continue;
-        throw new Upstream(502);
+      throw new Upstream(e?.name === 'TimeoutError' ? 504 : 502);
+    }
+    resp.body?.cancel().catch(() => {});
+    const retry = resp.headers.get('retry-after');
+    if (resp.status === 403 || resp.status === 429 || retry !== null) {
+      const seconds = retryDelay(retry, resp.status === 403 ? 3600 : 60);
+      const until = Math.min(Number.MAX_SAFE_INTEGER, Date.now() + seconds * 1000);
+      this.sql.exec('UPDATE budget SET pause=max(pause, ?) WHERE id=1', until);
+      throw new Upstream(503, Math.ceil((until - Date.now()) / 1000));
+    }
+    throw new Upstream(resp.status === 401 ? 401 : 502);
+  }
+
+  async guestToken() {
+    if (this.token) return this.token;
+    this.minting ??= this.upstream('/api/init/token', { Accept: 'application/json' })
+      .then(b => {
+        if (typeof b?.token !== 'string' || !/^[\x21-\x7e]{10,500}$/.test(b.token)) throw new Upstream(502);
+        return (this.token = b.token);
+      })
+      .finally(() => { this.minting = null; });
+    return this.minting;
+  }
+
+  async projected(r) {
+    for (let attempt = 0; ; attempt++) {
+      const used = await this.guestToken();
+      try {
+        const body = await this.upstream(r.upstream, { Authorization: `Bearer ${used}`, Accept: 'application/json' });
+        return r.project(body);
+      } catch (e) {
+        if (e.status !== 401) throw e;
+        if (this.token === used) this.token = null;
+        if (attempt) throw new Upstream(502);
       }
+    }
+  }
+
+  async refresh(path, r) {
+    try {
+      const data = await this.projected(r);
+      const bytes = new TextEncoder().encode(JSON.stringify({ v: SCHEMA, source: SOURCE, data }));
+      if (bytes.length > (r.kind === 'catalog' ? MAX_BYTES : 65536)) throw new Upstream(502);
+      const now = Date.now();
+      const fresh = now + (data === null ? 900 : TTL[r.kind]) * 1000;
+      const expires = data === null ? fresh : now + 6 * 3600000;
+      if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 600000);
+      this.storage.transactionSync(() => {
+        this.sql.exec('DELETE FROM parts WHERE path=?', path);
+        for (let i = 0; i < bytes.length; i += 524288) {
+          this.sql.exec('INSERT INTO parts VALUES (?, ?, ?, ?, ?)', path, i, fresh, expires, bytes.slice(i, i + 524288).buffer);
+        }
+      });
+      return { bytes, fresh, result: 'miss' };
+    } catch (e) {
+      // Briefly suppress repeated failures, including invalid JSON and timeouts.
+      if (e.status !== 503) this.sql.exec('UPDATE budget SET pause=max(pause, ?) WHERE id=1', Date.now() + 15000);
       throw e;
     }
+  }
+
+  async alarm() {
+    this.sql.exec('DELETE FROM parts WHERE expires<=?', Date.now());
+    if (this.sql.exec('SELECT 1 FROM parts LIMIT 1').toArray().length) await this.storage.setAlarm(Date.now() + 600000);
+  }
+
+  async fetch(request) {
+    const path = new URL(request.url).pathname, r = route(path);
+    if (!r) return fail(404, 'not_found');
+    let job = this.jobs.get(path);
+    if (!job) {
+      job = this.lookup(path, r).finally(() => this.jobs.delete(path));
+      this.jobs.set(path, job);
+    }
+    try {
+      const { bytes, fresh, result } = await job;
+      return new Response(bytes, { headers: { 'x-cache': result, 'x-fresh-until': String(fresh) } });
+    } catch (e) {
+      if (e.status === 503) return fail(503, 'upstream_busy', { 'retry-after': String(e.retryAfter) });
+      return fail(e.status === 504 ? 504 : 502, 'upstream_unavailable');
+    }
+  }
+
+  async lookup(path, r) {
+    const rows = this.sql.exec('SELECT * FROM parts WHERE path=? AND expires>? ORDER BY offsetBytes', path, Date.now()).toArray();
+    const cached = rows[0];
+    if (!cached || cached.fresh <= Date.now()) {
+      if (this.jobs.size >= 3) {
+        if (!cached) throw new Upstream(503, 5);
+      } else {
+        try { return await this.refresh(path, r); }
+        catch (e) { if (!cached || cached.expires <= Date.now()) throw e; }
+      }
+    }
+    const bytes = new Uint8Array(rows.reduce((n, row) => n + row.body.byteLength, 0));
+    for (const row of rows) bytes.set(new Uint8Array(row.body), row.offsetBytes);
+    return { bytes, fresh: cached.fresh, result: cached.fresh > Date.now() ? 'shared' : 'stale' };
   }
 }
 
@@ -165,9 +247,6 @@ const HEADERS = {
 };
 const reply = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
 const fail = (status, error, extra) => reply(status, { v: SCHEMA, error }, extra);
-
-// Requests for the same path in this isolate while one is being fetched share it.
-const inflight = new Map();
 
 // Browsers visiting the host go to the website; the target is fixed and nothing of the request is carried over.
 const HOME = 'https://filmie.sayed.app/';
@@ -235,45 +314,30 @@ export default {
     if (request.method === 'GET' && isBrowser(request, url)) return new Response(null, { status: 302, headers: { location: HOME, 'cache-control': 'no-store' } });
     if (request.method !== 'GET') return fail(405, 'method_not_allowed', { allow: 'GET' });
     const keys = enrolled(env);
-    if (!keys || !env.NONCES) return fail(503, 'not_configured');
+    if (!keys || !env.NONCES || !env.RECOMMENDATIONS || !env.LIMIT) return fail(503, 'not_configured');
     const kid = await authenticate(request, url, env, keys);
     if (!kid) return fail(401, 'unauthorized');
     if (url.search || url.username || url.password) return fail(400, 'bad_request');
     const r = route(url.pathname);
     if (!r) return fail(404, 'not_found');
-    if (env.LIMIT) {
-      const { success } = await env.LIMIT.limit({ key: kid });
-      if (!success) return fail(429, 'rate_limited', { 'retry-after': '60' });
-    }
+    const { success } = await env.LIMIT.limit({ key: kid });
+    if (!success) return fail(429, 'rate_limited', { 'retry-after': '60' });
     const cache = globalThis.caches?.default;
     const key = new Request(CACHE_HOST + '/recommendations-only' + url.pathname);
     const hit = cache && (await cache.match(key));
     if (hit) return new Response(hit.body, { status: 200, headers: { ...HEADERS, 'x-cache': 'hit' } });
-    let job = inflight.get(url.pathname);
-    if (!job) {
-      job = fetchProjected(r)
-        .then(data => JSON.stringify({ v: SCHEMA, source: SOURCE, data }))
-        .finally(() => inflight.delete(url.pathname));
-      inflight.set(url.pathname, job);
-    }
     try {
-      const text = await job;
-      if (cache) {
-        const stored = new Response(text, { headers: { 'content-type': HEADERS['content-type'], 'cache-control': `public, max-age=${TTL[r.kind]}` } });
-        ctx?.waitUntil?.(cache.put(key, stored).catch(() => {}));
+      const ns = env.RECOMMENDATIONS;
+      const response = await ns.get(ns.idFromName('global')).fetch('https://internal' + url.pathname);
+      if (!response.ok) return response;
+      const ttl = Math.floor((Number(response.headers.get('x-fresh-until')) - Date.now()) / 1000);
+      if (cache && ttl > 0) {
+        const stored = new Response(response.clone().body, { headers: { 'content-type': HEADERS['content-type'], 'cache-control': `public, max-age=${ttl}` } });
+        ctx.waitUntil(cache.put(key, stored).catch(() => {}));
       }
-      return new Response(text, { status: 200, headers: { ...HEADERS, 'x-cache': 'miss' } });
-    } catch (e) {
-      if (!(e instanceof Upstream)) return fail(500, 'internal');
-      if (e.status === 429) return fail(503, 'upstream_busy', { 'retry-after': String(e.retryAfter) });
-      return fail(e.status === 504 ? 504 : 502, 'upstream_unavailable');
+      return new Response(response.body, { headers: { ...HEADERS, 'x-cache': response.headers.get('x-cache') } });
+    } catch {
+      return fail(503, 'upstream_unavailable');
     }
   },
 };
-
-// workerd takes every export as an entrypoint, so only functions and classes are exported.
-export function _reset() {
-  token = null;
-  minting = null;
-  inflight.clear();
-}

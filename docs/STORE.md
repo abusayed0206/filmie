@@ -8,7 +8,9 @@ Product: **Filmie**, Store ID `9NTFN324HFS0`, package family name `abusayed.dev.
 
 1. **Package.** Raise `packaging/msix/version.txt` above every version already submitted, push, run `gh workflow run store.yml --ref <branch>` and wait for it to pass. Download the `store-upload` artifact and compare the `.sha256`.
 2. **Test it** on a real install, using the list in [MSIX.md](MSIX.md#must-test-on-a-real-install-before-submitting): above all uBOL loading, restarting and surviving an update, and the separate data folders.
-3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build (its HTML comments mark what to verify), then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL.
+3. **Privacy policy.** Check [PRIVACY.md](../PRIVACY.md) against the build you submit, then deploy the website (`npx wrangler deploy` in `site/`) so `/privacy` matches. See [Links](#links) for the URL. On the real install from step 2, confirm what the policy says about the Store app:
+   - [ ] Uninstalling the Store app removes its data folders (the `Store` folders under `%LOCALAPPDATA%\Packages\abusayed.dev.FilmieApp_a7ccwk4vg4vf2\LocalCache`).
+   - [ ] The `filmie-store` entries stay in Credential Manager after uninstalling. If Windows removes them, drop the sentence saying they stay.
 4. **Start the submission** under the existing reservation, and confirm **Product identity** still matches the table in MSIX.md.
 5. **Pricing and availability:** free; only markets where you have checked that the app's use of TMDB, Trakt, Nanocrowd and MDBList is allowed; manual publishing (**Publish this submission manually**) for the first release.
 6. **Properties:** category **Entertainment**; privacy policy and support URLs from [Links](#links); system requirements: internet connection, Microsoft Edge WebView2 Runtime, a video server of your own. Declare no in-app purchases and no ads shown by the app itself.

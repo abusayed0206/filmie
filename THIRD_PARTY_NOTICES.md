@@ -33,11 +33,11 @@ The app is built with [Tauri](https://tauri.app) and other open-source crates, l
 
 ## League Gothic
 
-The website uses the Latin subset of League Gothic for its headings. The app does not include it.
+The app and the website use the Latin subset of League Gothic for their headings.
 
 - License: [SIL Open Font License 1.1](https://openfontlicense.org)
 - Copyright 2020 The League Gothic Project Authors
-- Version: 5.3.1 of `@fontsource-variable/league-gothic`, file `site/public/fonts/league-gothic-latin-wdth-normal.woff2`
+- Version: 5.3.1 of `@fontsource-variable/league-gothic`, files `ui/fonts/league-gothic-latin-wdth-normal.woff2` and `site/public/fonts/league-gothic-latin-wdth-normal.woff2`
 - Source: <https://github.com/theleagueof/league-gothic>
 
 ## HaGeZi DNS blocklists

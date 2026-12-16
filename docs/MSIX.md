@@ -62,7 +62,7 @@ Under MSIX, Windows 10 1903 and later [redirect new files in AppData](https://le
 
 - **uBlock Origin Lite.** Staged as `extensions/` beside `filmie.exe`, where `resource_dir()` finds it, and loaded from the read-only install folder. [WebView2 loads unpacked extensions in place](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2profile7). The folder's path changes with every Store update. The on/off switch in Settings works as before, writing `adblock-off` in the Store data folder.
 - Default playback requires both original demo URL templates. After opting in under Playback, custom servers are available. Auto excludes the demo when custom servers exist. Test concurrent player loads, ad removal and progress reporting.
-- Store trailers require opt-in and use an extension-free profile under `Store/Trailer`. Only the main window can invoke app commands.
+- Store trailers require opt-in and open on youtube.com in the default browser, like every outside link. A separate trailer window cost about 320 MB of private memory while open, so it was removed. Only the main window can invoke app commands.
 - TMDB is the card default. Only TMDB and Trakt scores are available. No MDBList setup or combined score. Deep recommendations exists only in the owner-only `store-pilot` build, never in `store-upload`. The [test proxy](NANOCROWD-PROXY.md) is restricted to enrolled owner test installations. Never enroll reviewers or customers.
 
 ## Must test on a real install before submitting

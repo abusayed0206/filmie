@@ -128,7 +128,7 @@ No account or custom server is needed for the demo.
    higher-rated content enables additional titles, trailers, Recently played
    and playback from authorized servers added in Settings > Video servers.
    Auto can load multiple servers. Main player frames use ad blocking and
-   progress reporting. Trailers open separately without the extension.
+   progress reporting. Trailers open on YouTube in the default browser.
 4. Optional account checks: Settings > Sign in with Trakt. Follow the device
    link and enter the code. Check Watchlist and My Private Lists. Mark watched
    is manual. Sign-in does not change the content preference.

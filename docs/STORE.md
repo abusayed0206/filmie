@@ -133,8 +133,6 @@ No account or custom server is needed for the demo.
    link and enter the code. Check Watchlist and My Private Lists. Mark watched
    is manual. Sign-in does not change the content preference.
 
-Leave Deep recommendations off. This visible test setting requires owner-only
-installation enrollment and is unavailable to reviewers and customers.
 Privacy https://filmie.sayed.app/privacy
 Support https://github.com/abusayed0206/filmie/issues
 ```
@@ -158,13 +156,20 @@ Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in
 
 ## Test results
 
-Historical evidence only. Repeat on the exact upload candidate. On a test-signed copy of the package from Store run [49566682807](https://github.com/abusayed0206/filmie/actions/runs/49566682807):
+Historical evidence only. Repeat on the exact upload candidate.
+
+**1.0.3.0** from Store run [49677556099](https://github.com/abusayed0206/filmie/actions/runs/49677556099) (`ad18b71`), test-signed and installed over 1.0.2.0 on Windows 11 on 2026-12-16:
+
+- **WACK: overall WARNING, no required failures.** 22 passed. "Blocked executables" failed, which is optional and informational for desktop apps. DPIAwarenessValidation warned, with WACK reporting it "failed to process the binary" `filmie.exe`, so it never read the per-monitor DPI manifest that `fc10549` added. Same result as 1.0.2.0.
+- **Installed app:** Settings has no Deep recommendations switch, the demo server is the default, higher-rated content is off and TMDB is the card rating. Sintel played on the first try. Big Buck Bunny showed "Unable to play media" once, then played on the next try, while all three media URLs answered 206.
+
+Earlier package: On a test-signed copy of the package from Store run [49566682807](https://github.com/abusayed0206/filmie/actions/runs/49566682807):
 
 - **Windows App Certification Kit: overall PASS.** The only test that did not pass was "Blocked executables", which is informational for desktop apps. It flagged `CreateProcessW` and `ShellExecute` in `filmie.exe`, which the opener plugin uses to open links in the default browser, and text such as "cmd" and "reg" matched inside uBOL's filter JSON and font files. Review the current report before classifying findings.
 - **Data folders.** On a clean PC, the Store build's `Store` folders go to the package's private `LocalCache` and uninstalling removes them. On a PC that already has the NSIS install, `%APPDATA%\app.filmie.desktop` exists, so Windows lets the Store build write `%APPDATA%\app.filmie.desktop\Store` in real AppData, and uninstalling leaves it behind. The NSIS data beside it is never touched. PRIVACY.md and the website's privacy page say this.
 
 ## Release blockers
 
-- Resolve the visible test-only Deep recommendations control before public release. Remove or disable unavailable functionality. The [proxy](NANOCROWD-PROXY.md) is restricted to owner test installs. Never enroll reviewers or customers. Permission to cache and redistribute Nanocrowd data remains unresolved.
+- Deep recommendations is left out of the public package: `store.yml` builds the `store` feature, and only a manual run with `pilot` builds `store-pilot` into the separate `owner-pilot-only` artifact. Never upload that artifact. The [proxy](NANOCROWD-PROXY.md) stays restricted to owner test installs, and permission to cache and redistribute Nanocrowd data remains unresolved.
 - Complete the [rights review](STORE-RIGHTS.md) for branding, service registrations, attribution, images, demo distribution and third-party player modification. Review uBOL, injected scripts and concurrent Auto requests under Store policies 10.2.2, 11.2 and 11.8. No clearance is implied.
 - Complete market rating and account checks above, verify privacy and demo availability, and record installed candidate, update and WACK results. Resolve any default content exceeding assigned ratings before release.

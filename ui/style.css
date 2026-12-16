@@ -641,6 +641,7 @@ a.episode-option:hover { background: var(--surface-2); }
 .server-preview p { margin: 0 0 5px; }
 .server-preview p:last-child { margin: 0; }
 .server-preview code { background: none; padding: 0 0 0 4px; }
+.server-import { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .server-text { margin-top: 16px; font-size: 13.5px; }
 .server-text summary { color: var(--muted); cursor: pointer; }
 .server-text summary:hover { color: var(--text); }

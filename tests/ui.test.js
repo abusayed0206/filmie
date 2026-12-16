@@ -1,7 +1,7 @@
 // Run: node --test tests/ui.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
+const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, importSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
 test('norm', () => {
   const ids = { trakt: 1, tmdb: 272 };
@@ -523,4 +523,16 @@ test('cameraCurve curves only around a small hole in the middle of the edge', ()
   assert.equal(cameraCurve(null, 411), null);
   assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
   assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
+});
+
+test('importSources adds every readable new server from a list and counts the rest', () => {
+  const text = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'servers.txt'), 'utf8').replace(/\n/g, '\r\n');
+  const existing = [{ name: 'Mine', movie: 'https://mine.example/movie/{tmdb_id}', tv: 'https://mine.example/tv/{tmdb_id}/{season}/{episode}' }];
+  const { list, added, skipped } = importSources(text, existing);
+  assert.deepStrictEqual(list.map(s => s.name), ['Mine', 'Filmie demo', 'Example One', 'Example Two', 'three.example.net']);
+  assert.strictEqual(added, 4);
+  assert.strictEqual(skipped, 2, 'the http line and the duplicate of Example One');
+  assert.deepStrictEqual(list[1], { name: 'Filmie demo', movie: 'https://filmie.sayed.app/server/movie/{tmdb_id}', tv: 'https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode}', note: 'Free sample films', accent: '#e5484d' });
+  assert.strictEqual(importSources(text, list).added, 0, 'importing again adds nothing');
+  assert.deepStrictEqual(importSources('', existing), { list: existing, added: 0, skipped: 0 });
 });

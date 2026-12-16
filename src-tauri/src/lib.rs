@@ -311,6 +311,54 @@ async fn tmdb_fetch(s: &trakt::State, path: &str, query: &BTreeMap<String, Strin
     }
 }
 
+/// A server list is small: about 60 bytes a server, so 64 KB holds a thousand.
+const SERVER_LIST_MAX: usize = 64 * 1024;
+
+fn server_list_url(url: &str) -> Result<Url, String> {
+    let parsed = Url::parse(url.trim()).map_err(|_| "That isn't a link.".to_string())?;
+    if parsed.scheme() != "https" || parsed.host_str().is_none() {
+        return Err("Use an https:// link.".into());
+    }
+    Ok(parsed)
+}
+
+fn server_list_text(body: Vec<u8>) -> Result<String, String> {
+    if body.len() > SERVER_LIST_MAX {
+        return Err("That file is larger than 64 KB, too big for a server list.".into());
+    }
+    String::from_utf8(body).map_err(|_| "That file isn't plain text.".into())
+}
+
+/// Downloads the server list a person links to in Settings: a plain text file, one server per line, which the page
+/// parses. Only https, at most 64 KB and 10 seconds. Filmie never suggests or ships a link.
+#[tauri::command]
+async fn servers_fetch(s: tauri::State<'_, trakt::State>, url: String) -> Result<String, String> {
+    let url = server_list_url(&url)?;
+    let host = url.host_str().unwrap_or_default().to_string();
+    let mut res = s
+        .http
+        .get(url)
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(|e| format!("Could not download the list: {e}"))?;
+    trakt::log_request("servers", "GET", res.status().as_u16(), &host);
+    if res.url().scheme() != "https" {
+        return Err("The link redirected away from https.".into());
+    }
+    if !res.status().is_success() {
+        return Err(format!("The link answered {}.", res.status()));
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = res.chunk().await.map_err(|e| format!("Could not download the list: {e}"))? {
+        body.extend_from_slice(&chunk);
+        if body.len() > SERVER_LIST_MAX {
+            break; // server_list_text reports it
+        }
+    }
+    server_list_text(body)
+}
+
 #[tauri::command]
 async fn tmdb(s: tauri::State<'_, trakt::State>, path: String, query: Option<BTreeMap<String, String>>) -> Result<Value, String> {
     if !path.starts_with('/') {
@@ -468,7 +516,8 @@ pub fn run() {
             ratings::mdblist_forget_key,
             adblock::adblock_info,
             adblock::adblock_off,
-            adblock::adblock_update
+            adblock::adblock_update,
+            servers_fetch
         ])
         .run(tauri::generate_context!())
         .expect("error while running Filmie");
@@ -476,6 +525,18 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_lists_come_only_over_https_and_stay_small() {
+        assert!(server_list_url("https://example.com/servers.txt").is_ok());
+        assert!(server_list_url("  https://example.com/servers.txt\n").is_ok());
+        for bad in ["http://example.com/servers.txt", "file:///C:/servers.txt", "servers.txt", "javascript:alert(1)", ""] {
+            assert!(server_list_url(bad).is_err(), "{bad}");
+        }
+        assert_eq!(server_list_text(b"A | https://a/{tmdb_id}".to_vec()).unwrap(), "A | https://a/{tmdb_id}");
+        assert!(server_list_text(vec![b'a'; SERVER_LIST_MAX + 1]).is_err());
+        assert!(server_list_text(vec![0xff, 0xfe]).is_err());
+    }
 
     #[test]
     fn art_keeps_only_what_a_card_draws() {

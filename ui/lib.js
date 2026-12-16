@@ -27,6 +27,30 @@ function parseSources(text) {
   });
 }
 
+// A downloaded server list, added to `existing` without questions: one server per line in the Settings text format, or
+// just `movie URL | TV URL`, named after the site. Blank lines and lines starting with # or // are ignored; a line that
+// can't be read, or a server already in the list (same movie and TV links), is skipped and counted.
+function importSources(text, existing = []) {
+  const list = [...existing];
+  const seen = new Set(list.map(s => `${s.movie}\n${s.tv}`));
+  let added = 0, skipped = 0;
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+    let server;
+    try {
+      const named = line.startsWith('https://') ? `${new URL(line.split('|')[0].trim()).hostname.replace(/^www\./, '')} | ${line}` : line;
+      [server] = parseSources(named);
+    } catch { skipped++; continue; }
+    const key = `${server.movie}\n${server.tv}`;
+    if (seen.has(key)) { skipped++; continue; }
+    seen.add(key);
+    list.push(server);
+    added++;
+  }
+  return { list, added, skipped };
+}
+
 // Writes the same format Settings uses, including each server's note and accent.
 function formatSources(list) {
   return list.map(s => {
@@ -531,4 +555,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, importSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };

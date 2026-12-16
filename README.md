@@ -109,6 +109,8 @@ To back up your list or add several servers at once, choose **Edit as text**, wi
 My server | https://example.com/movie/{tmdb_id} | https://example.com/tv/{tmdb_id}/{season}/{episode} | Home server | #e5484d
 ```
 
+To add servers from a list you keep online, paste an `https://` link to a plain text file in that format under **Import servers** and press the button. Filmie downloads it and adds every server it can read that isn't already in your list. Lines starting with `#` are ignored. A line with only the two links is named after the site. A first start with no servers offers the same import once. Filmie never suggests a list.
+
 ### Watch and track
 
 1. Open a title and press **Play**.

@@ -1,0 +1,10 @@
+# Mock server list for Import servers: one server per line.
+# Name | movie link | TV link | note | #rrggbb
+
+Filmie demo | https://filmie.sayed.app/server/movie/{tmdb_id} | https://filmie.sayed.app/server/tv/{tmdb_id}/{season}/{episode} | Free sample films | #e5484d
+Example One | https://one.example.com/movie/{tmdb_id} | https://one.example.com/tv/{tmdb_id}/{season}/{episode}
+Example Two | https://two.example.org/embed/movie?id={tmdb_id} | https://two.example.org/embed/tv?id={tmdb_id}&s={season}&e={episode} | Mock only
+https://www.three.example.net/m/{tmdb_id} | https://www.three.example.net/t/{tmdb_id}/{season}/{episode}
+// a line that is not a server
+Broken | http://insecure.example.com/movie/{tmdb_id} | https://insecure.example.com/tv/{tmdb_id}/{season}/{episode}
+Example One again | https://one.example.com/movie/{tmdb_id} | https://one.example.com/tv/{tmdb_id}/{season}/{episode}

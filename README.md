@@ -91,25 +91,24 @@ To update, install the new APK over the old one. Your data is kept. An APK built
 
 You can browse without an account. Signing in adds your library, recommendations and tracking.
 
-### Add a video server
+### Add video servers
 
-Open **Settings**, go to **Video servers**, and fill in the form. Only add servers you have the right to use.
+Open **Settings**, go to **Video servers**, and pick how to add them under **Add servers**. Only add servers you have the right to use.
 
-You need three things:
+- **From a link:** paste an `https://` link to a plain text file with one server per line, then press **Import servers**. The field starts with the example `https://example.com/servers.txt`; replace it with your own link. Filmie downloads the file and adds every server it can read that isn't already in your list. Lines starting with `#` are ignored, and a line with only the two links is named after the site. Filmie remembers the link, so pressing the button again picks up new servers. A first start with no servers offers the same import once.
+- **One server:** fill in the form.
+  - **Server link:** the address, starting with `https://`, such as `https://example.com`.
+  - **Movie structure:** the rest of a movie's link, containing `{tmdb_id}`, such as `/movie/{tmdb_id}`.
+  - **TV structure:** the rest of an episode's link, containing `{tmdb_id}`, `{season}` and `{episode}`, such as `/tv/{tmdb_id}/{season}/{episode}`.
 
-- **Server link:** the address, starting with `https://`, such as `https://example.com`.
-- **Movie structure:** the rest of a movie's link, containing `{tmdb_id}`, such as `/movie/{tmdb_id}`.
-- **TV structure:** the rest of an episode's link, containing `{tmdb_id}`, `{season}` and `{episode}`, such as `/tv/{tmdb_id}/{season}/{episode}`.
+  The form suggests common structures and shows example links before you save. A name and note are optional.
+- **As text:** your whole list, one server per line, to back it up or change several at once. Saving replaces the list.
 
-The form suggests common structures and shows example links before you save. A name, note and accent colour are optional.
-
-To back up your list or add several servers at once, choose **Edit as text**, with one server per line:
+A server list file, or the text, uses this format:
 
 ```text
 My server | https://example.com/movie/{tmdb_id} | https://example.com/tv/{tmdb_id}/{season}/{episode} | Home server | #e5484d
 ```
-
-To add servers from a list you keep online, paste an `https://` link to a plain text file in that format under **Import servers** and press the button. Filmie downloads it and adds every server it can read that isn't already in your list. Lines starting with `#` are ignored. A line with only the two links is named after the site. A first start with no servers offers the same import once. Filmie never suggests a list.
 
 ### Watch and track
 

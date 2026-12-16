@@ -164,7 +164,15 @@ Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in
 
 Historical evidence only. Repeat on the exact upload candidate.
 
-**1.0.0.0, the submission candidate,** from Store run [49685961913](https://github.com/abusayed0206/filmie/actions/runs/49685961913) (`a3fe65b`), SHA-256 `7F93774D051FD9F32A94BCCAE7812E7C8066A0D1F92DF5B2B3C6AED410710090`, test-signed and installed fresh (no earlier Store data) on Windows 11 on 2026-12-16:
+**1.0.0.0 with Deep recommendations, the submission candidate,** from Store run [49695676759](https://github.com/abusayed0206/filmie/actions/runs/49695676759) (`5881b25`), SHA-256 `9DDC88C7E4DAADD3A50D44D3D8AC274CC61ED8AE420C99FEB2459A2A39DF3E1B`, on Windows 11 on 2026-12-16:
+
+- **WACK: overall WARNING, no required failures**, as before.
+- **Deep recommendations** in the public package: turned on, the install enrolled itself with the proxy, and title pages showed Nanocrowd's mood words and similar titles; Vibes listed 40 films. Answers are cached 6 hours on the proxy for everyone and 30 days on the PC.
+- **Memory:** a trailer now opens in the default browser and the app stays at 7 processes, about 300–350 MB private, where the old trailer window took it to 15 processes and 677 MB. Demo playback: 10 processes, about 470–520 MB.
+- **Links:** TMDB and Trakt links open in the default browser. The demo credit links use the same path from the website's `demo-server.js`, which pages cache for a day.
+- **Signed in with the family filter on,** Home's rows explain that the filter hid the titles, with a link to Settings.
+
+Earlier candidate: **1.0.0.0, the submission candidate,** from Store run [49685961913](https://github.com/abusayed0206/filmie/actions/runs/49685961913) (`a3fe65b`), SHA-256 `7F93774D051FD9F32A94BCCAE7812E7C8066A0D1F92DF5B2B3C6AED410710090`, test-signed and installed fresh (no earlier Store data) on Windows 11 on 2026-12-16:
 
 - **WACK: overall WARNING, no required failures**, the same as 1.0.3.0 below.
 - **Tested by hand, signed out:** Home, Discover and Search with the media switch; title pages for a G movie and a TV-Y show with Details, seasons and episodes; demo playback of both films, Next and Back; the Sort and filter drawer (a TMDB 70%+ filter hid 4 of 13 search results); with higher-rated content on: cast, person pages, People search, a YouTube trailer in its own window, Recently played, Trending and Popular; adding a server (Auto then skipped the demo) and removing it. No Deep recommendations or Vibes anywhere.

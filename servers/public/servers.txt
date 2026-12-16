@@ -14,3 +14,4 @@ BingeAPI | https://bingeapi.st/embed/movie/{tmdb_id} | https://bingeapi.st/embed
 Nontongo | https://www.nontongo.win/embed/movie/{tmdb_id} | https://www.nontongo.win/embed/tv/{tmdb_id}/{season}/{episode} | 1080p, Play button | #84cc16
 VidCore | https://vidcore.io/movie/{tmdb_id} | https://vidcore.io/tv/{tmdb_id}/{season}/{episode} | HD | #ec4899
 VidUp | https://vidup.to/movie/{tmdb_id} | https://vidup.to/tv/{tmdb_id}/{season}/{episode} | HD | #eab308
+AutoEmbed | https://autoembed.co/movie/tmdb/{tmdb_id} | https://autoembed.co/tv/tmdb/{tmdb_id}-{season}-{episode} | HD | #c026d3

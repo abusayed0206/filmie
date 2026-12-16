@@ -624,6 +624,18 @@ const PROFILE_VIEWS = {
 };
 
 // The Video servers card. editing: null for just the list, -1 for a new server, or the index being edited.
+// Downloads a server list from a link and adds its servers, remembering the link to fill the field next time.
+const savedImportUrl = () => { try { return localStorage.getItem('sources-url') ?? ''; } catch { return ''; } };
+async function importServers(url) {
+  const result = importSources(await invoke('servers_fetch', { url }), getSources());
+  if (result.added) setSources(result.list);
+  try { localStorage.setItem('sources-url', url.trim()); } catch {}
+  return result;
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const importNote = ({ added, skipped }) => added ? `Imported ${plural(added, 'server')}${skipped ? `, skipped ${plural(skipped, 'line')}` : ''}`
+  : skipped ? `Nothing new: skipped ${plural(skipped, 'line')}` : 'No servers found in that file';
+
 function renderServers(card, editing = null) {
   const list = getSources();
   if (!list.length && editing === null) editing = -1;
@@ -659,6 +671,11 @@ function renderServers(card, editing = null) {
       <div class="server-preview" id="server-preview" role="status"></div>
       <div class="card-actions">${list.length ? '<button type="button" id="server-cancel" class="btn">Cancel</button>' : ''}<button type="submit" class="btn primary">${saved ? 'Save server' : 'Add server'}</button></div>
     </form>`}
+    <form id="server-import" class="server-import" novalidate>
+      <label class="form-field" for="import-url"><b>Import servers</b>
+        <input id="import-url" type="url" inputmode="url" placeholder="https://…/servers.txt" value="${esc(savedImportUrl())}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Server list link">
+        <small class="muted">A link to a plain text file with one server per line. Its servers are added to your list.</small></label>
+      <div class="card-actions"><button type="submit" class="btn">${icon('plus')}Import servers</button></div></form>
     <details class="server-text"><summary>Edit as text</summary>
       <p class="muted">One per line: <code>Name | movie URL | TV URL | note | #rrggbb</code>. Handy for backups and adding several at once.</p>
       <textarea id="sources" autocapitalize="off" autocorrect="off" enterkeyhint="enter" aria-label="Video servers as text" spellcheck="false" rows="6">${esc(formatSources(list))}</textarea>
@@ -720,6 +737,19 @@ function renderServers(card, editing = null) {
     if (ev.target.name !== 'default-server') return;
     setServer(ev.target.value);
     toast('Default server saved');
+  };
+
+  const importForm = card.querySelector('#server-import');
+  importForm.onsubmit = async ev => {
+    ev.preventDefault();
+    const button = importForm.querySelector('button');
+    button.disabled = true;
+    try {
+      const result = await importServers(importForm.querySelector('#import-url').value);
+      toast(importNote(result));
+      if (result.added) return afterSave();
+    } catch (e) { toast(e); }
+    button.disabled = false;
   };
 
   const form = card.querySelector('#server-form');

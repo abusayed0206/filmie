@@ -1,7 +1,8 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import worker, { route, signed, Nonces, Recommendations } from '../src/worker.js';
+import { createHash } from 'node:crypto';
+import worker, { route, signed, Nonces, Recommendations, Installs, enrollMessage, ENROLL_BITS, ENROLL_PER_ADDRESS_DAY, ENROLL_PER_DAY } from '../src/worker.js';
 
 import { DatabaseSync } from 'node:sqlite';
 
@@ -361,4 +362,93 @@ test('missing bindings and coordinator outages never fall back to direct calls',
   env.RECOMMENDATIONS.get = () => { throw new Error('unavailable'); };
   assert.equal((await get('/v1/catalog')).status, 503);
   assert.equal(calls.length, 0);
+});
+
+// --- self-enrollment ---
+
+function registry() {
+  const db = new DatabaseSync(':memory:');
+  let alarm = null;
+  const storage = {
+    sql: { exec(q, ...args) { const rows = db.prepare(q).all(...args); return { toArray: () => rows }; } },
+    transactionSync: run => run(),
+    getAlarm: async () => alarm,
+    setAlarm: async time => { alarm = time; },
+  };
+  const object = new Installs({ storage });
+  return { idFromName: n => n, get: () => ({ fetch: (url, init) => object.fetch(new Request(url, init)) }), object, db };
+}
+
+// Finds a proof of work the way the app does, by counting up from 0.
+function work(kid, pub, ts) {
+  for (let n = 0; ; n++) {
+    const d = createHash('sha256').update(enrollMessage(kid, pub, ts, String(n))).digest();
+    const bits = d.readUInt32BE(0) === 0 ? 32 : Math.clz32(d.readUInt32BE(0));
+    if (bits >= ENROLL_BITS) return String(n);
+  }
+}
+const fresh = () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const pub = publicKey.export({ format: 'jwk' }).x;
+  return { privateKey, pub, kid: Buffer.from(pub, 'base64url').subarray(0, 8).toString('hex') };
+};
+const enrollBody = ({ privateKey, pub, kid }, ts = Math.floor(Date.now() / 1000), w = work(kid, pub, ts)) =>
+  ({ kid, pub, ts, work: w, sig: sign(null, Buffer.from(enrollMessage(kid, pub, ts, w)), privateKey).toString('base64url') });
+const enrollCall = (body, { asn = 3320, ip = '198.51.100.7', method = 'POST' } = {}) => worker.fetch(
+  Object.assign(new Request('https://recommender.sayed.app/v1/enroll', { method, body: method === 'POST' ? JSON.stringify(body) : undefined, headers: { 'cf-connecting-ip': ip } }), { cf: { asn } }),
+  env, { waitUntil: p => p });
+
+test('an install enrolls itself once with work and its own signature, then its signed calls are served', async () => {
+  env = { NONCES: fakeNamespace(), RECOMMENDATIONS: coordinator(), LIMIT: { limit: async () => ({ success: true }) }, ENROLL_LIMIT: { limit: async () => ({ success: true }) }, INSTALLS: registry() };
+  const me = fresh();
+  const body = enrollBody(me);
+  const at = (path, key = me) => call(path, { headers: authHeaders(path, { key: key.privateKey, kid: key.kid }) });
+  assert.equal((await at('/v1/catalog')).status, 401, 'not enrolled yet');
+  const r = await enrollCall(body);
+  assert.equal(r.status, 200);
+  assert.equal((await enrollCall(body)).status, 200, 'enrolling again changes nothing');
+  assert.equal((await at('/v1/catalog')).status, 200);
+  assert.equal(env.INSTALLS.db.prepare('SELECT COUNT(*) AS n FROM keys').get().n, 1);
+  assert.equal(JSON.stringify(env.INSTALLS.db.prepare('SELECT * FROM addresses').all()).includes('198.51.100.7'), false, 'the address is never stored');
+});
+
+test('enrollment refuses hosting networks, bursts, missing work, foreign or stale signatures and wrong ids', async () => {
+  const limited = { n: 0 };
+  env = { ...env, INSTALLS: registry(), ENROLL_LIMIT: { limit: async () => ({ success: limited.n++ < 100 }) } };
+  const me = fresh();
+  const ts = Math.floor(Date.now() / 1000);
+  const good = enrollBody(me, ts);
+  const other = fresh();
+  const cases = [
+    [await enrollCall(good, { asn: 16509 }), 403],
+    [await enrollCall(good, { method: 'GET' }), 405],
+    [await enrollCall({ ...good, work: String(Number(good.work) + 1) }), 400],
+    [await enrollCall({ ...good, sig: enrollBody(other, ts, good.work).sig }), 400],
+    [await enrollCall({ ...good, kid: other.kid }), 400],
+    [await enrollCall({ ...good, ts: ts - 600 }), 400],
+    [await enrollCall('x'.repeat(2000)), 413],
+  ];
+  for (const [r, status] of cases) assert.equal(r.status, status);
+  assert.equal(env.INSTALLS.db.prepare('SELECT COUNT(*) AS n FROM keys').get().n, 0);
+  limited.n = 1000;
+  assert.equal((await enrollCall(good)).status, 429, 'the per-address burst limit');
+});
+
+test('the registry caps enrollments per address and per day, forgets addresses daily and drops idle keys', async t => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const reg = registry();
+  const add = (kid, address) => reg.object.fetch(new Request('https://installs/enroll', { method: 'POST', body: JSON.stringify({ kid, pub: `pub-${kid}`, address }) }));
+  for (let i = 0; i < ENROLL_PER_ADDRESS_DAY; i++) assert.equal((await add(`k${i}`, '203.0.113.1')).status, 200);
+  assert.equal((await add('kx', '203.0.113.1')).status, 429);
+  assert.equal((await add('ky', '203.0.113.2')).status, 200, 'another address');
+  assert.equal((await reg.object.fetch(new Request('https://installs/enroll', { method: 'POST', body: JSON.stringify({ kid: 'k0', pub: 'other', address: '1' }) }))).status, 409);
+  reg.db.prepare('UPDATE today SET n=?').run(ENROLL_PER_DAY);
+  assert.equal((await add('kz', '203.0.113.3')).status, 503, 'the daily cap');
+  now += 86_400_000;
+  assert.equal((await add('kx', '203.0.113.1')).status, 200, 'a new day forgets addresses and the count');
+  assert.equal((await reg.object.fetch(new Request('https://installs/key/k1'))).status, 200);
+  now += 91 * 86_400_000;
+  await reg.object.alarm();
+  assert.equal((await reg.object.fetch(new Request('https://installs/key/k1'))).status, 404, 'unused for 90 days');
 });

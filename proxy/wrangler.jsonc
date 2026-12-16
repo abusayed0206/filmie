@@ -12,9 +12,14 @@
   // No request logs, traces or Logpush. The privacy wording in the runbook depends on this.
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   "logpush": false,
-  // Enrolled installs' public keys come from the KEYS secret (`wrangler secret put KEYS`); without it every call is refused.
-  "durable_objects": { "bindings": [{ "name": "NONCES", "class_name": "Nonces" }, { "name": "RECOMMENDATIONS", "class_name": "Recommendations" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Nonces"] }, { "tag": "v2", "new_sqlite_classes": ["Recommendations"] }],
-  // Per enrolled key and Cloudflare location; approximate by design.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 300, "period": 60 } }]
+  // Installs register their own keys at /v1/enroll, kept in Installs. The optional KEYS secret adds owner-enrolled keys.
+  "durable_objects": { "bindings": [{ "name": "NONCES", "class_name": "Nonces" }, { "name": "RECOMMENDATIONS", "class_name": "Recommendations" }, { "name": "INSTALLS", "class_name": "Installs" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Nonces"] }, { "tag": "v2", "new_sqlite_classes": ["Recommendations"] }, { "tag": "v3", "new_sqlite_classes": ["Installs"] }],
+  // Per Cloudflare location, approximate by design: per enrolled key, per address before any key lookup, and per
+  // address for enrollment.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LIMIT_ADDRESS", "namespace_id": "4202", "simple": { "limit": 600, "period": 60 } },
+    { "name": "ENROLL_LIMIT", "namespace_id": "4203", "simple": { "limit": 2, "period": 60 } }
+  ]
 }

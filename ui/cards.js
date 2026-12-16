@@ -209,6 +209,10 @@ const rowObserver = new IntersectionObserver(entries => entries.forEach(en => { 
 
 const updateFade = track => track.classList.toggle('fade-end', track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
 
+// With the Store's family filter on, an empty row or grid may only mean its titles are rated above PG or TV-PG.
+const emptyText = text => restricted()
+  ? 'Nothing here passes the family filter. Titles rated above PG or TV-PG are hidden: <a href="#/settings">allow higher-rated content</a> in Settings to see them.'
+  : esc(text);
 const FILTER_EMPTY = '<div class="row-empty"><p class="muted">Nothing matches your filters.</p><button type="button" class="btn" data-reset-filters>Reset filters</button></div>';
 
 // A grid that loads more as the person scrolls: past 50% of the page, or when it doesn't yet fill the window.
@@ -263,7 +267,7 @@ async function renderGrid(into, { load, card, pageSize = 100, cls = '', filtered
     observeArt([...grid.children].slice(before));
     done = items.length < pageSize || (restricted() && grid.children.length === before);
     // `card` may leave a whole page out, so an empty grid only means nothing once the pages run out.
-    if (done && !grid.children.length) grid.outerHTML = filtered && filterCount(activeFilters()) ? FILTER_EMPTY : `<div class="row-empty"><p class="muted">${esc(empty)}</p></div>`;
+    if (done && !grid.children.length) grid.outerHTML = filtered && filterCount(activeFilters()) ? FILTER_EMPTY : `<div class="row-empty"><p class="muted">${emptyText(empty)}</p></div>`;
   };
   const pageHeight = () => document.documentElement.scrollHeight;
   const grow = () => {
@@ -307,7 +311,7 @@ async function renderRows(defs, into = app) {
       if (html === null) return sec.remove();
       if (!html) {
         if (def.filtered && filterCount(activeFilters())) track.innerHTML = FILTER_EMPTY;
-        else if (def.empty) track.innerHTML = `<div class="row-empty"><p class="muted">${esc(def.empty)}</p></div>`;
+        else if (def.empty) track.innerHTML = `<div class="row-empty"><p class="muted">${emptyText(def.empty)}</p></div>`;
         else sec.remove();
         return;
       }

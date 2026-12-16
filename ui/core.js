@@ -256,6 +256,14 @@ async function setFullscreen(on) {
 }
 const toggleFullscreen = () => isAndroid ? setFullscreen(!document.fullscreenElement).catch(toast) : appWindow.isFullscreen().then(on => setFullscreen(!on)).catch(toast);
 document.addEventListener('click', ev => { if (ev.target.closest('.fs-btn')) toggleFullscreen(); });
+// Outside links open through window.open: on the Store build (WebView2, 2026-12-16) a click on a target="_blank" link
+// never reached on_new_window, while window.open did, and on_new_window hands allowed hosts to the default browser.
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a[target="_blank"]');
+  if (!a || ev.defaultPrevented || a.dataset.video !== undefined) return;
+  ev.preventDefault();
+  window.open(a.href);
+});
 document.addEventListener('keydown', ev => {
   if (!isAndroid && ev.key === 'F11') { ev.preventDefault(); toggleFullscreen(); }
   // A press that closes a drawer or menu shouldn't also leave fullscreen.

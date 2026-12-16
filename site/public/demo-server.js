@@ -15,6 +15,13 @@
     }, { once: true });
     video.load();
   };
+  // The credit links open in the person's browser through window.open, the path Filmie hands to the default browser.
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[target="_blank"]');
+    if (!a) return;
+    e.preventDefault();
+    window.open(a.href);
+  });
   // Errors on <source> don't bubble, so listen in the capture phase. Only the last one means the browser gave up.
   video.addEventListener('error', e => {
     const sources = video.querySelectorAll('source');

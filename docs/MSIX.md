@@ -6,7 +6,7 @@ Submission steps, the listing draft and reviewer notes are in [STORE.md](STORE.m
 
 ## The `store` branch
 
-The Store build lives only on the `store` branch and is never merged into `main`. Store-only work goes in pull requests into `store`. Use GitHub Actions only. A push to `store` triggers packaging. CI runs on eligible pull requests and pushes to `main`, with documentation and site exclusions. Dispatch missing checks with `gh workflow run ci.yml --ref store` or `gh workflow run store.yml --ref store`. Verify both successful runs match the candidate commit. Deploy the site from that Store revision to preserve the demo Worker and privacy wording.
+The Store build lives only on the `store` branch, developed separately from `main`: it is never rebased on `main` or merged into it, and fixes from `main` come over by `git cherry-pick` in a pull request. Store-only work goes in pull requests into `store`. Use GitHub Actions only. A push to `store` triggers packaging. CI runs on eligible pull requests and pushes to `main`, with documentation and site exclusions. Dispatch missing checks with `gh workflow run ci.yml --ref store` or `gh workflow run store.yml --ref store`. Verify both successful runs match the candidate commit. Deploy the site from that Store revision to preserve the demo Worker and privacy wording.
 
 ## Identity
 

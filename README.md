@@ -231,7 +231,7 @@ The installer is always named `Filmie-Setup-x64.exe`, and the APK `Filmie-Androi
 
 ### Deploy the website
 
-The website in [`site/`](site) is a static-assets Cloudflare Worker served at [filmie.sayed.app](https://filmie.sayed.app). It's deployed by hand:
+The website in [`site/`](site) is a static-assets Cloudflare Worker served at [filmie.sayed.app](https://filmie.sayed.app). It's deployed by hand, **only from the `store` branch**, whose `site/` has the Store demo server and privacy wording:
 
 ```bash
 cd site

@@ -4,7 +4,7 @@ name: Store
 # the Store signs the package and delivers it, and an unsigned MSIX is no use to anyone else.
 on:
   workflow_dispatch:
-  # The Store build lives only on this branch, which is rebased on main and never merged into it.
+  # The Store build lives only on this branch, developed separately from main: never rebased on it or merged into it.
   push:
     branches: [store]
 

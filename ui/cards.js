@@ -362,7 +362,7 @@ function openListPicker(it) {
         d.close();
       } catch (e) { toast(listLimitMessage(e, 'item_count', `Lists can hold ${num(user?.limits?.list?.item_count)} items on your Trakt account.`)); }
     };
-  }, e => { body.innerHTML = `<p class="error">${esc(e)}</p>`; });
+  }, e => { body.innerHTML = `<p class="error">${esc(e?.message ?? e)}</p>`; });
 }
 
 function cardMenuItems(it) {

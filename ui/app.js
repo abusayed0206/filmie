@@ -446,7 +446,7 @@ async function route({ soft = false } = {}) {
   }
   restoreTarget = soft ? 0 : scrollTarget(opening, savedScroll.get(window.navigation?.currentEntry.key));
   try { await open(...args); }
-  catch (e) { if (token === routeToken) app.innerHTML = `<div class="page"><p class="error">${esc(e)}</p></div>`; }
+  catch (e) { if (token === routeToken) app.innerHTML = `<div class="page"><p class="error">${esc(e?.message ?? e)}</p></div>`; }
   if (token !== routeToken) return;
   main.removeAttribute('aria-busy'); // a soft refresh can overtake a page that was still loading
   if (soft) {

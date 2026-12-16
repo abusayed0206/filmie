@@ -30,3 +30,41 @@ test('the worker serves samples, 404s the rest of /server and hands other paths 
   assert.equal((await get('/server/movie/abc')).status, 404);
   assert.equal(await (await get('/')).text(), 'asset');
 });
+
+test('every sample has a second source and the page loads the fallback script the CSP allows', async () => {
+  for (const kind of ['movie', 'tv']) {
+    assert.equal(page(kind).match(/<source /g).length, 2, kind);
+    assert.ok(page(kind).includes('<script src="/demo-server.js" defer></script>'));
+  }
+  const env = { ASSETS: { fetch: () => new Response('asset') } };
+  const res = await worker.fetch(new Request('https://filmie.sayed.app/server/tv/1/1/1'), env);
+  assert.match(res.headers.get('Content-Security-Policy'), /script-src 'self'/);
+});
+
+test('a sample that fails after loading switches to the next source at the same time, at most four times', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const urls = ['https://a/1.mp4', 'https://b/2.webm'];
+  const sources = urls.map(src => ({ src }));
+  const listeners = {};
+  const video = {
+    currentSrc: urls[0], currentTime: 42, loads: 0, played: 0,
+    querySelectorAll: () => sources,
+    addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); },
+    load() { this.loads++; this.currentSrc = this.src; this.currentTime = 0; },
+    play() { this.played++; return Promise.resolve(); },
+  };
+  const timers = [];
+  vm.runInNewContext(readFileSync(new URL('../public/demo-server.js', import.meta.url), 'utf8'),
+    { document: { querySelector: () => video }, setTimeout: fn => timers.push(fn) });
+  const fail = target => { listeners.error[0]({ target }); timers.shift()?.(); };
+  fail(sources[0]);
+  assert.equal(video.loads, 0, 'a source that is not the last is left to the browser');
+  fail(video);
+  assert.equal(video.src, urls[1]);
+  listeners.loadedmetadata.shift()();
+  assert.equal(video.currentTime, 42);
+  assert.equal(video.played, 1);
+  for (let i = 0; i < 6; i++) fail(video);
+  assert.equal(video.loads, 4);
+});

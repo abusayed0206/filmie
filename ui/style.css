@@ -641,10 +641,11 @@ a.episode-option:hover { background: var(--surface-2); }
 .server-preview p { margin: 0 0 5px; }
 .server-preview p:last-child { margin: 0; }
 .server-preview code { background: none; padding: 0 0 0 4px; }
-.server-import { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-.server-text { margin-top: 16px; font-size: 13.5px; }
-.server-text summary { color: var(--muted); cursor: pointer; }
-.server-text summary:hover { color: var(--text); }
+.server-add { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.server-add > h3 { margin: 0 0 12px; }
+.server-add > .segmented { margin-bottom: 16px; max-width: 420px; }
+.server-empty { margin: 8px 0 0; }
+.server-text { font-size: 13.5px; }
 .about p { margin: 0 0 10px; color: #cfcfd8; font-size: 13.5px; }
 .about p:last-child { margin: 0; }
 .code { font: 700 34px/1 Consolas, monospace; letter-spacing: 6px; padding: 16px 0; margin: 8px 0; text-align: center; background: var(--surface-2); border-radius: 10px; }
@@ -1052,7 +1053,6 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
     #server-form { padding: 12px; margin-top: 10px; }
     .settings .form-grid { grid-template-columns: 1fr 1fr; }
     .settings .form-field input { font-size: 16px; }
-    .server-text summary { min-height: 44px; padding: 10px 0; }
     .settings :is(input, textarea) { scroll-margin-block: 24px 56px; }
   }
   .finish-prompt { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }

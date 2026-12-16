@@ -646,8 +646,8 @@ function offerServers() {
     title: 'Add video servers',
     body: `<p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p>
       <label class="form-field" for="offer-import-url"><b>Import servers</b>
-        <input id="offer-import-url" type="url" inputmode="url" placeholder="https://…/servers.txt" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Server list link">
-        <small class="muted">A link to a plain text file with one server per line.</small></label>`,
+        <input id="offer-import-url" type="url" inputmode="url" value="${EXAMPLE_LIST}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Server list link">
+        <small class="muted">A plain text file with one server per line. Replace the example with your own link.</small></label>`,
     actions: [
       { label: 'Not now' },
       { label: 'Add by hand', onClick: () => { location.hash = '#/settings/servers'; } },
@@ -660,9 +660,13 @@ function offerServers() {
   });
 }
 
+// Which way of adding servers the card shows: 'link', 'one' or 'text'. Editing a server always shows its form.
+let serverPanel = 'link';
+const EXAMPLE_LIST = 'https://example.com/servers.txt';
+
 function renderServers(card, editing = null) {
   const list = getSources();
-  if (!list.length && editing === null) editing = -1;
+  if (editing === null && serverPanel === 'one') editing = -1; // the One server panel is the add form
   const current = getServer(list.length);
   const host = s => { try { return new URL(s.movie).hostname; } catch { return ''; } };
   const rows = list.map((s, i) => `<li class="server-row">
@@ -677,11 +681,7 @@ function renderServers(card, editing = null) {
   const options = items => items.map(x => `<option value="${esc(x)}"></option>`).join('');
   const input = (id, label, hint, value, attrs = '') => `<label class="form-field" for="${id}"><b>${label}</b>
       <input id="${id}" value="${esc(value ?? '')}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${id === 'server-note' ? 'done' : 'next'}" ${attrs}><small class="muted">${hint}</small></label>`;
-  card.innerHTML = `<div class="card-head"><h2>Video servers</h2>
-      <p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p></div>
-    ${rows ? `<ul class="server-list">${rows}</ul>` : ''}
-    ${editing === null ? `<div class="card-actions"><button type="button" id="server-add" class="btn primary">${icon('plus')}Add server</button></div>` : `<form id="server-form" novalidate>
-      <h3>${saved ? `Edit ${esc(saved.name)}` : 'Add a server'}</h3>
+  const oneHtml = `<form id="server-form" novalidate>
       ${input('server-link', 'Server link', 'Just the address of the server.', draft.link, 'type="url" inputmode="url" placeholder="https://example.com" required')}
       <div class="form-grid">
         ${input('server-movie', 'Movie structure', 'Needs <code>{tmdb_id}</code>.', draft.movie, 'inputmode="url" list="movie-structures" required')}
@@ -693,18 +693,25 @@ function renderServers(card, editing = null) {
         ${input('server-note', 'Note (optional)', 'Shown in the player\'s server menu.', draft.note)}
       </div>
       <div class="server-preview" id="server-preview" role="status"></div>
-      <div class="card-actions">${list.length ? '<button type="button" id="server-cancel" class="btn">Cancel</button>' : ''}<button type="submit" class="btn primary">${saved ? 'Save server' : 'Add server'}</button></div>
-    </form>`}
-    <form id="server-import" class="server-import" novalidate>
-      <label class="form-field" for="import-url"><b>Import servers</b>
-        <input id="import-url" type="url" inputmode="url" placeholder="https://…/servers.txt" value="${esc(savedImportUrl())}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Server list link">
-        <small class="muted">A link to a plain text file with one server per line. Its servers are added to your list.</small></label>
-      <div class="card-actions"><button type="submit" class="btn">${icon('plus')}Import servers</button></div></form>
-    <details class="server-text"><summary>Edit as text</summary>
-      <p class="muted">One per line: <code>Name | movie URL | TV URL | note | #rrggbb</code>. Handy for backups and adding several at once.</p>
+      <div class="card-actions">${saved ? '<button type="button" id="server-cancel" class="btn">Cancel</button>' : ''}<button type="submit" class="btn primary">${saved ? 'Save server' : 'Add server'}</button></div>
+    </form>`;
+  const linkHtml = `<form id="server-import" novalidate>
+      ${input('import-url', 'Server list link', 'A plain text file with one server per line. Replace the example with your own link; its servers are added to your list.', savedImportUrl() || EXAMPLE_LIST, 'type="url" inputmode="url" enterkeyhint="go" aria-label="Server list link"')}
+      <div class="card-actions"><button type="submit" class="btn primary">${icon('plus')}Import servers</button></div></form>`;
+  const textHtml = `<div class="server-text">
+      <p class="muted">One server per line: <code>Name | movie URL | TV URL | note | #rrggbb</code>. Saving replaces the list above.</p>
       <textarea id="sources" autocapitalize="off" autocorrect="off" enterkeyhint="enter" aria-label="Video servers as text" spellcheck="false" rows="6">${esc(formatSources(list))}</textarea>
       <p class="error" id="sources-error" role="alert" hidden></p>
-      <div class="card-actions"><button type="button" id="save-sources" class="btn">Save text</button></div></details>`;
+      <div class="card-actions"><button type="button" id="save-sources" class="btn primary">Save text</button></div></div>`;
+  const panels = [{ value: 'link', label: 'From a link' }, { value: 'one', label: 'One server' }, { value: 'text', label: 'As text' }];
+  card.innerHTML = `<div class="card-head"><h2>Video servers</h2>
+      <p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p></div>
+    ${rows ? `<ul class="server-list">${rows}</ul>` : '<p class="muted server-empty">No servers yet.</p>'}
+    <section class="server-add" aria-label="${saved ? `Edit ${esc(saved.name)}` : 'Add servers'}">
+      ${saved ? `<h3>Edit ${esc(saved.name)}</h3>${oneHtml}`
+        : `<h3>Add servers</h3>${segmented('server-panel', panels, serverPanel, v => { serverPanel = v; renderServers(card); }, 'How to add servers')}
+      ${serverPanel === 'one' ? oneHtml : serverPanel === 'text' ? textHtml : linkHtml}`}
+    </section>`;
 
   const redraw = next => {
     renderServers(card, next);
@@ -741,7 +748,6 @@ function renderServers(card, editing = null) {
       toast(`Removed ${list[i].name}`);
       return redraw();
     }
-    if (ev.target.closest('#server-add')) return redraw(-1);
     if (ev.target.closest('#server-cancel')) return redraw();
     if (ev.target.closest('#save-sources')) {
       try {
@@ -764,7 +770,7 @@ function renderServers(card, editing = null) {
   };
 
   const importForm = card.querySelector('#server-import');
-  importForm.onsubmit = async ev => {
+  if (importForm) importForm.onsubmit = async ev => {
     ev.preventDefault();
     const button = importForm.querySelector('button');
     button.disabled = true;

@@ -56,7 +56,7 @@ test('a sample that fails after loading switches to the next source at the same 
   };
   const timers = [];
   vm.runInNewContext(readFileSync(new URL('../public/demo-server.js', import.meta.url), 'utf8'),
-    { document: { querySelector: () => video }, setTimeout: fn => timers.push(fn) });
+    { document: { querySelector: () => video, addEventListener: () => {} }, setTimeout: fn => timers.push(fn) });
   const fail = target => { listeners.error[0]({ target }); timers.shift()?.(); };
   fail(sources[0]);
   assert.equal(video.loads, 0, 'a source that is not the last is left to the browser');

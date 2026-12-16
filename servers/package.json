@@ -1,0 +1,10 @@
+{
+  "name": "filmie-servers",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

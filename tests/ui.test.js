@@ -1,7 +1,7 @@
 // Run: node --test tests/ui.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
+const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, inProgress, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
 test('norm', () => {
   const ids = { trakt: 1, tmdb: 272 };
@@ -523,4 +523,11 @@ test('cameraCurve curves only around a small hole in the middle of the edge', ()
   assert.equal(cameraCurve(null, 411), null);
   assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
   assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
+});
+
+test('inProgress keeps shows with a next episode, not hidden, most recently watched first', () => {
+  const p = (id, at, next = true, hidden = false) => ({ show: { ids: { tmdb: id } }, progress: { last_watched_at: at, hidden, next_episode: next ? { season: 1, number: 2 } : null } });
+  const got = inProgress([p(1, '2026-01-01'), p(2, '2026-03-01'), p(3, '2026-02-01', false), p(4, '2026-04-01', true, true), p(5, '2026-02-15')], 2);
+  assert.deepEqual(got.map(x => x.show.ids.tmdb), [2, 5]);
+  assert.deepEqual(inProgress(null, 5), []);
 });

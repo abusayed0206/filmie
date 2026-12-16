@@ -1,0 +1,3 @@
+# The list changes at most once a day, so let the edge keep it for five minutes.
+/servers.txt
+  Cache-Control: public, max-age=300

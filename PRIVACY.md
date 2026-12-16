@@ -1,8 +1,8 @@
 # Privacy
 
-Last updated: 3 November 2026
+Last updated: 16 December 2026
 
-Filmie has no accounts, servers, analytics or telemetry of its own. The developer receives no data from the app.
+Filmie has no accounts, analytics or telemetry of its own. When you select Import servers, Filmie downloads a text file from the address shown. The host sees your IP address and the requested URL. The default list at servers.sayed.app runs on Cloudflare. You can change the address before importing. Filmie saves the link and imported servers on your device.
 
 ## Stored on your device
 

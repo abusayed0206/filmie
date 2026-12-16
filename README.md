@@ -8,7 +8,7 @@ Filmie is a lightweight app for Windows and Android, for browsing movies and TV 
 
 **[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
-> **Filmie doesn't host, store or serve any content.** It includes no video servers. It only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
+> **Filmie doesn't host, store or serve any content.** Filmie starts with an empty server list. You can import the suggested list or add your own servers. It only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
 <p align="center">
   <img src="site/public/shots/home-1440.webp" width="900" alt="Filmie's Home page with Continue Watching and Start Watching rows">
@@ -34,7 +34,7 @@ These are the real app, signed in to a real Trakt account.
 | **Player** | **Stats** |
 | <img src="site/public/shots/android-player-960.webp" alt="The Android player with its controls beside the video"> | <img src="site/public/shots/android-profile-960.webp" alt="The Profile page on a phone"> |
 
-The player shots show [Big Buck Bunny](https://peach.blender.org), an open film by the Blender Foundation, because Filmie ships with no video servers.
+The player shots show [Big Buck Bunny](https://peach.blender.org), an open film by the Blender Foundation, as a playback example.
 
 ## Features
 
@@ -95,7 +95,7 @@ You can browse without an account. Signing in adds your library, recommendations
 
 Open **Settings**, go to **Video servers**, and pick how to add them under **Add servers**. Only add servers you have the right to use.
 
-- **From a link:** paste an `https://` link to a plain text file with one server per line, then press **Import servers**. The field starts with the example `https://example.com/servers.txt`; replace it with your own link. Filmie downloads the file and adds every server it can read that isn't already in your list. Lines starting with `#` are ignored, and a line with only the two links is named after the site. Filmie remembers the link, so pressing the button again picks up new servers. A first start with no servers offers the same import once.
+- **From a link:** use the prefilled `https://servers.sayed.app/servers.txt` or enter your own HTTPS link to a text file with one server per line. Press **Import servers**. Filmie downloads the file and adds every server it can read that isn't already in your list. Lines starting with `#` are ignored, and a line with only the two links is named after the site. Filmie remembers the link, so pressing the button again picks up new servers. A first start with no servers offers the same import once.
 - **One server:** fill in the form.
   - **Server link:** the address, starting with `https://`, such as `https://example.com`.
   - **Movie structure:** the rest of a movie's link, containing `{tmdb_id}`, such as `/movie/{tmdb_id}`.

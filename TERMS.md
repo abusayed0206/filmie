@@ -1,6 +1,6 @@
 # Terms of Use
 
-Last updated: 2 November 2026
+Last updated: 16 December 2026
 
 By installing or using Filmie, you agree to these terms. If you don't agree, don't use the app.
 
@@ -8,7 +8,7 @@ By installing or using Filmie, you agree to these terms. If you don't agree, don
 
 Filmie is free, open-source desktop software. It shows movie and TV information from TMDB, connects to your Trakt account, and can open video pages from servers that you add yourself.
 
-Filmie doesn't host, store, supply or recommend any video. It includes no video servers.
+Filmie doesn't host, store, supply or recommend any video. The Windows direct download and Android app start with an empty list and offer an optional list of third-party servers.
 
 ## Your responsibilities
 
@@ -17,7 +17,7 @@ Filmie doesn't host, store, supply or recommend any video. It includes no video 
 - Follow the terms of each service you connect to, including [TMDB](https://www.themoviedb.org/api-terms-of-use), [Trakt](https://trakt.tv/terms) and, if you add a key, [MDBList](https://mdblist.com/).
 - Don't use Filmie to access, copy or share content without permission from its rights holder.
 
-You alone are responsible for the servers you add and for what you do with them. The developer doesn't control or review those servers.
+You alone are responsible for the servers you add and for what you do with them. The developer does not control third-party servers or the videos they make available.
 
 ## Third-party services
 

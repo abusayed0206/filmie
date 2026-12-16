@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag such as v0.1.0 to publish. Running it by hand builds the installer without publishing.
+# Push a tag such as v0.1.0 to publish. Running it by hand builds the installer and the release-signed Android APK
+# (it needs the ANDROID_RELEASE_KEYSTORE and ANDROID_RELEASE_PASSWORD secrets) without publishing either.
 on:
   push:
     tags: ["v*"]

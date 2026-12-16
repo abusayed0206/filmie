@@ -10,3 +10,8 @@ Ekko | https://cinesrc.st/embed/movie/{tmdb_id}?autoPlay=true | https://cinesrc.
 AnyEmbed | https://player.smashystream.com/movie/{tmdb_id} | https://player.smashystream.com/tv/{tmdb_id}?s={season}&e={episode} | 536p movie / 720p TV | #a855f7
 2Embed | https://www.2embed.cc/embed/{tmdb_id} | https://www.2embed.cc/embedtv/{tmdb_id}&s={season}&e={episode} | Click Play | #0ea5e9
 MultiEmbed | https://multiembed.mov/?video_id={tmdb_id}&tmdb=1 | https://multiembed.mov/?video_id={tmdb_id}&tmdb=1&s={season}&e={episode} | Click Play and pick a server | #64748b
+BingeAPI | https://bingeapi.st/embed/movie/{tmdb_id} | https://bingeapi.st/embed/tv/{tmdb_id}/{season}/{episode} | 4K, 12 servers | #6366f1
+Nontongo | https://www.nontongo.win/embed/movie/{tmdb_id} | https://www.nontongo.win/embed/tv/{tmdb_id}/{season}/{episode} | 1080p, Play button | #84cc16
+VidCore | https://vidcore.io/movie/{tmdb_id} | https://vidcore.io/tv/{tmdb_id}/{season}/{episode} | HD | #ec4899
+VidUp | https://vidup.to/movie/{tmdb_id} | https://vidup.to/tv/{tmdb_id}/{season}/{episode} | HD | #eab308
+AutoEmbed | https://autoembed.co/movie/tmdb/{tmdb_id} | https://autoembed.co/tv/tmdb/{tmdb_id}-{season}-{episode} | HD | #c026d3

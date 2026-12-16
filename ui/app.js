@@ -556,4 +556,4 @@ try {
 } catch {}
 setInterval(() => syncInBackground().catch(console.warn), 15 * 60e3);
 // The MDBList status comes from memory and the credential store, so it costs no request.
-Promise.all([refreshUser().catch(toast), refreshMdb()]).finally(() => { route(); syncInBackground().catch(console.warn); });
+Promise.all([refreshUser().catch(toast), refreshMdb()]).finally(() => { route(); offerServers(); syncInBackground().catch(console.warn); });

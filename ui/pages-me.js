@@ -636,6 +636,30 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const importNote = ({ added, skipped }) => added ? `Imported ${plural(added, 'server')}${skipped ? `, skipped ${plural(skipped, 'line')}` : ''}`
   : skipped ? `Nothing new: skipped ${plural(skipped, 'line')}` : 'No servers found in that file';
 
+// On a first start with no servers saved, offers once to import a list or add a server by hand.
+function offerServers() {
+  try {
+    if (localStorage.getItem('sources') !== null || localStorage.getItem('servers-offered')) return;
+    localStorage.setItem('servers-offered', '1');
+  } catch { return; }
+  const d = modal({
+    title: 'Add video servers',
+    body: `<p class="muted">Filmie includes no servers. Only add ones you have the right to use.</p>
+      <label class="form-field" for="offer-import-url"><b>Import servers</b>
+        <input id="offer-import-url" type="url" inputmode="url" placeholder="https://…/servers.txt" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Server list link">
+        <small class="muted">A link to a plain text file with one server per line.</small></label>`,
+    actions: [
+      { label: 'Not now' },
+      { label: 'Add by hand', onClick: () => { location.hash = '#/settings/servers'; } },
+      { label: 'Import servers', primary: true, onClick: () => {
+        // Read before the dialog closes; the result shows as a toast.
+        importServers(d.querySelector('#offer-import-url').value)
+          .then(result => { toast(importNote(result)); if (result.added) route({ soft: true }); }, toast);
+      } },
+    ],
+  });
+}
+
 function renderServers(card, editing = null) {
   const list = getSources();
   if (!list.length && editing === null) editing = -1;

@@ -287,6 +287,10 @@ const EXTERNAL_HOSTS: &[&str] = &[
     "myanimelist.net",
     "mdblist.com",
     "github.com",
+    // The demo films' credit and licence links, which CC BY requires to work.
+    "bigbuckbunny.org",
+    "blender.org",
+    "creativecommons.org",
 ];
 
 fn is_external_allowed(url: &Url) -> bool {

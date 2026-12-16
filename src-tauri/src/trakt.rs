@@ -518,7 +518,17 @@ pub async fn device_start(s: tauri::State<'_, State>) -> Result<Value, String> {
     if !res.status().is_success() {
         return Err(format!("{} Could not start Trakt sign-in", res.status().as_u16()));
     }
-    res.json().await.map_err(err)
+    let code: Value = res.json().await.map_err(err)?;
+    // The page opens this link in the system browser as given, so only an https Trakt page may get through.
+    if !code["verification_url"].as_str().is_some_and(is_trakt_page) {
+        return Err("Trakt sent an unexpected sign-in link".into());
+    }
+    Ok(code)
+}
+
+fn is_trakt_page(url: &str) -> bool {
+    reqwest::Url::parse(url)
+        .is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| h == "trakt.tv" || h.ends_with(".trakt.tv")))
 }
 
 /// One poll. The page repeats it every `interval` seconds until the code expires.
@@ -725,5 +735,16 @@ mod tests {
         assert_eq!(cache_policy("/movies/trending?limit=30&ignore_watched=true"), (HOUR, true));
         assert_eq!(cache_policy("/genres/movies"), (DAY, false));
         assert_eq!(cache_policy("/certifications/shows"), (DAY, false));
+    }
+
+    #[test]
+    fn only_https_trakt_pages_are_opened_for_sign_in() {
+        assert!(is_trakt_page("https://trakt.tv/activate"));
+        assert!(is_trakt_page("https://app.trakt.tv/activate"));
+        assert!(!is_trakt_page("http://trakt.tv/activate"));
+        assert!(!is_trakt_page("https://eviltrakt.tv/activate"));
+        assert!(!is_trakt_page("https://trakt.tv.evil.io/activate"));
+        assert!(!is_trakt_page("file:///C:/Windows/System32/calc.exe"));
+        assert!(!is_trakt_page("not a url"));
     }
 }

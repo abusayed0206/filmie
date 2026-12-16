@@ -1,4 +1,3 @@
-```text
 Vidy | https://www.vidy.st/movie/{tmdb_id}?autoplay=true | https://www.vidy.st/tv/{tmdb_id}/{season}/{episode}?autoplay=true | 1080p | #10b981
 Vidora | https://vidora.ac/movie/{tmdb_id} | https://vidora.ac/tv/{tmdb_id}/{season}/{episode} | 1080p | #f59e0b
 Rakan | https://vixsrc.to/movie/{tmdb_id}?autoPlay=true&lang=en | https://vixsrc.to/tv/{tmdb_id}/{season}/{episode}?autoPlay=true&lang=en | 720p | #e5484d
@@ -11,4 +10,3 @@ Ekko | https://cinesrc.st/embed/movie/{tmdb_id}?autoPlay=true | https://cinesrc.
 AnyEmbed | https://player.smashystream.com/movie/{tmdb_id} | https://player.smashystream.com/tv/{tmdb_id}?s={season}&e={episode} | 536p movie / 720p TV | #a855f7
 2Embed | https://www.2embed.cc/embed/{tmdb_id} | https://www.2embed.cc/embedtv/{tmdb_id}&s={season}&e={episode} | Click Play | #0ea5e9
 MultiEmbed | https://multiembed.mov/?video_id={tmdb_id}&tmdb=1 | https://multiembed.mov/?video_id={tmdb_id}&tmdb=1&s={season}&e={episode} | Click Play and pick a server | #64748b
-```

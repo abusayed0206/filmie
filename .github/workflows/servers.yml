@@ -27,12 +27,12 @@ jobs:
       - run: node scripts/servers-check.mjs
       - name: Commit the list if a server changed
         run: |
-          if git diff --quiet -- servers/public/servers.md; then
+          if git diff --quiet -- servers/public/servers.txt; then
             echo "unchanged, no commit and no build"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add servers/public/servers.md
+          git add servers/public/servers.txt
           git commit -m "chore(servers): update the checked server list"
           git push

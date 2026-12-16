@@ -1,10 +1,11 @@
 // Daily check of the server list in the gist: drops rows whose movie or TV URL is gone and writes
-// servers/public/servers.md. .github/workflows/servers.yml commits that file only when it changed,
-// and the commit starts the Cloudflare build that publishes it at https://servers.sayed.app/servers.md.
+// servers/public/servers.txt, one plain-text row per line. .github/workflows/servers.yml commits that
+// file only when it changed, and the commit starts the Cloudflare build that publishes it at
+// https://servers.sayed.app/servers.txt.
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const GIST = 'https://gist.githubusercontent.com/abusayed0206/e6fff751eba79708c2d55543fcf04416/raw/filmie.md';
-const OUT = new URL('../servers/public/servers.md', import.meta.url);
+const OUT = new URL('../servers/public/servers.txt', import.meta.url);
 const MOVIE = 550; // Fight Club
 const SHOW = 1396; // Breaking Bad, season 1 episode 1
 
@@ -16,7 +17,7 @@ export function parse(md) {
 }
 
 export function render(rows) {
-  return '```text\n' + rows.map((row) => row.join(' | ')).join('\n') + '\n```\n';
+  return rows.map((row) => row.join(' | ')).join('\n') + '\n';
 }
 
 // A row dies only when the host is gone or the URL is 404/410. Bot walls, rate limits and timeouts
@@ -47,6 +48,7 @@ const fill = (url, id) =>
 async function main() {
   const rows = parse(await (await fetch(GIST)).text());
   if (!rows.length) throw new Error(`no rows in ${GIST}`);
+  console.log(`test titles: movie ${MOVIE} (Fight Club), show ${SHOW} (Breaking Bad) season 1 episode 1`);
 
   const kept = [];
   for (const row of rows) {
@@ -60,7 +62,7 @@ async function main() {
 
   await mkdir(new URL('.', OUT), { recursive: true });
   await writeFile(OUT, render(kept));
-  console.log(`wrote ${kept.length} servers to servers/public/servers.md`);
+  console.log(`wrote ${kept.length} servers to servers/public/servers.txt`);
 }
 
 if (import.meta.main) await main();

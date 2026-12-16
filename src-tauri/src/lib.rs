@@ -599,6 +599,8 @@ mod tests {
         assert!(ok("https://www.imdb.com/title/tt0372784/"));
         assert!(ok("https://letterboxd.com/tmdb/272/"));
         assert!(ok("https://auth.trakt.tv/activate"));
+        assert!(ok("https://durian.blender.org/"));
+        assert!(ok("https://creativecommons.org/licenses/by/3.0/"));
         assert!(!ok("http://www.imdb.com/")); // https only
         assert!(!ok("https://evilimdb.com/")); // suffix must be a real subdomain
         assert!(!ok("https://imdb.com.evil.io/"));

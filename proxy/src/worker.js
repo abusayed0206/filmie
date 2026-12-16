@@ -12,7 +12,10 @@ const GENRES = new Set([
 const SOURCE = 'Nanocrowd (nanocrowd.com)';
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 6 * 1024 * 1024; // the catalog is about 1.7 MB
-const TTL = { catalog: 5 * 3600, title: 7200, tier: 7200 };
+// Recommendations change slowly, so every answer, a missing title included, is shared by all installs for six hours,
+// and an older copy is served for up to 18 more while upstream fails or refuses.
+const FRESH_S = 6 * 3600;
+const STALE_S = 18 * 3600;
 const CACHE_HOST = 'https://nanocrowd-proxy.cache';
 
 // Map a path to its upstream request and projection, or null when it is not one of the three routes.
@@ -182,8 +185,8 @@ export class Recommendations {
       const bytes = new TextEncoder().encode(JSON.stringify({ v: SCHEMA, source: SOURCE, data }));
       if (bytes.length > (r.kind === 'catalog' ? MAX_BYTES : 65536)) throw new Upstream(502);
       const now = Date.now();
-      const fresh = now + (data === null ? 900 : TTL[r.kind]) * 1000;
-      const expires = data === null ? fresh : now + 6 * 3600000;
+      const fresh = now + FRESH_S * 1000;
+      const expires = fresh + STALE_S * 1000;
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 600000);
       this.storage.transactionSync(() => {
         this.sql.exec('DELETE FROM parts WHERE path=?', path);

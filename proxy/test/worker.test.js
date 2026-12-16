@@ -283,20 +283,24 @@ test('cold edges share a large projected catalog across object restarts', async 
   assert.equal(calls.length, 2);
 });
 
-test('stale fallback never refills the edge or extends the six-hour deadline', async t => {
+test('answers stay fresh for six hours, then stale copies cover failures for 18 more without refilling the edge', async t => {
   let now = Date.now();
   t.mock.method(Date, 'now', () => now);
   await get('/v1/titles/20000');
   await settle();
   store.clear();
-  now += 7200000;
+  now += 6 * 3600000 - 1000;
+  assert.equal((await get('/v1/titles/20000')).headers.get('x-cache'), 'shared', 'still fresh just before six hours');
+  await settle();
+  store.clear();
+  now += 2000;
   answers['/api/titles/20000'] = () => new Response(null, { status: 429, headers: { 'retry-after': '99999' } });
   const results = await Promise.all(Array.from({ length: 10 }, () => get('/v1/titles/20000')));
   assert.ok(results.every(r => r.headers.get('x-cache') === 'stale'));
   await settle();
   assert.equal(store.size, 0);
   env.RECOMMENDATIONS.restart();
-  now += 14400000;
+  now += 18 * 3600000;
   assert.equal((await get('/v1/titles/20000')).status, 503);
   assert.equal(calls.length, 3);
   await env.RECOMMENDATIONS.alarm();

@@ -682,7 +682,7 @@ function renderServers(card, editing = null) {
   const input = (id, label, hint, value, attrs = '') => `<label class="form-field" for="${id}"><b>${label}</b>
       <input id="${id}" value="${esc(value ?? '')}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${id === 'server-note' ? 'done' : 'next'}" ${attrs}><small class="muted">${hint}</small></label>`;
   const oneHtml = `<form id="server-form" novalidate>
-      ${input('server-link', 'Server link', 'Just the address of the server.', draft.link, 'type="url" inputmode="url" placeholder="https://example.com" required')}
+      ${input('server-link', 'Server link', 'Just the address of the server.', draft.link, 'type="url" inputmode="url" placeholder="https://" required')}
       <div class="form-grid">
         ${input('server-movie', 'Movie structure', 'Needs <code>{tmdb_id}</code>.', draft.movie, 'inputmode="url" list="movie-structures" required')}
         ${input('server-tv', 'TV structure', 'Needs <code>{tmdb_id}</code>, <code>{season}</code> and <code>{episode}</code>.', draft.tv, 'inputmode="url" list="tv-structures" required')}

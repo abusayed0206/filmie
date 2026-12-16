@@ -86,9 +86,9 @@ function joinStructure(base, structure, needed, label) {
 function buildServer({ link, movie, tv, name, note, accent }) {
   const text = (link ?? '').trim();
   let url;
-  try { url = new URL(text); } catch { throw new Error('Enter the server link, like https://example.com.'); }
+  try { url = new URL(text); } catch { throw new Error('Enter the server link starting with https://.'); }
   if (url.protocol !== 'https:') throw new Error('The server link must start with https://.');
-  if (/[{}|\s]/.test(text) || url.search || url.hash) throw new Error('The server link is only the address, like https://example.com. The rest goes in the structures.');
+  if (/[{}|\s]/.test(text) || url.search || url.hash) throw new Error('Enter only the address. Put the movie and TV paths in the structures.');
   const base = url.origin + url.pathname.replace(/\/+$/, '');
   const [cleanName, cleanNote] = [name, note].map(x => (x ?? '').trim());
   if (cleanName.includes('|') || cleanNote.includes('|')) throw new Error("The name and note can't contain |.");

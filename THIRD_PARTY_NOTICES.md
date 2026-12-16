@@ -39,6 +39,7 @@ The app and the website use the Latin subset of League Gothic for their headings
 - Copyright 2020 The League Gothic Project Authors
 - Version: 5.3.1 of `@fontsource-variable/league-gothic`, files `ui/fonts/league-gothic-latin-wdth-normal.woff2` and `site/public/fonts/league-gothic-latin-wdth-normal.woff2`
 - Source: <https://github.com/theleagueof/league-gothic>
+- Both fonts' copyright lines and the full license text ship inside the app, beside the font files, as `ui/fonts/OFL.txt`.
 
 ## HaGeZi DNS blocklists
 

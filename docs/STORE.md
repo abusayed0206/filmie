@@ -160,6 +160,12 @@ Before each submission, open `/server/movie/10378` and `/server/tv/33050/1/1` in
 
 Historical evidence only. Repeat on the exact upload candidate.
 
+**1.0.0.0, the submission candidate,** from Store run [49685961913](https://github.com/abusayed0206/filmie/actions/runs/49685961913) (`a3fe65b`), SHA-256 `7F93774D051FD9F32A94BCCAE7812E7C8066A0D1F92DF5B2B3C6AED410710090`, test-signed and installed fresh (no earlier Store data) on Windows 11 on 2026-12-16:
+
+- **WACK: overall WARNING, no required failures**, the same as 1.0.3.0 below.
+- **Tested by hand, signed out:** Home, Discover and Search with the media switch; title pages for a G movie and a TV-Y show with Details, seasons and episodes; demo playback of both films, Next and Back; the Sort and filter drawer (a TMDB 70%+ filter hid 4 of 13 search results); with higher-rated content on: cast, person pages, People search, a YouTube trailer in its own window, Recently played, Trending and Popular; adding a server (Auto then skipped the demo) and removing it. No Deep recommendations or Vibes anywhere.
+- **Not tested by hand:** Trakt sign-in and its pages, the Ctrl+K palette, the player's Episodes and server menus and the card rating choice, which Orca's simulated input could not operate.
+
 **1.0.3.0** from Store run [49677556099](https://github.com/abusayed0206/filmie/actions/runs/49677556099) (`ad18b71`), test-signed and installed over 1.0.2.0 on Windows 11 on 2026-12-16:
 
 - **WACK: overall WARNING, no required failures.** 22 passed. "Blocked executables" failed, which is optional and informational for desktop apps. DPIAwarenessValidation warned, with WACK reporting it "failed to process the binary" `filmie.exe`, so it never read the per-monitor DPI manifest that `fc10549` added. Same result as 1.0.2.0.

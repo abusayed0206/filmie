@@ -51,7 +51,7 @@ function continueCard(x) {
 }
 const loadContinue = async limit => {
   const [shows, movies] = await Promise.all([
-    getMode() === 'movie' ? [] : upNext(`/sync/progress/up_next_nitro?limit=${limit}`, 1, limit),
+    getMode() === 'movie' ? [] : traktGet(`/sync/progress/up_next_nitro?limit=${limit}`),
     getMode() === 'show' ? [] : traktGet(`/sync/playback/movies?limit=${limit}`),
   ]);
   return mergeContinue(shows ?? [], movies ?? []);

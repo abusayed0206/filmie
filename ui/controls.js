@@ -47,8 +47,9 @@ function modal({ title, body = '', actions = [], onClose }) {
 function playVideo(key, title) {
   if (restricted()) return toast(contentNotice);
   if (!/^[\w-]+$/.test(key)) return;
-  // The Store build plays it in a window of its own, whose profile runs no ad blocker, so YouTube's player is untouched.
-  if (build.store && !isAndroid) return void invoke('trailer_open', { key, title: title ?? '' }).catch(toast);
+  // The Store build hands it to the default browser, as it does every outside link: a second WebView2 profile for the
+  // player cost about 320 MB while open, and uBOL would otherwise run on YouTube's player in the main window.
+  if (build.store && !isAndroid) return void window.open(`https://www.youtube.com/watch?v=${key}`);
   const d = openDialog('video-dialog', `<div class="video-head"><h2>${esc(title)}</h2>
       <a class="btn" href="https://www.youtube.com/watch?v=${key}" target="_blank">Open on YouTube</a>
       <button type="button" class="icon-btn ghost" data-close aria-label="Close">${icon('close')}</button></div>

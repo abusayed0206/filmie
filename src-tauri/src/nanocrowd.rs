@@ -84,9 +84,6 @@ pub struct NanocrowdState {
 /// with Nanocrowd off and the others with it on.
 pub const SWITCH_FILE: &str = "nanocrowd";
 pub fn starts_on(saved: Option<&str>, store: bool) -> bool {
-    if store && !cfg!(feature = "store-pilot") {
-        return false;
-    }
     match saved.map(str::trim) {
         Some("on") => true,
         Some("off") => false,
@@ -513,9 +510,6 @@ fn read_index(body: &Value) -> RatingIndex {
 /// Turns Nanocrowd on or off from Settings, at once and for later runs.
 #[tauri::command]
 pub async fn nanocrowd_set(s: tauri::State<'_, State>, nc_s: tauri::State<'_, NanocrowdState>, on: bool) -> Result<(), String> {
-    if crate::STORE && !cfg!(feature = "store-pilot") {
-        return Err(OFF.into());
-    }
     std::fs::write(s.library_path.with_file_name(SWITCH_FILE), if on { "on" } else { "off" }).map_err(|e| e.to_string())?;
     nc_s.set_on(on).await;
     Ok(())
@@ -589,7 +583,7 @@ mod tests {
     fn the_switch_starts_off_only_in_the_store_build_until_set() {
         assert!(starts_on(None, false));
         assert!(!starts_on(None, true));
-        assert_eq!(starts_on(Some("on\n"), true), cfg!(feature = "store-pilot"));
+        assert!(starts_on(Some("on\n"), true));
         assert!(!starts_on(Some("off"), false));
         assert!(!starts_on(Some("junk"), true));
     }

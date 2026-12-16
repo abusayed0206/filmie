@@ -254,7 +254,7 @@ Object.assign(pages, {
       <section class="card" id="ratings"></section>
       <section class="card">
         <div class="card-head"><h2>Playback</h2><p class="muted">Nothing is marked watched on Trakt until you press Mark watched.</p></div>
-        ${build.store ? field('Higher-rated content', `By default only titles with US family ratings are shown and only the demo can play. Allow higher-rated and unrated titles, trailers, people, ${build.pilot ? 'Vibes ' : ''}and playback from your own servers. External pages may contain mature material. Use only lawful, non-explicit sources.`,
+        ${build.store ? field('Higher-rated content', `By default only titles with US family ratings are shown and only the demo can play. Allow higher-rated and unrated titles, trailers, people, Vibes and playback from your own servers. External pages may contain mature material. Use only lawful, non-explicit sources.`,
           `<label class="check"><input id="expanded" type="checkbox" ${build.expanded ? 'checked' : ''}>Allow higher-rated content</label>`) : ''}
         ${field('Preferred quality', 'The player starts at this quality when the server supports it. Default: 1080p.',
           `<select id="quality" aria-label="Preferred quality">${QUALITIES.map(q => `<option value="${q}" ${q === getQuality() ? 'selected' : ''}>${q === 'auto' ? 'Auto' : q}</option>`).join('')}</select>`)}

@@ -281,7 +281,6 @@ Object.assign(pages, {
     const $ = id => document.getElementById(id);
     if (build.store) $('expanded').onchange = async e => {
       try {
-        if (!e.target.checked) await invoke('trailer_close');
         localStorage.setItem('store-expanded', e.target.checked ? 'yes' : 'no');
         location.reload(); // discard rendered cards, dialogs, in-flight work and in-memory caches
       } catch (error) { e.target.checked = build.expanded; toast(error); }

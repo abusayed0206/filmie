@@ -305,11 +305,6 @@ fn is_app_page(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost") && url.port().is_none()
 }
 
-/// The trailer window may only ever show its own page.
-fn is_trailer_page(url: &Url) -> bool {
-    is_app_page(url) && url.path() == "/trailer.html"
-}
-
 /// Capabilities only cover plugins: a window without one could still call these commands, so only "main" may.
 fn may_invoke(label: &str) -> bool {
     label == "main"
@@ -457,54 +452,6 @@ async fn build_info(app: tauri::AppHandle) -> Value {
     info
 }
 
-// The trailer has its own window, so reloading Settings alone would leave it playing.
-#[tauri::command]
-async fn trailer_close(app: tauri::AppHandle) -> Result<(), String> {
-    #[cfg(mobile)]
-    let _ = app;
-    #[cfg(desktop)]
-    if let Some(old) = app.get_webview_window("trailer") {
-        old.destroy().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-/// Plays a YouTube video in a window of its own, whose WebView2 profile runs no extensions and no INJECT_PLAYER, so
-/// YouTube's player plays exactly as YouTube serves it. The window holds only `trailer.html` with YouTube's iframe,
-/// has no IPC (capabilities name only "main", and `may_invoke` refuses it the app's commands), stays on trailer.html,
-/// and keeps the main window's rule for pop-ups.
-#[tauri::command]
-async fn trailer_open(app: tauri::AppHandle, key: String, title: String) -> Result<(), String> {
-    if key.is_empty() || key.len() > 20 || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
-        return Err("not a YouTube video id".into());
-    }
-    #[cfg(mobile)]
-    return Err(format!("no trailer window on this platform for {title}"));
-    #[cfg(desktop)]
-    {
-        trailer_close(app.clone()).await?;
-        let main = app.get_webview_window("main").ok_or("no main window")?;
-        let dir = variant_dir(app.path().app_local_data_dir().map_err(|e| e.to_string())?, STORE).join("Trailer");
-        let handle = app.clone();
-        let window_title = if title.trim().is_empty() { "Trailer".to_string() } else { title.clone() };
-        WebviewWindowBuilder::new(&app, "trailer", WebviewUrl::App("trailer.html".into()))
-            .title(window_title)
-            .initialization_script(format!("window.__filmieTrailer = {};", json!({ "key": key, "title": title })))
-            .data_directory(dir)
-            .on_navigation(is_trailer_page)
-            .on_new_window(move |url, _| open_outside(&handle, &url))
-            .inner_size(1024.0, 576.0)
-            .min_inner_size(400.0, 225.0)
-            .background_color(Color(0, 0, 0, 255))
-            .theme(Some(Theme::Dark))
-            .parent(&main)
-            .map_err(|e| e.to_string())?
-            .build()
-            .map_err(|e| e.to_string())?;
-        Ok(())
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -585,8 +532,6 @@ pub fn run() {
             tmdb,
             art,
             build_info,
-            trailer_open,
-            trailer_close,
             trakt::trakt,
             trakt::device_start,
             trakt::device_poll,
@@ -665,12 +610,7 @@ mod tests {
     }
 
     #[test]
-    fn the_trailer_window_stays_on_its_page_and_calls_nothing() {
-        let trailer = |u: &str| is_trailer_page(&Url::parse(u).unwrap());
-        assert!(trailer("http://tauri.localhost/trailer.html"));
-        assert!(!trailer("http://tauri.localhost/index.html"));
-        assert!(!trailer("http://tauri.localhost:1/trailer.html"));
-        assert!(!trailer("https://www.youtube.com/trailer.html"));
+    fn only_the_main_window_calls_commands() {
         assert!(may_invoke("main"));
         assert!(!may_invoke("trailer"));
     }

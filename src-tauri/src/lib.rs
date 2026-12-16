@@ -528,8 +528,8 @@ mod tests {
 
     #[test]
     fn server_lists_come_only_over_https_and_stay_small() {
-        assert!(server_list_url("https://example.com/servers.txt").is_ok());
-        assert!(server_list_url("  https://example.com/servers.txt\n").is_ok());
+        assert!(server_list_url("https://servers.sayed.app/servers.txt").is_ok());
+        assert!(server_list_url("  https://servers.sayed.app/servers.txt\n").is_ok());
         for bad in ["http://example.com/servers.txt", "file:///C:/servers.txt", "servers.txt", "javascript:alert(1)", ""] {
             assert!(server_list_url(bad).is_err(), "{bad}");
         }

@@ -1,16 +1,16 @@
-# Nanocrowd test proxy (Store build only)
+# Nanocrowd proxy (Store build only)
 
-`filmie-nanocrowd-test` is a Cloudflare Worker, at `https://recommender.sayed.app` only, that serves the Store build's Nanocrowd data to **installs the owner has enrolled by hand**. It is a test deployment, not a public API. The direct download and Android keep calling `bananastreampie.com` themselves, as [NANOCROWD.md](NANOCROWD.md) describes.
+`filmie-nanocrowd-test` is a Cloudflare Worker, at `https://recommender.sayed.app` only, that serves the Store build's Nanocrowd data to installs that have enrolled their own key. Since 2026-12-16 every Store install enrolls itself when Deep recommendations is turned on (owner's decision); the `KEYS` secret still adds keys the owner enrolls by hand. The direct download and Android keep calling `bananastreampie.com` themselves, as [NANOCROWD.md](NANOCROWD.md) describes.
 
-> **Unverified:** Nanocrowd publishes no terms for its API, and nobody has confirmed that Filmie may cache its data on a server or pass it on to other installs. Until that is settled, keep the proxy limited to the owner's own test installs, and don't enroll anyone else's install or ship a build that depends on it.
+> **Unverified:** Nanocrowd publishes no terms for its API, and nobody has confirmed that Filmie may cache its data on a server or pass it on to other installs. The owner chose on 2026-12-16 to ship the proxy to all Store installs anyway. If Nanocrowd objects, revoke with `wrangler delete` (below), and Store builds show no Nanocrowd data.
 
 ## What it does
 
 | Route | Upstream | Answer (`data`) | Cached |
 |---|---|---|---|
-| `GET /v1/catalog` | `/api/titlesearch/` | `[{ title, ncTitleId }]` | 6 hours |
-| `GET /v1/titles/<1–9 digits>` | `/api/titles/<id>` | `{ imdbId, keywords: [{ term, fpm }] ≤20, mostLikeTitles: [{ title, year }] ≤20 }`, or `null` | 1 hour |
-| `GET /v1/tiers/<one of the 25 genres>` | `/api/tiers/<genre>` | `{ subtierList: [{ subtier }], titleList: [{ imdbId }] ≤1000 }` | 1 hour |
+| `GET /v1/catalog` | `/api/titlesearch/` | `[{ title, ncTitleId }]` | 6 hours, then 18 stale |
+| `GET /v1/titles/<1–9 digits>` | `/api/titles/<id>` | `{ imdbId, keywords: [{ term, fpm }] ≤20, mostLikeTitles: [{ title, year }] ≤20 }`, or `null` | 6 hours, then 18 stale |
+| `GET /v1/tiers/<one of the 25 genres>` | `/api/tiers/<genre>` | `{ subtierList: [{ subtier }], titleList: [{ imdbId }] ≤1000 }` | 6 hours, then 18 stale |
 
 Every answer is `{ "v": 1, "source": "Nanocrowd (nanocrowd.com)", "data": ... }`. `v` is the schema version, and the app refuses any other. Errors are `{ "v": 1, "error": "<code>" }` and never include anything from upstream.
 
@@ -25,7 +25,16 @@ Every answer is `{ "v": 1, "source": "Nanocrowd (nanocrowd.com)", "data": ... }`
 
 - **Browsers:** a visit to `/`, any navigation (`Sec-Fetch-Mode: navigate`) and any request accepting `text/html` get `302` to `https://filmie.sayed.app/`. The target is fixed, so nothing from the request is carried over.
 - **API calls must be signed with an enrolled install's Ed25519 key.** Headers: `x-filmie-key` (key id), `x-filmie-time` (unix seconds), `x-filmie-nonce` (16 random bytes, base64url) and `x-filmie-signature`, which signs `filmie-nanocrowd-v1\n<key id>\n<time>\n<nonce>\nGET\n<path>`. The Worker refuses a time more than 60 seconds off, then verifies the signature. A Durable Object per key (`Nonces`, SQLite) then remembers each nonce for 120 seconds and refuses any it has seen. All of this happens before the rate limit, the cache and upstream. Anything that fails gets `401 unauthorized`.
-- **Fail closed:** when the `KEYS` secret is missing, empty or unreadable, every API call gets `503 not_configured`.
+- **Self-enrollment, `POST /v1/enroll`:** `{ kid, pub, ts, work, sig }`, at most 1 KB. Checked in this order, cheapest first, and any failure stores nothing:
+  - refused from cloud and hosting networks (`HOSTING_ASNS`: Amazon, Google, Microsoft, Oracle, Alibaba, Tencent, DigitalOcean, Hetzner, OVH, Linode, Vultr and others), `403 network_refused`;
+  - 2 a minute per IP address and Cloudflare location (`ENROLL_LIMIT`), `429`;
+  - `kid` must be the hex of the key's first 8 bytes and `ts` within 5 minutes;
+  - proof of work: SHA-256 of `filmie-enroll-v1\n<kid>\n<pub>\n<ts>\n<work>` must start with 22 zero bits, about 4 million hashes, a second or two for the app and real cost for anyone registering thousands;
+  - the key's Ed25519 signature over the same message;
+  - then the `Installs` Durable Object: 3 a day per IP address, counted under SHA-256 of a random salt replaced every day plus the address, which is never stored (`429 address_limit`), and 5,000 a day in all (`503 daily_limit`). Enrolling an enrolled key again changes nothing; another key under the same id is `409`.
+- **Key lookup:** the `KEYS` secret first, then `Installs`, remembered per isolate for 10 minutes (unknown keys 1 minute). Each key records the day it was last used, and keys unused for 90 days are dropped by a daily alarm; that install just enrolls again.
+- **Per address:** 600 calls a minute per IP address (`LIMIT_ADDRESS`) before any key lookup, so made-up keys cost their sender, not the registry.
+- **Fail closed:** with neither `Installs` nor any `KEYS`, or a missing binding, every API call gets `503 not_configured`.
 - **Rate limit:** 300 requests a minute per key and Cloudflare location, using the Workers rate-limit binding. It is approximate by design.
 - User-Agent, Origin and CORS are not used for any of this.
 
@@ -37,7 +46,7 @@ On a Windows PC the user controls, anything the app can use, its key included, c
 
 With `--features store`, `NanocrowdState` asks only `https://recommender.sayed.app` and never `bananastreampie.com`. If a call fails, the app uses an expired cached copy or shows nothing, and it never falls back to Nanocrowd itself. The Deep recommendations switch still gates every request: while it is off, nothing is sent, not even key creation. The Store build caches answers under `proxy …` keys in its own data folder, and when it first loads the key it deletes the guest token an older Store build may have saved. Title matching against the catalog still happens on the PC.
 
-On first use with Deep recommendations on, the app generates its key pair. It stores the private key only in Credential Manager and writes the public half to `nanocrowd-proxy.pub` in the Store data folder (`%APPDATA%\app.filmie.desktop\Store`, or the MSIX package's `LocalCache\Roaming` copy). Until the owner enrolls that key, every call gets 401 and the app shows no Nanocrowd data.
+On first use with Deep recommendations on, the app generates its key pair and enrolls it (`enroll` in `nanocrowd.rs`, the proof of work in `spawn_blocking`), then remembers for 30 days that it did. A `401` makes it enroll once more and retry. It stores the private key only in Credential Manager and writes the public half to `nanocrowd-proxy.pub` in the Store data folder (`%APPDATA%\app.filmie.desktop\Store`, or the MSIX package's `LocalCache\Roaming` copy). If enrollment is refused, the app shows no Nanocrowd data and tries again on a later request.
 
 ## Runbook
 

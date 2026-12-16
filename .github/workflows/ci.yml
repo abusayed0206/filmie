@@ -67,7 +67,5 @@ jobs:
         working-directory: src-tauri
       - run: cargo test --locked
         working-directory: src-tauri
-      - run: cargo test --locked --features store-pilot
-        working-directory: src-tauri
       - run: cargo test --locked --features store
         working-directory: src-tauri

@@ -128,10 +128,14 @@ No account or custom server is needed for the demo.
    higher-rated content enables additional titles, trailers, Recently played
    and playback from authorized servers added in Settings > Video servers.
    Auto can load multiple servers. Main player frames use ad blocking and
-   progress reporting. Trailers open separately without the extension.
+   progress reporting. Trailers open on YouTube in the default browser.
 4. Optional account checks: Settings > Sign in with Trakt. Follow the device
    link and enter the code. Check Watchlist and My Private Lists. Mark watched
    is manual. Sign-in does not change the content preference.
+5. Optional recommendations: Settings > Ratings > Deep recommendations > On.
+   The first time, the app registers itself with Filmie's server in a few
+   seconds. Title pages then show mood words and similar titles; Vibes also
+   needs Allow higher-rated content.
 
 Privacy https://filmie.sayed.app/privacy
 Support https://github.com/abusayed0206/filmie/issues
@@ -178,6 +182,6 @@ Earlier package: On a test-signed copy of the package from Store run [4956668280
 
 ## Release blockers
 
-- Deep recommendations is left out of the public package: `store.yml` builds the `store` feature, and only a manual run with `pilot` builds `store-pilot` into the separate `owner-pilot-only` artifact. Never upload that artifact. The [proxy](NANOCROWD-PROXY.md) stays restricted to owner test installs, and permission to cache and redistribute Nanocrowd data remains unresolved.
+- Deep recommendations is in the public package, off by default. Turning it on enrolls the install with the [proxy](NANOCROWD-PROXY.md) automatically. Permission to cache and redistribute Nanocrowd data is still unconfirmed: that risk is the owner's, taken on 2026-12-16.
 - Complete the [rights review](STORE-RIGHTS.md) for branding, service registrations, attribution, images, demo distribution and third-party player modification. Review uBOL, injected scripts and concurrent Auto requests under Store policies 10.2.2, 11.2 and 11.8. No clearance is implied.
 - Complete market rating and account checks above, verify privacy and demo availability, and record installed candidate, update and WACK results. Resolve any default content exceeding assigned ratings before release.

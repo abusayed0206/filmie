@@ -12,7 +12,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [features]
 # The Microsoft Store build: its own data folders and Credential Manager entries, so it starts fresh beside a direct install.
 store = ["dep:ring"]
-store-pilot = ["store"]
 
 [dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["std"] }

@@ -1,5 +1,5 @@
-// Nanocrowd proxy for enrolled Filmie Store test installs: three fixed, read-only routes in front of bananastreampie.com.
-// Every API call must be signed by an enrolled install's key. It answers only what the app shows (see
+// Nanocrowd proxy for Filmie Store installs: three fixed, read-only routes in front of bananastreampie.com, and
+// /v1/enroll, where an install registers its own key. Every API call must be signed by an enrolled install's key. It answers only what the app shows (see
 // docs/NANOCROWD-PROXY.md), keeps the guest token to itself, logs nothing and caches only projected public data briefly.
 
 const UPSTREAM = 'https://bananastreampie.com';
@@ -12,7 +12,10 @@ const GENRES = new Set([
 const SOURCE = 'Nanocrowd (nanocrowd.com)';
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 6 * 1024 * 1024; // the catalog is about 1.7 MB
-const TTL = { catalog: 5 * 3600, title: 7200, tier: 7200 };
+// Recommendations change slowly, so every answer, a missing title included, is shared by all installs for six hours,
+// and an older copy is served for up to 18 more while upstream fails or refuses.
+const FRESH_S = 6 * 3600;
+const STALE_S = 18 * 3600;
 const CACHE_HOST = 'https://nanocrowd-proxy.cache';
 
 // Map a path to its upstream request and projection, or null when it is not one of the three routes.
@@ -182,8 +185,8 @@ export class Recommendations {
       const bytes = new TextEncoder().encode(JSON.stringify({ v: SCHEMA, source: SOURCE, data }));
       if (bytes.length > (r.kind === 'catalog' ? MAX_BYTES : 65536)) throw new Upstream(502);
       const now = Date.now();
-      const fresh = now + (data === null ? 900 : TTL[r.kind]) * 1000;
-      const expires = data === null ? fresh : now + 6 * 3600000;
+      const fresh = now + FRESH_S * 1000;
+      const expires = fresh + STALE_S * 1000;
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 600000);
       this.storage.transactionSync(() => {
         this.sql.exec('DELETE FROM parts WHERE path=?', path);
@@ -265,31 +268,169 @@ const b64url = s => {
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 };
-function enrolled(env) {
+// Owner-enrolled keys from the optional KEYS secret, JSON { keyId: base64url raw public key }.
+function ownerKeys(env) {
   try {
     const keys = JSON.parse(env?.KEYS ?? '');
-    return keys && typeof keys === 'object' && Object.keys(keys).length ? keys : null;
-  } catch { return null; }
+    return keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
+  } catch { return {}; }
+}
+
+// Self-enrolled keys, remembered per isolate so most calls skip the Installs object: found ones for ten minutes,
+// unknown ones for a minute.
+const known = new Map();
+async function publicKey(env, kid) {
+  const owner = ownerKeys(env);
+  if (Object.hasOwn(owner, kid) && typeof owner[kid] === 'string') return owner[kid];
+  if (!env.INSTALLS) return null;
+  const memo = known.get(kid);
+  if (memo && memo.until > Date.now()) return memo.pub;
+  const r = await env.INSTALLS.get(env.INSTALLS.idFromName('global')).fetch(`https://installs/key/${kid}`);
+  const pub = r.status === 200 ? (await r.json()).pub : null;
+  if (known.size > 10_000) known.clear();
+  known.set(kid, { pub, until: Date.now() + (pub ? 600_000 : 60_000) });
+  return pub;
+}
+
+async function verifyEd25519(pub, sig, message) {
+  try {
+    const key = await crypto.subtle.importKey('raw', b64url(pub), { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, key, b64url(sig), new TextEncoder().encode(message));
+  } catch { return false; }
 }
 
 // Returns the key id when the request is signed by an enrolled install and its nonce is new, else null.
-async function authenticate(request, url, env, keys) {
+async function authenticate(request, url, env) {
   const h = n => request.headers.get(n) ?? '';
   const kid = h('x-filmie-key'), ts = h('x-filmie-time'), nonce = h('x-filmie-nonce'), sig = h('x-filmie-signature');
   if (!/^[a-z0-9-]{4,40}$/.test(kid) || !/^[0-9]{9,11}$/.test(ts) || !/^[A-Za-z0-9_-]{22,64}$/.test(nonce) || !/^[A-Za-z0-9_-]{86}$/.test(sig)) return null;
-  const pub = Object.hasOwn(keys, kid) ? keys[kid] : null;
-  if (typeof pub !== 'string') return null;
   const now = Math.floor(Date.now() / 1000);
   if (Math.abs(now - Number(ts)) > SKEW_S) return null;
-  try {
-    const key = await crypto.subtle.importKey('raw', b64url(pub), { name: 'Ed25519' }, false, ['verify']);
-    const ok = await crypto.subtle.verify({ name: 'Ed25519' }, key, b64url(sig), new TextEncoder().encode(signed(kid, ts, nonce, 'GET', url.pathname)));
-    if (!ok) return null;
-  } catch { return null; }
+  const pub = await publicKey(env, kid);
+  if (typeof pub !== 'string' || !(await verifyEd25519(pub, sig, signed(kid, ts, nonce, 'GET', url.pathname)))) return null;
   // Checked last, so a forged request can't fill the nonce book.
   const book = env.NONCES.get(env.NONCES.idFromName(kid));
   const seen = await book.fetch(`https://nonces/${nonce}?at=${now}`, { method: 'POST' });
   return seen.status === 201 ? kid : null;
+}
+
+// Self-enrollment. Every layer is meant to make registering keys by the thousand slow and costly, while one real
+// install registers once, in a few seconds, with nothing to type:
+// - a proof of work: SHA-256 of the message must start with ENROLL_BITS zero bits, about 4 million hashes;
+// - the key's own signature over the same message, so the key can't be someone else's;
+// - a timestamp within five minutes, so work can't be stockpiled;
+// - no cloud or hosting networks, where bots run and real installs don't;
+// - a per-address burst limit, a per-address daily cap and a daily cap for everyone, counted in the Installs object
+//   with a salted hash of the address that is replaced every day, and the address itself never stored.
+export const ENROLL_BITS = 22;
+const ENROLL_SKEW_S = 300;
+export const ENROLL_PER_ADDRESS_DAY = 3;
+export const ENROLL_PER_DAY = 5000;
+const KEY_IDLE_DAYS = 90;
+// Amazon, Google, Microsoft, Oracle, Alibaba, Tencent, DigitalOcean, Hetzner, OVH, Linode/Akamai, Vultr, Contabo,
+// Scaleway, Leaseweb, M247, Datacamp, Hostinger, IONOS, Choopa, Psychz.
+const HOSTING_ASNS = new Set([16509, 14618, 8987, 15169, 396982, 19527, 8075, 31898, 45102, 37963, 132203, 14061, 24940, 213230,
+  16276, 63949, 20473, 51167, 12876, 60781, 28753, 9009, 60068, 212238, 47583, 8560, 46562, 40676]);
+
+export function enrollMessage(kid, pub, ts, work) {
+  return `filmie-enroll-v1\n${kid}\n${pub}\n${ts}\n${work}`;
+}
+export async function zeroBits(message) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message)));
+  let n = 0;
+  for (const byte of d) {
+    if (byte === 0) { n += 8; continue; }
+    n += Math.clz32(byte) - 24;
+    break;
+  }
+  return n;
+}
+const hexOf = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function enroll(request, env) {
+  if (request.method !== 'POST') return fail(405, 'method_not_allowed', { allow: 'POST' });
+  if (!env.INSTALLS || !env.ENROLL_LIMIT) return fail(503, 'not_configured');
+  if (HOSTING_ASNS.has(request.cf?.asn)) return fail(403, 'network_refused');
+  const address = request.headers.get('cf-connecting-ip') ?? '';
+  if (!(await env.ENROLL_LIMIT.limit({ key: address })).success) return fail(429, 'rate_limited', { 'retry-after': '60' });
+  if (Number(request.headers.get('content-length')) > 1024) return fail(413, 'too_large');
+  let b;
+  try {
+    const text = await request.text();
+    if (text.length > 1024) return fail(413, 'too_large');
+    b = JSON.parse(text);
+  } catch { return fail(400, 'bad_request'); }
+  const { kid, pub, ts, work, sig } = b ?? {};
+  if (typeof pub !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(pub) || typeof sig !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(sig)
+    || !Number.isSafeInteger(ts) || typeof work !== 'string' || !/^[0-9]{1,20}$/.test(work) || kid !== hexOf(b64url(pub).slice(0, 8))) {
+    return fail(400, 'bad_request');
+  }
+  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > ENROLL_SKEW_S) return fail(400, 'stale');
+  const message = enrollMessage(kid, pub, ts, work);
+  if ((await zeroBits(message)) < ENROLL_BITS) return fail(400, 'not_enough_work');
+  if (!(await verifyEd25519(pub, sig, message))) return fail(400, 'bad_signature');
+  const ns = env.INSTALLS;
+  const r = await ns.get(ns.idFromName('global')).fetch('https://installs/enroll', {
+    method: 'POST', body: JSON.stringify({ kid, pub, address }),
+  });
+  known.delete(kid);
+  return r.status === 200 ? reply(200, { v: SCHEMA, enrolled: true }) : fail(r.status, (await r.json()).error, r.status === 429 || r.status === 503 ? { 'retry-after': '3600' } : {});
+}
+
+// The one registry of self-enrolled keys: each key's public half, the day it enrolled and the day it was last used.
+// Keys unused for KEY_IDLE_DAYS are dropped, and that install simply enrolls again.
+export class Installs {
+  constructor(state) {
+    this.storage = state.storage;
+    this.sql = state.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS keys (kid TEXT PRIMARY KEY, pub TEXT NOT NULL, created INTEGER NOT NULL, used INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS addresses (hash TEXT PRIMARY KEY, n INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS today (id INTEGER PRIMARY KEY, day INTEGER NOT NULL, salt TEXT NOT NULL, n INTEGER NOT NULL)');
+  }
+
+  // Today's counters. A new day gets a new salt and forgets yesterday's address hashes.
+  day() {
+    const day = Math.floor(Date.now() / 86_400_000);
+    let t = this.sql.exec('SELECT * FROM today WHERE id=1').toArray()[0];
+    if (!t || t.day !== day) {
+      const salt = hexOf(crypto.getRandomValues(new Uint8Array(16)));
+      this.sql.exec('DELETE FROM addresses');
+      this.sql.exec('INSERT OR REPLACE INTO today VALUES (1, ?, ?, 0)', day, salt);
+      t = { day, salt, n: 0 };
+    }
+    return t;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const t = this.day();
+    if (url.pathname.startsWith('/key/')) {
+      const row = this.sql.exec('SELECT pub, used FROM keys WHERE kid=?', url.pathname.slice(5)).toArray()[0];
+      if (!row) return new Response(null, { status: 404 });
+      if (row.used !== t.day) this.sql.exec('UPDATE keys SET used=? WHERE kid=?', t.day, url.pathname.slice(5));
+      return Response.json({ pub: row.pub });
+    }
+    const { kid, pub, address } = await request.json();
+    const had = this.sql.exec('SELECT pub FROM keys WHERE kid=?', kid).toArray()[0];
+    if (had) return had.pub === pub ? Response.json({}) : Response.json({ error: 'key_conflict' }, { status: 409 });
+    const hash = hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${t.salt}\n${address}`))));
+    const seen = this.sql.exec('SELECT n FROM addresses WHERE hash=?', hash).toArray()[0]?.n ?? 0;
+    if (seen >= ENROLL_PER_ADDRESS_DAY) return Response.json({ error: 'address_limit' }, { status: 429 });
+    if (t.n >= ENROLL_PER_DAY) return Response.json({ error: 'daily_limit' }, { status: 503 });
+    this.storage.transactionSync(() => {
+      this.sql.exec('INSERT INTO keys VALUES (?, ?, ?, ?)', kid, pub, t.day, t.day);
+      this.sql.exec('INSERT INTO addresses VALUES (?, 1) ON CONFLICT(hash) DO UPDATE SET n=n+1', hash);
+      this.sql.exec('UPDATE today SET n=n+1 WHERE id=1');
+    });
+    if (await this.storage.getAlarm() === null) await this.storage.setAlarm(Date.now() + 86_400_000);
+    return Response.json({});
+  }
+
+  async alarm() {
+    this.day();
+    this.sql.exec('DELETE FROM keys WHERE used < ?', Math.floor(Date.now() / 86_400_000) - KEY_IDLE_DAYS);
+    await this.storage.setAlarm(Date.now() + 86_400_000);
+  }
 }
 
 // One per key: remembers nonces for twice the allowed clock skew, and refuses any it has seen.
@@ -311,11 +452,15 @@ export class Nonces {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/v1/enroll' && !url.search) return enroll(request, env);
     if (request.method === 'GET' && isBrowser(request, url)) return new Response(null, { status: 302, headers: { location: HOME, 'cache-control': 'no-store' } });
     if (request.method !== 'GET') return fail(405, 'method_not_allowed', { allow: 'GET' });
-    const keys = enrolled(env);
-    if (!keys || !env.NONCES || !env.RECOMMENDATIONS || !env.LIMIT) return fail(503, 'not_configured');
-    const kid = await authenticate(request, url, env, keys);
+    if ((!env.INSTALLS && !Object.keys(ownerKeys(env)).length) || !env.NONCES || !env.RECOMMENDATIONS || !env.LIMIT) return fail(503, 'not_configured');
+    // Per address before any key lookup, so a flood of made-up keys costs its sender, not the registry.
+    if (env.LIMIT_ADDRESS && !(await env.LIMIT_ADDRESS.limit({ key: request.headers.get('cf-connecting-ip') ?? '' })).success) {
+      return fail(429, 'rate_limited', { 'retry-after': '60' });
+    }
+    const kid = await authenticate(request, url, env);
     if (!kid) return fail(401, 'unauthorized');
     if (url.search || url.username || url.password) return fail(400, 'bad_request');
     const r = route(url.pathname);

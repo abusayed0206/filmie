@@ -469,14 +469,14 @@ test('episodeAfter', () => {
 });
 
 // lib.js alone passing says nothing about the page scripts: one bad line there leaves the app blank.
-test('every script parses, loads from index.html (trailer.js from trailer.html), and its icons are in the sprite', () => {
+test('every script parses, loads from index.html, and its icons are in the sprite', () => {
   const read = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '../ui', f), 'utf8');
   const html = read('index.html');
   const scripts = require('node:fs').readdirSync(require('node:path').join(__dirname, '../ui')).filter(f => f.endsWith('.js'));
   for (const file of scripts) {
     const js = read(file);
     new (require('node:vm').Script)(js, { filename: file });
-    assert.ok((file === 'trailer.js' ? read('trailer.html') : html).includes(`src="${file}"`), `${file} is not loaded`);
+    assert.ok(html.includes(`src="${file}"`), `${file} is not loaded`);
     for (const [, name] of js.matchAll(/icon\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="i-${name}"`), `missing icon ${name} in ${file}`);
   }
 });

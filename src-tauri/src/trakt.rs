@@ -586,7 +586,8 @@ pub async fn device_start(s: tauri::State<'_, State>) -> Result<Value, String> {
 }
 
 fn is_trakt_page(url: &str) -> bool {
-    reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| h == "trakt.tv" || h.ends_with(".trakt.tv")))
+    reqwest::Url::parse(url)
+        .is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| h == "trakt.tv" || h.ends_with(".trakt.tv")))
 }
 
 /// One poll. The page repeats it every `interval` seconds until the code expires.

@@ -13,13 +13,16 @@ const FILMS = {
   },
   tv: {
     title: 'Sintel',
-    sources: [['https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4', 'video/mp4']],
+    sources: [
+      ['https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4', 'video/mp4'],
+      ['https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.480p.vp9.webm', 'video/webm'],
+    ],
     credit: 'Sample film: Sintel &copy; 2010 Blender Foundation / <a target="_blank" rel="noopener" href="https://durian.blender.org/">durian.blender.org</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Filmie\'s demo server plays this same film for every TV episode.',
   },
 };
 
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; media-src https://archive.org https://*.archive.org https://upload.wikimedia.org; base-uri 'none'; form-action 'none'; frame-ancestors http://tauri.localhost https://tauri.localhost",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; media-src https://archive.org https://*.archive.org https://upload.wikimedia.org; base-uri 'none'; form-action 'none'; frame-ancestors http://tauri.localhost https://tauri.localhost",
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -42,6 +45,7 @@ const html = (title, body) => `<!doctype html>
   <meta name="robots" content="noindex">
   <title>${title} | Filmie demo server</title>
   <link rel="stylesheet" href="/demo-server.css">
+  <script src="/demo-server.js" defer></script>
 </head>
 <body>
 ${body}

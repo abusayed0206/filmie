@@ -146,7 +146,9 @@ The demo server is a Cloudflare Worker on the website, `site/src/worker.js`, ans
 Its media, each checked for 200/206 byte ranges:
 
 - `https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4` (H.264 and AAC, 62 MB, 10 minutes), with `https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm` (Wikimedia Commons, VP9 and Opus) as the fallback source
-- `https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4` (Internet Archive transcode, H.264 and AAC, 564 x 240, 77 MB, 14 minutes 48 seconds)
+- `https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4` (Internet Archive transcode, H.264 and AAC, 564 x 240, 77 MB, 14 minutes 48 seconds), with `https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.480p.vp9.webm` (Wikimedia Commons, VP9, CC BY 3.0) as the fallback source
+
+The `<source>` list only helps when a file fails before it loads. `site/public/demo-server.js` also switches to the other source, at the same time, when a film fails mid-play, up to four times.
 
 archive.org redirects to a storage host under `*.archive.org`. The Worker sends its own CSP on `/server/*` (media only from archive.org and Wikimedia, framing only by `tauri.localhost`, the app's origin) and a day's cache; the rest of the site keeps `frame-ancestors 'none'`. The full-length files matter: Filmie records progress only for a video at least half the title's runtime. Use an episode under 29 minutes to check progress with Sintel.
 

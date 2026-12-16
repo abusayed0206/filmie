@@ -278,20 +278,26 @@ impl NanocrowdState {
     }
 }
 
+/// How long the app trusts that its key is enrolled before checking again; a refused call checks at once.
+#[cfg(feature = "store")]
+const ENROLLED_TTL: i64 = 30 * DAY;
+
 #[cfg(feature = "store")]
 async fn fetch_proxy(s: &State, nc: &NanocrowdState, path: &str) -> Result<Value, String> {
     let _admitted = nc.admit().await?;
     let signer = nc.signer.get_or_try_init(async || signing::Signer::load(s)).await?;
-    let headers = signer.headers(path)?;
-    let mut req = s.http.get(format!("{}{path}", nc.base)).header("Accept", "application/json");
-    for (name, value) in headers {
-        req = req.header(name, value);
+    let marker = format!("nanocrowd proxy enrolled {}", signer.kid);
+    s.db.through(&marker, ENROLLED_TTL, false, enroll(s, nc, signer)).await?;
+    let mut resp = send_proxy(s, nc, signer, path).await?;
+    if resp.status() == StatusCode::UNAUTHORIZED {
+        // The proxy dropped the key, after 90 unused days or a reset: enroll again, once.
+        s.db.forget(&marker);
+        s.db.through(&marker, ENROLLED_TTL, false, enroll(s, nc, signer)).await?;
+        resp = send_proxy(s, nc, signer, path).await?;
     }
-    let resp = req.send().await.map_err(|e| format!("nanocrowd proxy {path} failed: {e}"))?;
-    log_request("nanocrowd-proxy", "GET", resp.status().as_u16(), path);
     match resp.status() {
         StatusCode::OK => {}
-        StatusCode::UNAUTHORIZED => return Err("this install is not enrolled for the Nanocrowd proxy".into()),
+        StatusCode::UNAUTHORIZED => return Err("the Nanocrowd proxy refused this install's key".into()),
         status => return Err(format!("nanocrowd proxy {path} returned status {status}")),
     }
     let body: Value = resp.json().await.map_err(|e| format!("invalid json from the nanocrowd proxy {path}: {e}"))?;
@@ -301,13 +307,46 @@ async fn fetch_proxy(s: &State, nc: &NanocrowdState, path: &str) -> Result<Value
     Ok(body["data"].clone())
 }
 
+#[cfg(feature = "store")]
+async fn send_proxy(s: &State, nc: &NanocrowdState, signer: &signing::Signer, path: &str) -> Result<reqwest::Response, String> {
+    let mut req = s.http.get(format!("{}{path}", nc.base)).header("Accept", "application/json");
+    for (name, value) in signer.headers(path)? {
+        req = req.header(name, value);
+    }
+    let resp = req.send().await.map_err(|e| format!("nanocrowd proxy {path} failed: {e}"))?;
+    log_request("nanocrowd-proxy", "GET", resp.status().as_u16(), path);
+    Ok(resp)
+}
+
+/// Registers this install's key with the proxy: a proof of work, done off the async threads, and the key's signature.
+#[cfg(feature = "store")]
+async fn enroll(s: &State, nc: &NanocrowdState, signer: &signing::Signer) -> Result<Value, String> {
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
+    let (kid, public) = (signer.kid.clone(), signer.public());
+    let work = tauri::async_runtime::spawn_blocking(move || signing::work(&kid, &public, ts)).await.map_err(|e| e.to_string())?;
+    let resp = s
+        .http
+        .post(format!("{}/v1/enroll", nc.base))
+        .json(&signer.enrollment(ts, work))
+        .send()
+        .await
+        .map_err(|e| format!("nanocrowd proxy enrollment failed: {e}"))?;
+    let status = resp.status();
+    log_request("nanocrowd-proxy", "POST", status.as_u16(), "/v1/enroll");
+    if status.is_success() {
+        return Ok(json!({ "enrolled": true }));
+    }
+    let why: Value = resp.json().await.unwrap_or_default();
+    Err(format!("the Nanocrowd proxy did not enroll this install ({})", why["error"].as_str().unwrap_or(status.as_str())))
+}
+
 #[cfg(not(feature = "store"))]
 async fn fetch_proxy(_: &State, _: &NanocrowdState, _: &str) -> Result<Value, String> {
     Err("only the Store build uses the Nanocrowd proxy".into())
 }
 
-/// The install's own key. It is made on first use, kept only in Credential Manager, and does nothing until its public
-/// half, written to `PUB_FILE`, is enrolled in the proxy's KEYS secret by the owner.
+/// The install's own key. It is made on first use and kept only in Credential Manager. Its public half enrolls itself at
+/// `/v1/enroll` and is also written to `PUB_FILE`, for the owner's enroll script.
 #[cfg(feature = "store")]
 mod signing {
     use super::{KEY_NAME, PUB_FILE};
@@ -346,7 +385,40 @@ mod signing {
         format!("filmie-nanocrowd-v1\n{kid}\n{ts}\n{nonce}\nGET\n{path}")
     }
 
+    /// proxy/src/worker.js asks for the same: SHA-256 of the enrollment message must start with this many zero bits,
+    /// about 4 million hashes, a second or two on one core. Tests ask for less.
+    pub const ENROLL_BITS: u32 = if cfg!(test) { 4 } else { 22 };
+
+    pub fn enroll_message(kid: &str, public: &str, ts: u64, work: u64) -> String {
+        format!("filmie-enroll-v1\n{kid}\n{public}\n{ts}\n{work}")
+    }
+
+    pub fn zero_bits(message: &str) -> u32 {
+        let d = ring::digest::digest(&ring::digest::SHA256, message.as_bytes());
+        let mut n = 0;
+        for b in d.as_ref() {
+            n += b.leading_zeros();
+            if *b != 0 {
+                break;
+            }
+        }
+        n
+    }
+
+    /// The first count from 0 whose message has enough zero bits.
+    pub fn work(kid: &str, public: &str, ts: u64) -> u64 {
+        (0..).find(|w| zero_bits(&enroll_message(kid, public, ts, *w)) >= ENROLL_BITS).unwrap_or_default()
+    }
+
     impl Signer {
+        pub fn enrollment(&self, ts: u64, work: u64) -> serde_json::Value {
+            let message = enroll_message(&self.kid, &self.public(), ts, work);
+            serde_json::json!({
+                "kid": self.kid, "pub": self.public(), "ts": ts, "work": work.to_string(),
+                "sig": b64url(self.pair.sign(message.as_bytes()).as_ref()),
+            })
+        }
+
         pub fn from_pkcs8(pkcs8: &[u8]) -> Result<Self, String> {
             let pair = Ed25519KeyPair::from_pkcs8_maybe_unchecked(pkcs8).map_err(|_| "the Nanocrowd proxy key is unreadable")?;
             let kid = hex(&pair.public_key().as_ref()[..8]);
@@ -702,8 +774,8 @@ mod tests {
 
     #[cfg(feature = "store")]
     #[test]
-    fn the_store_build_asks_only_the_proxy_signed_and_never_nanocrowd() {
-        use std::io::{BufRead, BufReader, Write};
+    fn the_store_build_enrolls_itself_then_asks_only_the_proxy_signed() {
+        use std::io::{BufRead, BufReader, Read, Write};
         use std::sync::mpsc;
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -721,9 +793,14 @@ mod tests {
                     }
                     lines.push(line.trim().to_ascii_lowercase());
                 }
+                let length = lines.iter().find_map(|l| l.strip_prefix("content-length: ")?.parse().ok()).unwrap_or(0);
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                lines.push(String::from_utf8(body).unwrap());
                 let path = lines[0].split_whitespace().nth(1).unwrap_or_default().to_string();
                 let _ = seen_tx.send(lines);
                 let (status, body) = match path.as_str() {
+                    "/v1/enroll" => ("200 OK", r#"{"v":1,"enrolled":true}"#),
                     "/v1/titles/5" => ("200 OK", r#"{"v":1,"data":{"imdbId":"tt1","crowdRating":4.5,"keywords":[]}}"#),
                     "/v1/titles/6" => ("200 OK", r#"{"v":1,"data":null}"#),
                     "/v1/titles/7" => ("200 OK", r#"{"v":2,"data":{}}"#),
@@ -735,23 +812,41 @@ mod tests {
         let s = State::new(std::env::temp_dir().join("filmie-nanocrowd-proxy.json"), crate::db::Db::open(":memory:"));
         let nc = NanocrowdState { base, signer: tokio::sync::OnceCell::new_with(Some(test_signer())), ..NanocrowdState::new(true) };
         assert!(nc.proxy);
+        let path = |r: &Vec<String>| r[0].split_whitespace().take(2).collect::<Vec<_>>().join(" ");
         tauri::async_runtime::block_on(async {
             assert_eq!(api(&s, &nc, "/api/titles/5").await.unwrap()["crowdRating"], 4.5);
+            let enrolled = seen.recv().unwrap();
+            assert_eq!(path(&enrolled), "post /v1/enroll", "the first call enrolls the key");
+            let b: Value = serde_json::from_str(enrolled.last().unwrap()).unwrap();
+            assert_eq!(b["kid"], "ea4a6c63e29c520a");
+            let work: u64 = b["work"].as_str().unwrap().parse().unwrap();
+            let message = signing::enroll_message("ea4a6c63e29c520a", b["pub"].as_str().unwrap(), b["ts"].as_u64().unwrap(), work);
+            assert!(signing::zero_bits(&message) >= signing::ENROLL_BITS);
+            assert_eq!(b["sig"].as_str().unwrap().len(), 86);
             let req = seen.recv().unwrap();
-            assert!(req[0].starts_with("get /v1/titles/5 "));
+            assert_eq!(path(&req), "get /v1/titles/5");
             for h in ["x-filmie-key: ea4a6c63e29c520a", "x-filmie-time: ", "x-filmie-nonce: ", "x-filmie-signature: "] {
                 assert!(req.iter().any(|l| l.starts_with(h)), "{h}");
             }
             assert!(!req.iter().any(|l| l.starts_with("authorization")));
             assert_eq!(api(&s, &nc, "/api/titles/6").await.unwrap(), json!({}));
             assert!(api(&s, &nc, "/api/titles/7").await.unwrap_err().contains("unknown schema"));
-            assert!(api(&s, &nc, "/api/titles/8").await.unwrap_err().contains("not enrolled"));
-            for _ in 0..3 {
-                assert!(seen.recv().unwrap()[0].starts_with("get /v1/"), "no token request, nothing but the proxy");
-            }
+            assert!(api(&s, &nc, "/api/titles/8").await.unwrap_err().contains("refused this install's key"));
+            let rest: Vec<String> = (0..5).map(|_| path(&seen.recv().unwrap())).collect();
+            // A refused key enrolls again once, then gives up.
+            assert_eq!(rest, ["get /v1/titles/6", "get /v1/titles/7", "get /v1/titles/8", "post /v1/enroll", "get /v1/titles/8"]);
             nc.set_on(false).await;
             assert_eq!(api(&s, &nc, "/api/titles/5").await.unwrap_err(), OFF);
             assert!(seen.recv_timeout(Duration::from_millis(300)).is_err());
         });
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn the_proof_of_work_counts_leading_zero_bits() {
+        assert_eq!(signing::zero_bits(""), 0); // SHA-256("") starts e3
+        let w = signing::work("k", "p", 1);
+        assert!(signing::zero_bits(&signing::enroll_message("k", "p", 1, w)) >= signing::ENROLL_BITS);
+        assert!((0..w).all(|x| signing::zero_bits(&signing::enroll_message("k", "p", 1, x)) < signing::ENROLL_BITS), "the first one");
     }
 }

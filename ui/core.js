@@ -13,15 +13,6 @@ function once(key, start) {
 const tmdb = (path, query) => once(`tmdb ${path}${JSON.stringify(query ?? {})}`, () => invoke('tmdb', { path, query }));
 const traktGet = path => once(`trakt ${path}`, () => invoke('trakt', { method: 'GET', path, body: null }));
 const trakt = (method, path, body) => invoke('trakt', { method, path, body });
-// Shows in progress from /sync/progress/up_next_nitro. On 2026-12-16 it answered a real account with an empty body
-// while /sync/progress/watched listed 37 shows in progress, in the same { show, progress } shape. So when the first
-// page comes back empty, those shows stand in, most recently watched first (the requested sort is not applied).
-async function upNext(path, page = 1, limit = 100) {
-  const shows = await traktGet(path);
-  if (page > 1 || (Array.isArray(shows) && shows.length)) return shows ?? [];
-  const all = await traktGet('/sync/progress/watched?hide_completed=true&limit=100');
-  return inProgress(all, limit);
-}
 
 let user = null;      // Trakt /users/settings, null when signed out
 let lib = null;       // Trakt library mirror from `sync`

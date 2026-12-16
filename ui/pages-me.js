@@ -54,7 +54,7 @@ Object.assign(pages, {
       pageSize: getMode() === 'movie' ? Infinity : 100,
       // Paused movies all come with the first page.
       load: async page => {
-        const shows = getMode() === 'movie' ? [] : await upNext(`/sync/progress/up_next_nitro?page=${page}&limit=100${query}`, page);
+        const shows = getMode() === 'movie' ? [] : await traktGet(`/sync/progress/up_next_nitro?page=${page}&limit=100${query}`);
         const movies = page > 1 || getMode() === 'show' ? [] : await traktGet('/sync/playback/movies?limit=100');
         return mergeProgress(shows ?? [], movies ?? [], !!sort.value);
       },
@@ -529,9 +529,8 @@ async function progressView() {
   const into = app.firstElementChild;
   await renderGrid(into, {
     cls: 'summary-grid', empty: { completed: "You're not up to date on any airing shows.", ended: "You haven't finished any ended shows.", 'in-progress': 'Nothing in progress.', dropped: "You haven't dropped any shows." }[tab],
-    load: page => dropped ? traktGet(`/users/hidden/dropped?page=${page}&limit=100&extended=full`)
-      : tab === 'in-progress' ? upNext(`/sync/progress/up_next_nitro?page=${page}&limit=100&intent=continue${sortQuery(sort)}`, page)
-      : traktGet(`/sync/progress/up_next_nitro?page=${page}&limit=100&intent=completed${sortQuery(sort)}`),
+    load: page => traktGet(dropped ? `/users/hidden/dropped?page=${page}&limit=100&extended=full`
+      : `/sync/progress/up_next_nitro?page=${page}&limit=100&intent=${tab === 'in-progress' ? 'continue' : 'completed'}${sortQuery(sort)}`),
     card: x => {
       if (tab === 'in-progress') return progressGridCard(x);
       const it = norm(x, 'show');

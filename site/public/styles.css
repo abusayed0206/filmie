@@ -39,10 +39,15 @@ h1 { font-size: clamp(50px, 11vw, 148px); line-height: .86; }
 h1 span { display: block; }
 .opening-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; margin-top: clamp(24px, 3vw, 40px); }
 .opening-side p:first-child { flex: 1 1 24em; max-width: 36em; font-size: 19px; line-height: 1.5; }
-.cta { display: flex; flex-wrap: wrap; gap: 12px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 24px; border: 2px solid var(--black); background: none; color: var(--white); font: 27px/1 var(--display); letter-spacing: .01em; text-decoration: none; }
-.btn:first-child { background: var(--black); }
-.btn:hover { background: var(--white); border-color: var(--white); color: var(--black); }
+.cta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(100%, 630px); }
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 11px 8px; min-height: 68px; background: var(--black); color: var(--white);
+  font: 28px/1 var(--display); text-align: left; text-decoration: none;
+}
+.btn small { display: block; margin-bottom: 3px; font: 500 13px/1.1 var(--text); }
+.btn:hover { background: #222; }
+.btn:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
 
 /* The hero opens like a frame going widescreen: the page's one unprompted movement. */
 .devices { position: relative; margin-bottom: calc(-1 * clamp(40px, 7vw, 110px)); }
@@ -102,7 +107,7 @@ details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
 /* Closing poster, with its billing block */
 .poster { padding-block: clamp(72px, 9vw, 130px) 40px; background: var(--red); color: var(--white); text-align: center; }
 .poster h2 { font-size: clamp(150px, 31vw, 480px); line-height: .78; }
-.poster .cta { justify-content: center; margin-top: clamp(36px, 5vw, 64px); }
+.poster .cta { margin-inline: auto; margin-top: clamp(36px, 5vw, 64px); }
 .store-note { flex-basis: 100%; overflow-wrap: anywhere; }
 .poster .store-note { margin-top: 24px; }
 .needs { margin-top: 24px; }
@@ -130,7 +135,7 @@ details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
   .top { min-height: 68px; }
   .top nav { gap: 0 20px; }
   .top nav a:nth-child(n + 3):not(:last-child) { display: none; }
-  .btn { flex: 1 1 100%; }
+  .opening-side .cta { margin-inline: auto; }
   .devices { display: grid; gap: 28px; }
   .devices .phone { position: relative; inset: auto; width: 100%; }
   .reel { grid-auto-columns: 88vw; gap: 16px; }
@@ -143,6 +148,10 @@ details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
   .screen .filters { object-position: 100% 0; }
   .credits dl div { grid-template-columns: 2fr 3fr; gap: 16px; }
   .credits dl { font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .cta { grid-template-columns: 1fr; max-width: 400px; gap: 8px; }
+  .btn span { width: 140px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html, .reel { scroll-behavior: auto; }

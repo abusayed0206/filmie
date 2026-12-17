@@ -6,7 +6,7 @@
 
 Filmie is a lightweight app for Windows and Android, for browsing movies and TV shows and keeping your [Trakt](https://trakt.tv) history up to date. It can also play video in a built-in player from servers you add yourself.
 
-**[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
+**[Download for Windows](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe)** · **[Microsoft Store](https://apps.microsoft.com/detail/9NTFN324HFS0)** · **[Download for Android](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Android-arm64.apk)** · [Website](https://filmie.sayed.app) · [All releases](https://github.com/abusayed0206/filmie/releases)
 
 > **Filmie doesn't host, store or serve any content.** Filmie starts with an empty server list. You can import the suggested list or add your own servers. It only shows information from TMDB, Trakt and Nanocrowd, and opens servers you add yourself. See the [Terms of Use](TERMS.md).
 
@@ -57,7 +57,7 @@ The player shots show [Big Buck Bunny](https://peach.blender.org), an open film 
 
 ## Install
 
-Filmie is free and comes only from [GitHub Releases](https://github.com/abusayed0206/filmie/releases). It isn't in the Microsoft Store or Google Play, so expect a warning the first time you install it on either system. Each release lists the SHA-256 checksum of both files, so you can check a download before you run it.
+Filmie is free. On Windows, install it from the [Microsoft Store](https://apps.microsoft.com/detail/9NTFN324HFS0) or use the standalone installer below. For Android, download the APK. Both direct downloads come from [GitHub Releases](https://github.com/abusayed0206/filmie/releases), where you can verify their SHA-256 checksums.
 
 ### Windows
 

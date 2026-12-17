@@ -797,7 +797,7 @@ async function copyTraktCode(code) {
     if (!el) return;
     const selection = getSelection();
     selection.selectAllChildren(el);
-    if (!document.execCommand('copy')) return toast('Press and hold the code to copy it.');
+    if (!document.execCommand('copy')) return toast(isAndroid ? 'Press and hold the code to copy it.' : 'Select the code and press Ctrl+C to copy it.');
     selection.removeAllRanges();
   }
   const button = document.getElementById('copy-trakt');
@@ -830,9 +830,11 @@ async function connectTrakt(box) {
     if (pendingTrakt !== c) return;
     invoke('plugin:opener|open_url', { url: c.verification_url }).catch(toast);
   } else {
-    box.innerHTML = `<div class="card-head"><h2>Trakt account</h2></div><p>Open <a href="${esc(c.verification_url)}" target="_blank">${esc(c.verification_url)}</a> and enter this code (already copied):</p>
-      <p class="code">${esc(c.user_code)}</p><p class="muted">Waiting for approval…</p>`;
-    navigator.clipboard.writeText(c.user_code).catch(() => {});
+    box.innerHTML = `<div class="card-head"><h2>Trakt account</h2></div><p>Open <a href="${esc(c.verification_url)}" target="_blank">${esc(c.verification_url)}</a> and enter this code:</p>
+      <p class="code">${esc(c.user_code)}</p><div class="row-actions"><button id="copy-trakt" class="btn" aria-live="polite">Copy code</button></div><p class="muted">Waiting for approval…</p>`;
+    box.querySelector('#copy-trakt').onclick = () => copyTraktCode(c.user_code);
+    // Copied before the browser opens and takes focus, which makes the Clipboard API refuse.
+    await copyTraktCode(c.user_code).catch(() => {});
     window.open(c.verification_url);
   }
   let interval = c.interval * 1000;

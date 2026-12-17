@@ -38,7 +38,7 @@ nav a:hover { text-decoration: underline; }
 h1 { font-size: clamp(50px, 11vw, 148px); line-height: .86; }
 h1 span { display: block; }
 .opening-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; margin-top: clamp(24px, 3vw, 40px); }
-.opening-side p { flex: 1 1 24em; max-width: 36em; font-size: 19px; line-height: 1.5; }
+.opening-side p:first-child { flex: 1 1 24em; max-width: 36em; font-size: 19px; line-height: 1.5; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 24px; border: 2px solid var(--black); background: none; color: var(--white); font: 27px/1 var(--display); letter-spacing: .01em; text-decoration: none; }
 .btn:first-child { background: var(--black); }
@@ -103,6 +103,8 @@ details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
 .poster { padding-block: clamp(72px, 9vw, 130px) 40px; background: var(--red); color: var(--white); text-align: center; }
 .poster h2 { font-size: clamp(150px, 31vw, 480px); line-height: .78; }
 .poster .cta { justify-content: center; margin-top: clamp(36px, 5vw, 64px); }
+.store-note { flex-basis: 100%; overflow-wrap: anywhere; }
+.poster .store-note { margin-top: 24px; }
 .needs { margin-top: 24px; }
 .billing { max-width: 34em; margin: clamp(72px, 9vw, 120px) auto 0; font: clamp(25px, 2.9vw, 38px)/1.12 var(--display); font-stretch: 75%; text-transform: uppercase; text-wrap: balance; }
 .billing small { font-size: .56em; text-transform: none; letter-spacing: .02em; }

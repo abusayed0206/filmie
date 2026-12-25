@@ -184,7 +184,7 @@ async function showTitle(type, id, season = null) {
         <h1>${esc(name)}</h1>
         ${people.length ? `<p class="credit-line">${esc(credits[0])} ${people.map(p => `<a href="#/person/${+p.id}">${esc(p.name)}</a>`).join(', ')}</p>` : ''}
         <p class="meta-line muted"><span>${esc(line.join(' • '))}</span> <button type="button" class="link-btn" id="open-details">Details</button></p>
-        <div class="title-ratings" id="title-ratings" hidden></div>
+        <div class="title-ratings" id="title-ratings" aria-busy="true">${titleRatingsStart(type, id)}</div>
         ${tagline ? `<p class="tagline">${esc(tagline)}</p>` : ''}
         <p class="overview" id="overview">${esc(t?.overview ?? d.overview)}</p>
         <div class="action-bar">

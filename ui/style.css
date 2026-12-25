@@ -743,6 +743,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 /* Ratings: a chip per source on cards, a strip on title pages, and the grid's sort line */
 .rating-slot { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .rating-slot[hidden] { display: none; }
+.rating-chip.wait { visibility: hidden; }
 .rating-chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; background: var(--surface-2); border-radius: 6px; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rating-chip b { color: var(--text); font-weight: 700; }
 .rating-chip small { font-size: 10px; font-weight: 600; }
@@ -754,6 +755,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 .title-rating { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 72px; padding: 6px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
 .title-rating small { color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .title-rating b { font-size: 17px; font-weight: 700; line-height: 1.1; }
+.title-rating.wait b { color: var(--muted); opacity: .5; }
 .title-rating.main { border-color: var(--accent); background: var(--accent-soft); }
 @media (hover: hover) { a.title-rating:hover { border-color: var(--line-2); background: var(--surface-3); } }
 @media (hover: hover) { a.title-rating.main:hover { border-color: var(--accent-hover); } }

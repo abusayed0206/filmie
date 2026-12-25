@@ -530,6 +530,14 @@ body:has(.hero-back) .topbar-title { display: none; }
 
 /* season rail */
 .season-tools { display: flex; align-items: center; gap: 8px; }
+.watch-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.watch-list > p { margin: 0; }
+.watch-option { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px 6px 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; }
+.watch-option img { width: 44px; height: 44px; border-radius: 8px; }
+.watch-option span { display: flex; flex-direction: column; gap: 2px; }
+.watch-option b { font-size: 14px; }
+.watch-option small { font-size: 12px; }
+@media (hover: hover) { .watch-option:hover { border-color: var(--line-2); background: var(--surface-3); } }
 .episode-open { display: block; width: 100%; height: auto; padding: 0; border: 0; border-radius: var(--radius); background: none; text-align: left; font-weight: 400; white-space: normal; }
 .episode-open:hover { background: none; }
 .episode-card .art { position: relative; aspect-ratio: 1.786; border-radius: var(--radius); background: var(--surface-2) center/cover; }

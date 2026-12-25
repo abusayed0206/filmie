@@ -9,7 +9,10 @@ pages.person.bar = { back: true, title: 'Person', mode: 'bar', filters: 'local',
 
 const seasonChoice = new Map(); // show id -> the season being viewed, so a refresh stays on it
 const statusText = s => s ? s.replace(/\b\w/g, c => c.toUpperCase()) : '';
-const REGION = () => (navigator.language.split('-')[1] || 'US').toUpperCase();
+// The country chosen under Where to watch, else the system's.
+const REGION = () => {
+  try { return localStorage.getItem('region') ?? new Intl.Locale(navigator.language).region ?? 'US'; } catch { return 'US'; }
+};
 
 // Writes something for this title, then redraws it in place.
 async function titleWrite(path, body, done) {
@@ -133,12 +136,28 @@ function vibeCloud(keywords) {
 ${words.map(text).join('')}</svg>`;
 }
 
+// The services a title is on in one country. TMDB gives one link per title, its own page, which leads to each service.
+function watchList(providers, type, id) {
+  const entry = providers[REGION()];
+  const options = watchOptions(entry);
+  if (!options.length) return `<p class="muted">No streaming, rental or purchase options found in ${esc(codeName(REGION(), 'region'))}.</p>`;
+  const link = entry.link ?? `https://www.themoviedb.org/${type}/${id}/watch`;
+  return options.map(o => `<a class="watch-option" href="${esc(link)}" target="_blank" title="${esc(o.name)}: see the offers on TMDB">
+    ${o.logo ? `<img src="${IMG}w92${esc(o.logo)}" alt="" loading="lazy">` : ''}<span><b>${esc(o.name)}</b><small class="muted">${esc(o.kinds.join(' · '))}</small></span></a>`).join('');
+}
+function watchRow(providers, type, id) {
+  const countries = [...new Set([REGION(), ...Object.keys(providers)])].map(c => [c, codeName(c, 'region')]).sort((a, b) => a[1].localeCompare(b[1]));
+  return `<section class="row"><div class="row-head"><div class="row-heading"><h2>Where to watch</h2><small class="muted">Data from JustWatch</small></div>
+      <div class="row-tools"><select id="watch-region" aria-label="Country">${countries.map(([c, n]) => `<option value="${esc(c)}"${c === REGION() ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>
+    <div class="watch-list" id="watch-list" aria-live="polite">${watchList(providers, type, id)}</div></section>`;
+}
+
 async function showTitle(type, id, season = null) {
   const token = routeToken;
   const tt = traktType(type);
   const none = e => { console.warn('Trakt lookup failed', e); return null; };
   const [d, t] = await Promise.all([
-    tmdb(`/${type}/${id}`, { append_to_response: 'external_ids,videos,credits' }),
+    tmdb(`/${type}/${id}`, { append_to_response: 'external_ids,videos,credits,watch/providers' }),
     traktGet(`/search/tmdb/${id}?type=${tt}`).then(r => {
       const found = r[0]?.[tt];
       return found ? traktGet(`/${tt}s/${found.ids.trakt}?extended=full`) : null;
@@ -172,6 +191,7 @@ async function showTitle(type, id, season = null) {
   const line = [yearOf(d), length, type === 'tv' && (t?.aired_episodes ?? d.number_of_episodes) && `${t?.aired_episodes ?? d.number_of_episodes} episodes`, t?.certification, statusText(t?.genres?.[0] ?? d.genres?.[0]?.name), airing && !/^released$/i.test(airing) && statusText(airing)].filter(Boolean);
   const canPlay = playHref(type, id);
   const tagline = t?.tagline ?? d.tagline;
+  const providers = d['watch/providers']?.results ?? {};
   setBarTitle(name); // only a phone shows it, once the page has scrolled past the name
 
   app.innerHTML = `<section class="summary">
@@ -184,7 +204,7 @@ async function showTitle(type, id, season = null) {
         <h1>${esc(name)}</h1>
         ${people.length ? `<p class="credit-line">${esc(credits[0])} ${people.map(p => `<a href="#/person/${+p.id}">${esc(p.name)}</a>`).join(', ')}</p>` : ''}
         <p class="meta-line muted"><span>${esc(line.join(' • '))}</span> <button type="button" class="link-btn" id="open-details">Details</button></p>
-        <div class="title-ratings" id="title-ratings" hidden></div>
+        <div class="title-ratings" id="title-ratings" aria-busy="true">${titleRatingsStart(type, id)}</div>
         ${tagline ? `<p class="tagline">${esc(tagline)}</p>` : ''}
         <p class="overview" id="overview">${esc(t?.overview ?? d.overview)}</p>
         <div class="action-bar">
@@ -198,9 +218,13 @@ async function showTitle(type, id, season = null) {
       </div>
       <aside class="title-side" id="vibes" hidden></aside>
     </div></section>
-    <div class="page title-rows" id="title-rows"></div>`;
+    <div class="page title-rows" id="title-rows">${watchRow(providers, type, id)}</div>`;
 
   const $ = s => document.getElementById(s);
+  $('watch-region').onchange = ev => {
+    try { localStorage.setItem('region', ev.target.value); } catch {}
+    $('watch-list').innerHTML = watchList(providers, type, id);
+  };
   $('open-details').onclick = () => detailsDrawer({ d, t, tt, links });
   const body = { [`${tt}s`]: [ids(id)] };
   if (user) {

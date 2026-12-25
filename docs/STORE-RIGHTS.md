@@ -1,0 +1,16 @@
+# Filmie Store rights review
+
+Checked 2026-12-15 against public sources. No registrations, account access or outreach. These decisions apply only to the Store build.
+
+## Ratings
+
+- Keep direct TMDB and Trakt ratings. [TMDB](https://developer.themoviedb.org/docs/faq) allows attributed noncommercial use. Confirm the actual key, project description, logo and notice, and licensing if commercial. [Trakt](https://developer.trakt.tv/docs/api-use-policy) permits ratings, account management and accurately labeled discovery lists. It allows a clearly app-branded blend naming contributors, and prohibits promoting piracy. Verify the registered client, access tier and actual use. Neither service's credentials were tested.
+- [MDBList usage rules](https://docs.mdblist.com/docs/api_usage) expressly allow each user to enter their own key or approve OAuth after free developer app registration. The [setup guide](https://docs.mdblist.com/docs/api) describes Preferences → API and recommends OAuth. Identify MDBList clearly, respect individual quotas and never distribute a shared key. Showing scores to unconnected users has separate VIP 20, backend caching and attribution requirements.
+- MDBList grants no upstream licences. [Rotten Tomatoes](https://www.rottentomatoes.com/help_desk/licensing) requests review for app integrations, attribution and title links. [IMDb's website guidance](https://help.imdb.com/article/imdb/track-movies-tv/can-i-use-your-ratings-on-my-website/GU66FTMF7DHVZBHZ) does not establish app rights. Before restoring any source, verify registration and document display, caching, attribution and derivative rights per provider, including Metacritic, Letterboxd, Roger Ebert, MyAnimeList and Nanocrowd.
+- Store disables MDBList setup and requests, additional rating sources, cross-provider filter aliases and the Filmie blend. Saved keys and preferences remain intact. Optional Nanocrowd vibes and recommendations remain, with service permission still unresolved.
+
+## Trakt lists
+
+[Microsoft Store policies §§11.2 and 11.12](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) require content rights and safeguards for user contributions visible to others. Before restoring public or shared lists, publish accessible guidelines in Filmie and on the website, implement in-app reporting to the developer with review and enforcement and/or proactive detection, honor safety and parental restrictions, and support Microsoft takedowns. Disclose third-party provenance, integrate available platform complaint mechanisms and meet provider moderation duties. Confirm Trakt's list reporting options and account agreement. API display permission alone does not establish that workflow.
+
+Store hides list discovery, liked lists and collaborations. Only private entries from the signed-in user's own lists are available. Creation sets private and edits omit visibility. Existing public, link and friends lists are left alone. Watchlist and ordinary sync remain. Fresh membership checks require connectivity and add requests. A check and subsequent write are separate calls, so a simultaneous visibility change on Trakt can still race. Test with a controlled account before release, including private collaborators, pagination, stale links, visibility changes and edits without a privacy field.

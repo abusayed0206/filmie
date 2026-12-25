@@ -1,0 +1,10 @@
+# cargo-about: the licences of the Rust crates compiled into filmie.exe, for THIRD_PARTY_RUST.md in the Store package.
+accepted = [
+  "MIT", "Apache-2.0", "Unicode-3.0", "Unlicense", "MPL-2.0", "BSD-2-Clause", "BSD-3-Clause",
+  "Zlib", "ISC", "0BSD", "BSL-1.0", "CC0-1.0", "MIT-0",
+]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# Filmie itself, which LICENSE covers.
+private = { ignore = true }

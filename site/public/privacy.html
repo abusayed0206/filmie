@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy | Filmie</title>
+  <meta name="description" content="What Filmie stores on your device, what it sends to other services, and how this website handles data.">
+  <link rel="canonical" href="https://filmie.sayed.app/privacy">
+  <link rel="alternate" hreflang="en" href="https://filmie.sayed.app/privacy">
+  <link rel="alternate" hreflang="bn" href="https://filmie.sayed.app/bn/privacy">
+  <link rel="alternate" hreflang="x-default" href="https://filmie.sayed.app/privacy">
+  <meta name="theme-color" content="#c8313a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=8">
+</head>
+<body>
+  <div class="title-card small"><header class="wrap top"><a class="logo" href="/" aria-label="Filmie home">Filmie</a><nav aria-label="Main"><a href="/bn/privacy" lang="bn" hreflang="bn">বাংলা</a></nav></header></div>
+  <main class="wrap narrow doc">
+    <h1>Privacy</h1>
+    <p class="updated">Last updated: 25 December 2026</p>
+    <p>Filmie has no accounts, analytics or telemetry of its own. Direct-download versions 0.7.2 to 0.7.5 can also download a server list from a link if you import one, and that link's host sees your IP address. Later versions can't. The developer runs the Store demo server and an opt-in recommendations proxy, described below.</p>
+    <p>This policy covers the app from the Microsoft Store, the direct-download apps for Windows, macOS and Linux, and the Android app.</p>
+
+    <h2>Stored on your device</h2>
+    <ul>
+      <li>Your Trakt sign-in tokens are kept in Windows Credential Manager, or in the app's private storage on macOS, Linux and Android, and removed when you sign out.</li>
+      <li>Your MDBList API key, if you add one, is kept in the same place and removed with Remove key in Settings &gt; Ratings.</li>
+      <li>A copy of your Trakt library and your avatar are kept in the app's data folder and removed when you sign out.</li>
+      <li>Your video servers and preferences are kept in the app's local storage and removed if you uninstall with app data removed.</li>
+      <li>Your Recently played list and progress are kept in a local database. You can clear them in Settings, and they are never sent anywhere.</li>
+      <li>Saved TMDB and Trakt responses are kept in the same database. Signing out removes your Trakt data, and Clear cache removes everything.</li>
+      <li>A copy of your Trakt watch history and ratings is kept in the same database to work out your stats and streak on your device. Signing out deletes it.</li>
+      <li>Whether ad blocking is off is kept in a file in the app's data folder.</li>
+    </ul>
+    <p>The Microsoft Store app keeps all of this apart from the GitHub installer's: its own data folders and its own Credential Manager entries (named <code>filmie-store</code>), so the two never read each other's data. On a PC without the GitHub installer, Windows keeps the Store app's folders in its private app storage and removes them when you uninstall it. If the GitHub installer's Filmie is already on the PC, Windows puts the Store app's <code>Store</code> folder inside the installer's existing data folder (<code>%APPDATA%\app.filmie.desktop\Store</code>) and its browser data, including the Trailer subfolder, in <code>%LOCALAPPDATA%\app.filmie.desktop\Store</code>, and leaves both there after you uninstall the Store app: delete those folders yourself to remove them. Windows keeps Credential Manager entries after uninstalling, so sign out of Trakt and remove the MDBList key first if you want them gone.</p>
+
+    <h2>Sent to other services</h2>
+    <ul>
+      <li><strong>TMDB</strong> receives requests for movie and TV information.</li>
+      <li><strong>Trakt</strong> receives your requests and any watchlist, list or history changes you make, once you sign in. Filmie also loads your Trakt avatar.</li>
+      <li><strong>Nanocrowd</strong> is used only while <strong>Deep recommendations</strong> (Settings &gt; Ratings) is on. It starts off in the Microsoft Store app and on in the direct download and the Android app. While it is on, Filmie downloads Nanocrowd's catalog and genre lists and matches titles to them on your device by title, year and IMDb ID, so those are never sent. Nanocrowd receives requests for a guest token (not an account), the catalog, the genre lists, and the details of the titles you look at by Nanocrowd's own title number, which tells it which titles those are. Cached responses can stay fresh for up to 30 days. Filmie can keep expired copies for offline use until cache cleanup runs more than 30 days after expiry. Use <strong>Clear cache</strong> to delete cached responses. Turning off Deep recommendations prevents new requests.</li>
+      <li>In the Microsoft Store app, Deep recommendations is off by default. When you turn it on, Filmie creates a key pair for this installation, keeps the private key in Windows Credential Manager and registers the public key once with recommender.sayed.app, a proxy the developer runs on Cloudflare. Registering sends the public key, a timestamp and a proof of work, and the proxy keeps the public key with the day it was registered and the day it was last used, until it goes unused for 90 days. To limit automated registrations, the proxy counts registrations per IP address for the current day under a salted hash that is replaced daily, and never stores the address itself; it refuses registrations from cloud hosting networks. After that, Filmie signs catalog, genre and title ID requests to the proxy. It can identify the installation and the requested titles. Cloudflare processes the IP address. The proxy has request logging disabled. It tracks request counts per key and per IP address for one minute and rejects repeated request numbers for two minutes. It caches only selected response fields, shared by all installations, for six hours, and serves an older copy for up to 18 more hours if Nanocrowd is unavailable. On a cache miss the proxy requests data from Nanocrowd. Filmie also keeps the answers on your PC. The Store app never contacts Nanocrowd directly. MDBList is disabled in this build.</li>
+      <li><strong>MDBList</strong> receives the TMDB IDs of titles whose ratings are shown, together with your API key, only if you add a key in Settings &gt; Ratings.</li>
+      <li><strong>YouTube</strong> loads in an embedded player when you play a trailer or video, and can see your IP address and whatever else a website normally sees.</li>
+      <li><strong>The demo server</strong> (Microsoft Store app only), at <code>filmie.sayed.app/server</code> on Cloudflare, receives the TMDB ID, and for shows the season and episode, of each title you play from it, plus your IP address and whatever else a website normally sees. It stores nothing and keeps no logs of its own; Cloudflare may process standard request data to deliver and protect it. Both films stream from the Internet Archive, with Wikimedia Commons as a fallback for Big Buck Bunny. The hosts you connect to receive your IP address and the requests for the video, but not which title you chose: the referrer contains only the site origin. Once you add a server of your own, Auto leaves the demo out, and it opens only when you pick it.</li>
+      <li><strong>Video servers you add</strong> load in an embedded player and can see your IP address and whatever else a website normally sees. The player's address contains the title's TMDB ID and, for shows, the season and episode. With Auto server on, Filmie opens the same title on every server you added, muted and hidden, to pick the one that plays best, so each of them sees which title you chose.</li>
+      <li><strong>uBlock Origin Lite</strong>, the ad blocker bundled on Windows, filters with lists that ship inside the app. Its <a href="https://github.com/uBlockOrigin/uBOL-home/wiki/Privacy-policy">privacy policy</a> says it collects no data and makes no network requests except for filter lists a user subscribes to, which Filmie gives no way to do.</li>
+      <li><strong>Sites you open from links</strong>, such as IMDb or YouTube, open in your default browser.</li>
+    </ul>
+    <p>Each service handles your data under its own privacy policy.</p>
+
+    <h2>Website</h2>
+    <p>This website uses no cookies or analytics. Cloudflare hosts it and may process standard request data, such as IP addresses, to deliver and protect the site. Downloads come from GitHub. The Bangla pages load their font from kriti.app, which can see your IP address and which site asked for it.</p>
+
+    <h2>Contact</h2>
+    <p>Privacy questions can be raised through <a href="https://github.com/abusayed0206/filmie/issues">GitHub Issues</a>.</p>
+  </main>
+  <footer class="doc-foot"><div class="wrap narrow"><nav aria-label="Footer"><a href="/">Home</a><a href="/terms">Terms</a></nav></div></footer>
+</body>
+</html>

@@ -1,0 +1,263 @@
+@font-face { font-family: "League Gothic"; src: url("/fonts/league-gothic-latin-wdth-normal.woff2") format("woff2"); font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: Roboto; src: url("/fonts/roboto-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* The page runs like a film: a red title card, a dark screening, end credits, then the lights come up. Yellow is for subtitles only. */
+:root {
+  --red: #c8313a; --black: #000; --white: #fff; --subtitle: #ffdc5e; --ink: #1c1114; --ink-soft: #5d4d51; --dim: #a9a2a4;
+  --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
+  --text: Roboto, system-ui, -apple-system, sans-serif;
+  font: 17px/1.55 var(--text);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--black); }
+body { margin: 0; color: var(--ink); background: var(--white); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; text-underline-offset: .2em; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .92; text-wrap: balance; }
+h2 { font-size: clamp(52px, 7vw, 96px); }
+h3 { font-size: 30px; line-height: 1; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.wrap { width: calc(100% - 40px); max-width: 1240px; margin-inline: auto; }
+.narrow { max-width: 720px; }
+.sprite { position: absolute; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 20; background: var(--black); color: var(--white); padding: 12px 16px; }
+.skip:focus { left: 12px; }
+code { overflow-wrap: anywhere; }
+.frame a, details a { overflow-wrap: anywhere; }
+.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+
+/* Bangla: BCC Purno from Kriti's CDN has only Bangla letters, so Latin words keep the site's own fonts. */
+html[lang=bn] { --display: "League Gothic", "BCC Purno Black", "Purno Danda Black", "Nirmala UI", sans-serif; --text: Roboto, "BCC Purno", "Purno Danda", "Nirmala UI", sans-serif; font-size: 18px; line-height: 1.65; }
+html[lang=bn] :is(h1, h2, h3) { line-height: 1.3; }
+html[lang=bn] h1 { font-size: clamp(32px, 3.7vw, 52px); }
+html[lang=bn] h2 { font-size: clamp(36px, 4.6vw, 64px); }
+html[lang=bn] h3 { font-size: 24px; }
+html[lang=bn] :is(summary, strong) { font-family: Roboto, "BCC Purno Black", "Purno Danda Black", "Nirmala UI", sans-serif; }
+
+/* Title card */
+.title-card { background: radial-gradient(ellipse at 76% 10%, #d7464e 0, var(--red) 48%, #ad2630 100%); color: var(--white); overflow: clip; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; font: 40px/1 var(--display); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+.opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0 clamp(28px, 4vw, 56px); padding-block: clamp(32px, 4vw, 56px) clamp(24px, 3vw, 40px); }
+h1 { font-size: clamp(44px, 4.9vw, 68px); line-height: 1; }
+h1 span { display: block; }
+.opening-side { display: flex; flex-direction: column; align-items: stretch; gap: 20px; min-width: 0; }
+.opening-copy { max-width: 38em; }
+.opening-copy h1 { margin-bottom: 24px; }
+.opening-copy h1 + p { font-size: clamp(18px, 1.5vw, 20px); line-height: 1.45; }
+.opening-copy p + p { margin-top: 16px; }
+.download-panel { min-width: 0; padding: clamp(16px, 2vw, 24px); border: 1px solid #ffffff44; border-radius: 16px; background: #141313; box-shadow: 0 18px 50px #4e0e1433; }
+.download-panel-head { display: grid; justify-items: start; gap: 6px; margin-bottom: 16px; }
+.download-panel-head h2, .download-panel-head h3 { font: 34px/.95 var(--display); }
+.download-panel-head p { color: #fffc; font-size: 14px; }
+.cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.btn {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-width: 0;
+  padding: 12px; min-height: 76px; border: 1px solid #ffffff20; border-radius: 8px; background: #0c0c0c; color: var(--white);
+  font: 28px/1 var(--display); text-align: left; text-decoration: none; transition: background .16s ease, border-color .16s ease, translate .16s ease;
+}
+.btn img { flex: 0 0 36px; width: 36px; height: 36px; object-fit: contain; }
+.btn span { min-width: 0; }
+.btn small { display: block; margin-bottom: 4px; color: #d3ccce; font: 500 12px/1.1 var(--text); }
+.btn:hover { translate: 0 -2px; border-color: #ffffff70; background: #242424; }
+.btn:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+
+/* The hero opens like a frame going widescreen: the page's one unprompted movement. */
+.devices { position: relative; margin-top: clamp(20px, 3vw, 40px); margin-bottom: calc(-1 * clamp(40px, 7vw, 110px)); }
+.devices .screen { animation: widescreen 1s cubic-bezier(.7, 0, .15, 1) both; }
+@keyframes widescreen { from { clip-path: inset(46% 0); } to { clip-path: inset(0); } }
+.devices .phone { position: absolute; right: -1.5%; top: 34%; width: 47%; }
+.android .devices { display: grid; gap: 40px; }
+.android .devices .phone { position: relative; inset: auto; order: -1; width: min(100%, 980px); margin-inline: auto; animation: widescreen 1s cubic-bezier(.7, 0, .15, 1) both; }
+.android .devices .screen { animation: none; }
+.screen { overflow: hidden; border-radius: 16px; background: var(--black); }
+.screen img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+
+/* A phone held sideways, drawn in CSS so it stays sharp. Every size is a share of its own, so it scales as one piece. */
+.phone { position: relative; isolation: isolate; aspect-ratio: 2.16; border-radius: 6.2% / 13.4%; background: linear-gradient(#2b2a30, #121115 12% 88%, #26252b); box-shadow: 0 0 0 1.5px #77737f, inset 0 0 0 1.5px #000; }
+.phone img { position: absolute; inset: 3.3% 1.5%; width: 97%; height: 93.4%; object-fit: cover; border-radius: 4.8% / 10.8%; }
+/* The camera hole; the screenshots were taken with it on this side. */
+.phone::after { content: ""; position: absolute; right: 3.2%; top: 50%; width: 2.9%; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #2c3040 0 18%, #050506 45%); box-shadow: 0 0 0 1px #0008; }
+/* Power and volume, on what is the bottom edge this way round */
+.phone::before { content: ""; position: absolute; right: 22%; bottom: -.9%; z-index: -1; width: 23%; height: 2.5%; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #55525d 62%, #0000 62% 76%, #55525d 76%); }
+
+/* The promo: a poster until it is tapped, then the video in its place. Phones get the tall cut. */
+.promo { padding-top: clamp(130px, 17vw, 240px); background: var(--black); color: var(--white); text-align: center; }
+.promo p { margin: 14px 0 40px; color: var(--dim); font-size: 19px; }
+/* Small enough to see whole, with its controls, on a laptop screen. */
+.promo-play, .promo video { width: min(100%, 840px, 115vh); margin-inline: auto; border-radius: 16px; overflow: hidden; }
+.promo-play { position: relative; display: block; }
+.promo-play img, .promo video { display: block; height: auto; }
+.promo-play img { width: 100%; }
+.promo video { aspect-ratio: 16 / 9; background: var(--black); }
+.promo-play svg { position: absolute; left: 50%; top: 50%; width: clamp(76px, 9vw, 112px); padding: 1.5%; translate: -50% -50%; border-radius: 50%; background: var(--red); fill: var(--white); box-shadow: 0 0 0 4px var(--white); transition: scale .16s ease; }
+.promo-play:hover svg { scale: 1.08; }
+.promo + .feature-presentation { margin-top: -1px; padding-top: clamp(96px, 11vw, 160px); }
+
+/* The screening */
+.feature-presentation { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(96px, 11vw, 160px); padding-block: clamp(130px, 17vw, 240px) clamp(96px, 11vw, 160px); background: var(--black); color: var(--white); }
+.screening { scroll-margin-top: 48px; }
+.screening-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
+.screening-head p { margin-top: 14px; color: var(--dim); font-size: 19px; }
+.reel-nav { display: flex; gap: 8px; }
+.reel-nav button { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid #4b4547; border-radius: 12px; background: none; color: var(--white); cursor: pointer; }
+.reel-nav button:hover { border-color: var(--white); }
+.reel { --edge: max(20px, (100vw - 1240px) / 2); display: grid; grid-auto-flow: column; grid-auto-columns: min(980px, 82vw); gap: 28px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); padding: 4px var(--edge) 8px; scrollbar-width: none; scroll-behavior: smooth; }
+.reel::-webkit-scrollbar { display: none; }
+.frame { scroll-snap-align: start; }
+.frame figcaption { max-width: 34em; margin: 22px auto 0; color: var(--subtitle); font-size: clamp(18px, 1.9vw, 23px); font-weight: 500; line-height: 1.35; text-align: center; text-wrap: balance; }
+
+/* End credits */
+.credits { padding-block: 0 clamp(110px, 13vw, 190px); background: var(--black); color: var(--white); }
+.credits h2 { margin-bottom: 56px; text-align: center; }
+.credits dl { display: grid; gap: 26px; }
+.credits dl div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.credits dt { color: var(--dim); text-align: right; }
+.credits dd { max-width: 25em; font-weight: 500; }
+
+/* The lights come up */
+.lights-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 72px clamp(48px, 8vw, 120px); padding-block: clamp(80px, 10vw, 150px); }
+.lights-grid h2 { margin-bottom: 40px; font-size: clamp(52px, 6vw, 80px); }
+.steps { display: grid; gap: 36px; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 58px 1fr; counter-increment: step; }
+.steps li::before { content: counter(step); grid-row: span 2; color: var(--red); font: 76px/.8 var(--display); }
+.steps p { margin-top: 8px; color: var(--ink-soft); }
+details { border-top: 2px solid var(--ink); }
+details:last-of-type { border-bottom: 2px solid var(--ink); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding: 12px 0; font-size: 19px; font-weight: 500; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; flex: none; color: var(--red); font: 40px/1 var(--display); }
+details[open] summary::after { content: "\2212"; }
+details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
+
+/* Closing poster, with its billing block */
+.poster { padding-block: clamp(72px, 9vw, 130px) 40px; background: var(--red); color: var(--white); text-align: center; }
+.poster h2 { font-size: clamp(88px, 26vw, 400px); line-height: .78; }
+.poster .download-panel { width: min(100%, 820px); margin: clamp(36px, 5vw, 64px) auto 0; text-align: left; }
+.poster .download-panel-head h3 { font-size: 38px; }
+.store-build-note { max-width: 60ch; margin: 12px auto 0; font-size: 14px; }
+.needs { margin-top: 24px; }
+.billing { max-width: 34em; margin: clamp(72px, 9vw, 120px) auto 0; font: clamp(25px, 2.9vw, 38px)/1.12 var(--display); font-stretch: 75%; text-transform: uppercase; text-wrap: balance; }
+.billing small { font-size: .56em; text-transform: none; letter-spacing: .02em; }
+.legal { max-width: 78ch; margin: 36px auto 24px; font-size: 14px; }
+.poster nav { justify-content: center; }
+
+/* Terms, privacy and 404 pages */
+.doc { padding-block: 64px 96px; }
+.doc h1 { margin-bottom: 18px; font-size: clamp(64px, 9vw, 104px); }
+.doc h2 { margin: 48px 0 12px; font-size: 34px; line-height: 1; }
+.doc p + p { margin-top: 14px; }
+.doc ul { padding-left: 22px; margin-top: 12px; list-style: disc; }
+.doc li + li { margin-top: 8px; }
+.doc a { color: #a3222b; }
+.doc .updated { margin-bottom: 28px; color: var(--ink-soft); }
+.doc-foot { padding-block: 24px; border-top: 2px solid var(--ink); }
+
+html[lang=bn] .download-panel-head :is(h2, h3) { font-size: 28px; line-height: 1.2; }
+html[lang=bn] .btn { font-size: 21px; line-height: 1.25; }
+html[lang=bn] .btn small { font-size: 13px; line-height: 1.3; }
+html[lang=bn] .poster h2 { font-size: clamp(88px, 26vw, 400px); line-height: .78; }
+html[lang=bn] .billing { font-size: clamp(21px, 2.3vw, 30px); line-height: 1.45; }
+html[lang=bn] .billing small { font-size: .7em; }
+html[lang=bn] :is(.legal, .frame figcaption small) { font-size: 16px; }
+html[lang=bn] .steps li::before { content: counter(step, bengali); font-size: 54px; line-height: 1; }
+html[lang=bn] .doc h1 { font-size: clamp(40px, 6vw, 68px); }
+
+@media (max-width: 900px) {
+  .opening { display: block; }
+  .opening-side { margin-top: 28px; }
+  .opening-copy { max-width: 44em; }
+  .lights-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .opening { padding-top: 24px; }
+  .opening-copy h1 { margin-bottom: 16px; font-size: clamp(36px, 9.5vw, 52px); }
+  .opening-side { gap: 16px; margin-top: 20px; }
+  .opening-copy p + p { margin-top: 10px; }
+  .top { min-height: 64px; gap: 12px; }
+  .logo { font-size: 36px; }
+  .top nav { gap: 0 14px; }
+  .top nav a { min-height: 40px; font-size: 14px; }
+  .top nav a:nth-child(n + 3):not(:last-child) { display: none; }
+  .download-panel { width: 100%; max-width: 100%; padding: 14px; border-radius: 12px; }
+  .download-panel-head { margin-bottom: 12px; }
+  .download-panel-head h2, .download-panel-head h3 { font-size: 30px; }
+  .download-panel-head p { font-size: 13px; }
+  .cta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .btn { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: center; gap: 5px 8px; width: 100%; max-width: 100%; min-height: 86px; padding: 10px; font-size: clamp(18px, 5vw, 23px); line-height: 1.02; }
+  .btn img { grid-row: 1 / span 2; align-self: center; width: 28px; height: 28px; }
+  .btn small { margin: 0; font-size: 12px; line-height: 1.1; }
+  .btn span { overflow-wrap: anywhere; }
+  .devices { display: grid; gap: 28px; }
+  .devices .phone { position: relative; inset: auto; width: 100%; }
+  .reel { grid-auto-columns: 88vw; gap: 16px; }
+  .reel-nav { display: none; }
+  /* A whole Windows window is unreadable at this width, so show the part that matters, larger. */
+  .screen img { aspect-ratio: 1; object-position: 0 0; }
+  .screen .title, .screen .profile, .screen .palette { object-position: 46% 0; }
+  .screen .discover { object-position: 20% 0; }
+  .screen .player { object-position: 100% 0; }
+  .screen .filters { object-position: 100% 0; }
+  .promo { padding-top: 72px; }
+  .promo p { margin: 8px 0 24px; font-size: 16px; }
+  .promo-play, .promo video { width: min(100%, 320px); }
+  .promo video { aspect-ratio: 9 / 16; }
+  .feature-presentation, .promo + .feature-presentation { gap: 72px; padding-block: 72px 80px; }
+  .screening-head { align-items: start; gap: 16px; margin-bottom: 24px; }
+  .screening-head h2 { font-size: clamp(48px, 10vw, 68px); }
+  .screening-head p { margin-top: 8px; font-size: 16px; }
+  .reel { grid-auto-columns: min(86vw, 620px); gap: 14px; }
+  .frame figcaption { margin-top: 14px; font-size: clamp(16px, 4.5vw, 20px); }
+  .credits { padding-bottom: 80px; }
+  .credits h2 { margin-bottom: 32px; text-align: left; }
+  .credits dl { gap: 20px; font-size: 16px; }
+  .credits dl div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .credits dt { text-align: left; }
+  .credits dd { max-width: none; }
+  .lights-grid { gap: 44px; padding-block: 64px; }
+  .lights-grid h2 { margin-bottom: 24px; font-size: clamp(46px, 10vw, 64px); }
+  .steps { gap: 24px; }
+  .steps li { grid-template-columns: 42px minmax(0, 1fr); }
+  .steps li::before { font-size: 56px; }
+  .poster { padding-top: 64px; }
+  .poster h2 { font-size: clamp(76px, 22vw, 140px); }
+  .poster .download-panel-head h3 { font-size: 30px; }
+  .billing { margin-top: 48px; font-size: clamp(22px, 6vw, 32px); }
+}
+@media (max-width: 640px) {
+  .devices { margin-top: 24px; }
+}
+@media (max-width: 480px) {
+  .wrap { width: calc(100% - 32px); }
+  .opening { padding-bottom: 20px; }
+  .top nav { gap: 0 10px; }
+  .download-panel-head h2, .download-panel-head h3 { font-size: 28px; }
+  .btn { min-height: 82px; padding: 8px; grid-template-columns: 24px minmax(0, 1fr); column-gap: 6px; font-size: 18px; }
+  .btn img { width: 24px; height: 24px; }
+  .devices { gap: 18px; }
+  .screen img { aspect-ratio: 1.08; }
+  .phone { border-radius: 5% / 12%; }
+  .screening-head { display: block; }
+  .screening-head p { max-width: 32ch; }
+  .reel { grid-auto-columns: calc(100vw - 32px); padding-inline: 16px; }
+  .frame figcaption { text-align: left; }
+  .poster .download-panel { margin-top: 28px; }
+  .legal { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .logo { font-size: 32px; }
+  .top nav a { font-size: 13px; }
+  .btn { grid-template-columns: minmax(0, 1fr); justify-items: start; min-height: 104px; font-size: 21px; }
+  .btn img { grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, .reel { scroll-behavior: auto; }
+  .btn, .promo-play svg { transition: none; }
+  * { animation: none !important; }
+}

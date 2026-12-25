@@ -1,0 +1,31 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# The Bangla pages load the BCC Purno font from Kriti's CDN.
+/bn/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' https://kriti.app; img-src 'self'; media-src 'self'; font-src 'self' https://kriti.app; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+# HTML keeps the default of revalidating on every visit, so page edits show at once.
+/styles.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/site.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/demo-server.css
+  Cache-Control: public, max-age=86400
+/demo-server.js
+  Cache-Control: public, max-age=86400
+/favicon.svg
+  Cache-Control: public, max-age=86400
+/og.png
+  Cache-Control: public, max-age=86400
+/shots/*
+  Cache-Control: public, max-age=86400
+/media/*
+  Cache-Control: public, max-age=86400
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

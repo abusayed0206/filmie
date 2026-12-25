@@ -1,0 +1,57 @@
+name: uBlock Origin Lite update
+
+# Opens a pull request when a newer uBlock Origin Lite is out, with its version and hash. Nothing ships until it is merged
+# and released, because the extension can read every page inside the player.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    name: Open a pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: uBlockOrigin/uBOL-home
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash
+        run: |
+          set -euo pipefail
+          old=$(grep -oP "version = '\K[^']+" scripts/fetch-ubol.ps1)
+          new=$(gh release view -R "$REPO" --json tagName --jq .tagName)
+          [[ "$new" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::Unexpected version name"; exit 1; }
+          branch="ubol-$new"
+          if [ "$old" = "$new" ] || git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+            echo "Nothing to do: $old is pinned and $new is the latest."
+            exit 0
+          fi
+          fetch() { gh release download "$1" -R "$REPO" -p "uBOLite_$1.edge.zip" -O "$RUNNER_TEMP/$1.zip"; }
+          fetch "$old"; fetch "$new"
+          hash=$(sha256sum "$RUNNER_TEMP/$new.zip" | cut -d' ' -f1)
+          digest=$(gh release view "$new" -R "$REPO" --json assets --jq ".assets[] | select(.name == \"uBOLite_$new.edge.zip\") | .digest")
+          [ "sha256:$hash" = "$digest" ] || { echo "::error::The download does not match GitHub's digest"; exit 1; }
+
+          # A new permission is the one change worth stopping for, so the pull request says so.
+          access() { unzip -p "$RUNNER_TEMP/$1.zip" manifest.json | jq -c '{permissions, host_permissions, optional_permissions}'; }
+          if [ "$(access "$old")" = "$(access "$new")" ]; then note="It asks for the same permissions as before."
+          else note=$(printf '**Its permissions changed, so check why before merging.**\n\nBefore: `%s`\n\nNow: `%s`' "$(access "$old")" "$(access "$new")"); fi
+
+          sed -i "s/^\(\$version = '\)[^']*/\1$new/; s/^\(\$sha256 = '\)[^']*/\1$hash/" scripts/fetch-ubol.ps1
+          sed -i "s/${old//./\\.}/$new/g" THIRD_PARTY_NOTICES.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "build(deps): update uBlock Origin Lite to $new"
+          git push origin "$branch"
+          printf 'Updates the uBlock Origin Lite bundled with the Windows app from %s to [%s](https://github.com/%s/releases/tag/%s), with its newest filter lists. The download matches the hash GitHub lists for it.\n\n%s\n\nPeople get it with the next Filmie release.\n' "$old" "$new" "$REPO" "$new" "$note" > "$RUNNER_TEMP/body.md"
+          gh pr create --title "Update uBlock Origin Lite to $new" --body-file "$RUNNER_TEMP/body.md" --head "$branch"
+          # Pull requests opened with this token don't start other workflows, so the checks are started here.
+          gh workflow run ci.yml --ref "$branch"

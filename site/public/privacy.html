@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy | Filmie</title>
+  <meta name="description" content="What Filmie stores on your PC, what it sends to other services, and how this website handles data.">
+  <link rel="canonical" href="https://filmie.sayed.app/privacy">
+  <meta name="theme-color" content="#c8313a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=2">
+</head>
+<body>
+  <div class="title-card small"><header class="wrap top"><a class="logo" href="/" aria-label="Filmie home">Filmie</a></header></div>
+  <main class="wrap narrow doc">
+    <h1>Privacy</h1>
+    <p class="updated">Last updated: 25 December 2026</p>
+    <p>Filmie has no accounts, analytics or telemetry of its own. Versions 0.7.2 to 0.7.5 can also download a server list from a link if you import one, and that link's host sees your IP address. Later versions can't. Filmie also checks GitHub Releases for app updates when it opens; GitHub receives the request and your IP address.</p>
+
+    <h2>Stored on your PC</h2>
+    <ul>
+      <li>Your Trakt sign-in tokens are kept in Windows Credential Manager, or in the app's private storage on Android, and removed when you sign out.</li>
+      <li>A copy of your Trakt library and your avatar are kept in the app's data folder and removed when you sign out.</li>
+      <li>Your video servers and preferences are kept in the app's local storage and removed if you uninstall with app data removed.</li>
+      <li>Your Recently played list and progress are kept in a local database. You can clear them in Settings, and they are never sent anywhere.</li>
+      <li>Saved TMDB and Trakt responses are kept in the same database. Signing out removes your Trakt data, and Clear cache removes everything.</li>
+      <li>A copy of your Trakt watch history and ratings is kept in the same database to work out your stats and streak on your PC. Signing out deletes it.</li>
+    </ul>
+
+    <h2>Sent to other services</h2>
+    <ul>
+      <li><strong>TMDB</strong> receives requests for movie and TV information.</li>
+      <li><strong>Trakt</strong> receives your requests and any watchlist, list or history changes you make, once you sign in.</li>
+      <li><strong>YouTube</strong> loads in an embedded player when you play a trailer or video, and can see your IP address and whatever else a website normally sees.</li>
+      <li><strong>Video servers you add</strong> load in an embedded player and can see your IP address and whatever else a website normally sees.</li>
+      <li><strong>Sites you open from links</strong>, such as IMDb or YouTube, open in your default browser.</li>
+    </ul>
+    <p>Each service handles your data under its own privacy policy.</p>
+
+    <h2>Website</h2>
+    <p>This website uses no cookies or analytics. Cloudflare hosts it and may process standard request data, such as IP addresses, to deliver and protect the site. Downloads come from GitHub.</p>
+
+    <h2>Contact</h2>
+    <p>Privacy questions can be raised through <a href="https://github.com/abusayed0206/filmie/issues">GitHub Issues</a>.</p>
+  </main>
+  <footer class="doc-foot"><div class="wrap narrow"><nav aria-label="Footer"><a href="/">Home</a><a href="/terms">Terms</a></nav></div></footer>
+</body>
+</html>

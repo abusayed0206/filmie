@@ -1,0 +1,148 @@
+@font-face { font-family: "League Gothic"; src: url("/fonts/league-gothic-latin-wdth-normal.woff2") format("woff2"); font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: Roboto; src: url("/fonts/roboto-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* The page runs like a film: a red title card, a dark screening, end credits, then the lights come up. Yellow is for subtitles only. */
+:root {
+  --red: #c8313a; --black: #000; --white: #fff; --subtitle: #ffdc5e; --ink: #1c1114; --ink-soft: #5d4d51; --dim: #a9a2a4;
+  --display: "League Gothic", Impact, "Arial Narrow", sans-serif;
+  --text: Roboto, system-ui, -apple-system, sans-serif;
+  font: 17px/1.55 var(--text);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--black); }
+body { margin: 0; color: var(--ink); background: var(--white); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; text-underline-offset: .2em; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .92; text-wrap: balance; }
+h2 { font-size: clamp(52px, 7vw, 96px); }
+h3 { font-size: 30px; line-height: 1; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
+.narrow { max-width: 720px; }
+.sprite { position: absolute; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 20; background: var(--black); color: var(--white); padding: 12px 16px; }
+.skip:focus { left: 12px; }
+.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+
+/* Title card */
+.title-card { background: var(--red); color: var(--white); overflow: clip; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; font: 40px/1 var(--display); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+.opening { padding-block: clamp(28px, 4vw, 56px) clamp(40px, 4.5vw, 60px); }
+h1 { font-size: clamp(50px, 11vw, 148px); line-height: .86; }
+h1 span { display: block; }
+.opening-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; margin-top: clamp(24px, 3vw, 40px); }
+.opening-side p { flex: 1 1 24em; max-width: 36em; font-size: 19px; line-height: 1.5; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 24px; border: 2px solid var(--black); background: none; color: var(--white); font: 27px/1 var(--display); letter-spacing: .01em; text-decoration: none; }
+.btn:first-child { background: var(--black); }
+.btn:hover { background: var(--white); border-color: var(--white); color: var(--black); }
+
+/* The hero opens like a frame going widescreen: the page's one unprompted movement. */
+.devices { position: relative; margin-bottom: calc(-1 * clamp(40px, 7vw, 110px)); }
+.devices .screen { animation: widescreen 1s cubic-bezier(.7, 0, .15, 1) both; }
+@keyframes widescreen { from { clip-path: inset(46% 0); } to { clip-path: inset(0); } }
+.devices .phone { position: absolute; right: -1.5%; top: 34%; width: 47%; }
+.android .devices { display: grid; gap: 40px; }
+.android .devices .phone { position: relative; inset: auto; order: -1; width: min(100%, 980px); margin-inline: auto; animation: widescreen 1s cubic-bezier(.7, 0, .15, 1) both; }
+.android .devices .screen { animation: none; }
+.screen { overflow: hidden; background: var(--black); }
+.screen img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+
+/* A phone held sideways, drawn in CSS so it stays sharp. Every size is a share of its own, so it scales as one piece. */
+.phone { position: relative; isolation: isolate; aspect-ratio: 2.16; border-radius: 6.2% / 13.4%; background: linear-gradient(#2b2a30, #121115 12% 88%, #26252b); box-shadow: 0 0 0 1.5px #77737f, inset 0 0 0 1.5px #000; }
+.phone img { position: absolute; inset: 3.3% 1.5%; width: 97%; height: 93.4%; object-fit: cover; border-radius: 4.8% / 10.8%; }
+/* The camera hole; the screenshots were taken with it on this side. */
+.phone::after { content: ""; position: absolute; right: 3.2%; top: 50%; width: 2.9%; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #2c3040 0 18%, #050506 45%); box-shadow: 0 0 0 1px #0008; }
+/* Power and volume, on what is the bottom edge this way round */
+.phone::before { content: ""; position: absolute; right: 22%; bottom: -.9%; z-index: -1; width: 23%; height: 2.5%; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #55525d 62%, #0000 62% 76%, #55525d 76%); }
+
+/* The screening */
+.feature-presentation { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(96px, 11vw, 160px); padding-block: clamp(130px, 17vw, 240px) clamp(96px, 11vw, 160px); background: var(--black); color: var(--white); }
+.screening { scroll-margin-top: 48px; }
+.screening-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
+.screening-head p { margin-top: 14px; color: var(--dim); font-size: 19px; }
+.reel-nav { display: flex; gap: 8px; }
+.reel-nav button { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid #4b4547; background: none; color: var(--white); cursor: pointer; }
+.reel-nav button:hover { border-color: var(--white); }
+.reel { --edge: max(20px, (100vw - 1240px) / 2); display: grid; grid-auto-flow: column; grid-auto-columns: min(980px, 82vw); gap: 28px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); padding: 4px var(--edge) 8px; scrollbar-width: none; scroll-behavior: smooth; }
+.reel::-webkit-scrollbar { display: none; }
+.frame { scroll-snap-align: start; }
+.frame figcaption { max-width: 34em; margin: 22px auto 0; color: var(--subtitle); font-size: clamp(18px, 1.9vw, 23px); font-weight: 500; line-height: 1.35; text-align: center; text-wrap: balance; }
+
+/* End credits */
+.credits { padding-block: 0 clamp(110px, 13vw, 190px); background: var(--black); color: var(--white); }
+.credits h2 { margin-bottom: 56px; text-align: center; }
+.credits dl { display: grid; gap: 26px; }
+.credits dl div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.credits dt { color: var(--dim); text-align: right; }
+.credits dd { max-width: 25em; font-weight: 500; }
+
+/* The lights come up */
+.lights-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 72px clamp(48px, 8vw, 120px); padding-block: clamp(80px, 10vw, 150px); }
+.lights-grid h2 { margin-bottom: 40px; font-size: clamp(52px, 6vw, 80px); }
+.steps { display: grid; gap: 36px; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 58px 1fr; counter-increment: step; }
+.steps li::before { content: counter(step); grid-row: span 2; color: var(--red); font: 76px/.8 var(--display); }
+.steps p { margin-top: 8px; color: var(--ink-soft); }
+details { border-top: 2px solid var(--ink); }
+details:last-of-type { border-bottom: 2px solid var(--ink); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding: 12px 0; font-size: 19px; font-weight: 500; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; flex: none; color: var(--red); font: 40px/1 var(--display); }
+details[open] summary::after { content: "\2212"; }
+details p { max-width: 60ch; padding-bottom: 24px; color: var(--ink-soft); }
+
+/* Closing poster, with its billing block */
+.poster { padding-block: clamp(72px, 9vw, 130px) 40px; background: var(--red); color: var(--white); text-align: center; }
+.poster h2 { font-size: clamp(150px, 31vw, 480px); line-height: .78; }
+.poster .cta { justify-content: center; margin-top: clamp(36px, 5vw, 64px); }
+.needs { margin-top: 24px; }
+.billing { max-width: 34em; margin: clamp(72px, 9vw, 120px) auto 0; font: clamp(25px, 2.9vw, 38px)/1.12 var(--display); font-stretch: 75%; text-transform: uppercase; text-wrap: balance; }
+.billing small { font-size: .56em; text-transform: none; letter-spacing: .02em; }
+.legal { max-width: 78ch; margin: 36px auto 24px; font-size: 14px; }
+.poster nav { justify-content: center; }
+
+/* Terms, privacy and 404 pages */
+.doc { padding-block: 64px 96px; }
+.doc h1 { margin-bottom: 18px; font-size: clamp(64px, 9vw, 104px); }
+.doc h2 { margin: 48px 0 12px; font-size: 34px; line-height: 1; }
+.doc p + p { margin-top: 14px; }
+.doc ul { padding-left: 22px; margin-top: 12px; list-style: disc; }
+.doc li + li { margin-top: 8px; }
+.doc a { color: #a3222b; }
+.doc .updated { margin-bottom: 28px; color: var(--ink-soft); }
+.doc-foot { padding-block: 24px; border-top: 2px solid var(--ink); }
+
+@media (max-width: 900px) {
+  .lights-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  h1 { font-size: 15.4vw; }
+  .top { min-height: 68px; }
+  .top nav { gap: 0 20px; }
+  .top nav a:nth-child(n + 3):not(:last-child) { display: none; }
+  .btn { flex: 1 1 100%; }
+  .devices { display: grid; gap: 28px; }
+  .devices .phone { position: relative; inset: auto; width: 100%; }
+  .reel { grid-auto-columns: 88vw; gap: 16px; }
+  .reel-nav { display: none; }
+  /* A whole Windows window is unreadable at this width, so show the part that matters, larger. */
+  .screen img { aspect-ratio: 1; object-position: 0 0; }
+  .screen .title, .screen .profile, .screen .palette { object-position: 46% 0; }
+  .screen .discover { object-position: 20% 0; }
+  .screen .player { object-position: 100% 0; }
+  .screen .filters { object-position: 100% 0; }
+  .credits dl div { grid-template-columns: 2fr 3fr; gap: 16px; }
+  .credits dl { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, .reel { scroll-behavior: auto; }
+  * { animation: none !important; }
+}

@@ -1,0 +1,166 @@
+name: Desktop Linux and macOS
+
+# Builds the Linux (.deb, AppImage, .rpm) and macOS (.app, .dmg) bundles on GitHub. No release is created.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      ["**.md", "LICENSE", "docs/**", "site/**", ".github/workflows/site.yml", ".github/workflows/android.yml", ".github/workflows/release.yml", ".github/workflows/ubol.yml"]
+  pull_request:
+    paths-ignore:
+      ["**.md", "LICENSE", "docs/**", "site/**", ".github/workflows/site.yml", ".github/workflows/android.yml", ".github/workflows/release.yml", ".github/workflows/ubol.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  tests:
+    name: Rust tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+      - uses: ./.github/actions/setup
+      - run: cargo test --locked
+        working-directory: src-tauri
+
+  linux:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: Linux bundles
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev xvfb imagemagick
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          shared-key: linux
+          cache-on-failure: true
+
+      # Same placeholders as the other workflows. Passed through env so values never reach a command line.
+      - name: Write compile-time keys
+        shell: bash
+        env:
+          TMDB: ${{ secrets.TMDB }}
+          TRAKT: ${{ secrets.TRAKT }}
+          TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
+        run: |
+          {
+            printf 'TMDB=%s\n' "${TMDB:-ci-placeholder}"
+            printf 'TRAKT=%s\n' "${TRAKT:-ci-placeholder}"
+            if [ -n "$TRAKT_REDIRECT_URI" ]; then printf 'TRAKT_REDIRECT_URI=%s\n' "$TRAKT_REDIRECT_URI"; fi
+          } > .env.local
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          # Dependabot gets no secrets, and signing the updater files without the key fails the build.
+          args: --ci ${{ !secrets.TAURI_SIGNING_PRIVATE_KEY && '--config ''{"bundle":{"createUpdaterArtifacts":false}}''' || '' }}
+          uploadUpdaterJson: false
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: "filmie-[platform]-[arch]-[bundle]"
+
+      - name: Start the AppImage
+        timeout-minutes: 3
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: xvfb-run -a -s "-screen 0 1280x820x24" bash scripts/smoke-desktop.sh src-tauri/target/release/bundle/appimage/*.AppImage smoke.png
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-linux
+          path: smoke.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+  macos:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: macOS bundles
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+          - target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          shared-key: macos-${{ matrix.target }}
+          cache-on-failure: true
+
+      - name: Write compile-time keys
+        shell: bash
+        env:
+          TMDB: ${{ secrets.TMDB }}
+          TRAKT: ${{ secrets.TRAKT }}
+          TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
+        run: |
+          {
+            printf 'TMDB=%s\n' "${TMDB:-ci-placeholder}"
+            printf 'TRAKT=%s\n' "${TRAKT:-ci-placeholder}"
+            if [ -n "$TRAKT_REDIRECT_URI" ]; then printf 'TRAKT_REDIRECT_URI=%s\n' "$TRAKT_REDIRECT_URI"; fi
+          } > .env.local
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          # Dependabot gets no secrets, and signing the updater files without the key fails the build.
+          args: --target ${{ matrix.target }} --ci ${{ !secrets.TAURI_SIGNING_PRIVATE_KEY && '--config ''{"bundle":{"createUpdaterArtifacts":false}}''' || '' }}
+          uploadUpdaterJson: false
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: "filmie-[platform]-[arch]-[bundle]"
+
+      - name: Start the app
+        timeout-minutes: 3
+        run: bash scripts/smoke-desktop.sh src-tauri/target/${{ matrix.target }}/release/bundle/macos/Filmie.app/Contents/MacOS/filmie smoke.png
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-macos-${{ matrix.target }}
+          path: smoke.png
+          if-no-files-found: ignore
+          retention-days: 14

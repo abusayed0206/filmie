@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Filmie",
+  "version": "0.7.6",
+  "identifier": "app.filmie.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' https://image.tmdb.org data: blob:; frame-src https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.svg"],
+    "resources": { "extensions/": "extensions/" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDNTZFOTQ4NkYzQzQzNDcKUldSSFF6eHZTT2xXck42TitqenpZUEUxYk54RkFwendydDJ0MENCbVR5aEFIaXVjSm5kQVNkSVYK",
+      "endpoints": ["https://github.com/abusayed0206/filmie/releases/latest/download/latest.json"]
+    }
+  }
+}

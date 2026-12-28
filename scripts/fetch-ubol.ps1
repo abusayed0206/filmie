@@ -1,7 +1,7 @@
 # Downloads the pinned uBlock Origin Lite (Edge build, GPLv3) into src-tauri/extensions/ubol.
 # It is git-ignored because it is 31 MB of third-party code. Bump the version and hash together.
-$version = '2026.1218.1630'
-$sha256 = 'a309133ae67686373ce61c915c6d17dc915b56874191d707bc57824518afadf6'
+$version = '2026.1223.54'
+$sha256 = 'aafc18859c7945eb4d1c93d6833c2e8f97a9328867b6dc0105eff4cd9235bef7'
 # $env:TEMP is Windows-only; PowerShell on Linux uses TMPDIR.
 $tmp = if ($env:TEMP) { $env:TEMP } else { [System.IO.Path]::GetTempPath() }
 $zip = Join-Path $tmp "uBOLite_$version.edge.zip"

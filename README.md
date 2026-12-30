@@ -64,6 +64,12 @@ Filmie is free. On Windows, install it from the [Microsoft Store](https://apps.m
 1. Download [`Filmie-Setup-x64.exe`](https://github.com/abusayed0206/filmie/releases/latest/download/Filmie-Setup-x64.exe).
 2. Run the installer.
 
+Or install the same standalone version with winget:
+
+```powershell
+winget install AbuSayed.Filmie --source winget
+```
+
 Filmie needs 64-bit Windows 10 or 11. The installer adds Microsoft's WebView2 runtime if it's missing.
 
 **Expect a SmartScreen warning.** The installer isn't code-signed yet, so Microsoft Defender SmartScreen may show *Windows protected your PC*. To continue, choose **More info**, then **Run anyway**. Your browser may also say the file isn't commonly downloaded: choose **Keep**. To check the file first, run `Get-FileHash .\Filmie-Setup-x64.exe` in PowerShell and compare the result with the checksum on the release page.

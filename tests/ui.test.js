@@ -1,7 +1,7 @@
 // Run: node --test tests/ui.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
+const { rankScore, rankValue, RATING_SOURCES, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, watchOptions, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm } = require('../ui/lib.js');
 
 test('norm', () => {
   const ids = { trakt: 1, tmdb: 272 };
@@ -523,4 +523,12 @@ test('cameraCurve curves only around a small hole in the middle of the edge', ()
   assert.equal(cameraCurve(null, 411), null);
   assert.equal(cameraCurve({ top: 10, bottom: 50, right: 40 }, 411), null);
   assert.equal(cameraCurve({ top: 120, bottom: 290, right: 34 }, 411), null);
+});
+
+test('watchOptions lists each service once, streaming first, with every way it offers the title', () => {
+  const p = (provider_id, provider_name, display_priority) => ({ provider_id, provider_name, display_priority, logo_path: `/${provider_id}.jpg` });
+  const entry = { link: 'https://www.themoviedb.org/movie/1/watch?locale=DE', rent: [p(2, 'Apple TV', 4)], buy: [p(2, 'Apple TV', 4), p(3, 'Shop', 1)], flatrate: [p(9, 'Later', 8), p(1, 'First', 0)] };
+  assert.deepEqual(watchOptions(entry).map(o => [o.name, o.kinds.join('+')]), [['First', 'Stream'], ['Later', 'Stream'], ['Apple TV', 'Rent+Buy'], ['Shop', 'Buy']]);
+  assert.deepEqual(watchOptions(undefined), []);
+  assert.deepEqual(watchOptions({ link: 'x' }), []);
 });

@@ -207,7 +207,7 @@ Trakt's policy allows combining scores only if the app labels the result as its 
 
 ## 8. Decisions
 
-- **2026-11-03, the owner's call, overruling the Trakt reference:** the media switch shows on every page listing both movies and shows, including the full grids where Trakt hides it in the filter drawer. Title pages have no external ratings and no Where to Watch, so nothing asks for `/ratings` or TMDB's `watch/providers`, and the JustWatch credit is gone with the data it covered. The person's own stars went too, along with the rate button on History cards, so Filmie no longer rates anything. The Ratings page still lists what was rated on Trakt.
+- **2026-11-03, the owner's call, overruling the Trakt reference:** the media switch shows on every page listing both movies and shows, including the full grids where Trakt hides it in the filter drawer. Title pages have no external ratings and no Where to Watch, so nothing asks for `/ratings` or TMDB's `watch/providers`, and the JustWatch credit is gone with the data it covered. The person's own stars went too, along with the rate button on History cards, so Filmie no longer rates anything. The Ratings page still lists what was rated on Trakt. *Changed 2026-12-25, the owner's call: Where to watch is back on title pages, with its JustWatch credit there and in About.*
 **Chosen for v1 (2026-11-02, recommended defaults):**
 - Plain HTML/JS frontend in `ui/`, no build step.
 - Device-code sign-in.

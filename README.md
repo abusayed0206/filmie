@@ -42,6 +42,7 @@ The player shots show [Big Buck Bunny](https://peach.blender.org), an open film 
 - **Find anything:** press **Ctrl+K** to jump to a page or title, or search movies, shows, people and lists.
 - **See the details:** seasons and episodes, cast and person pages, and one More like this row that mixes Nanocrowd's similar titles with Trakt's Related.
 - **See the ratings:** Nanocrowd's audience rating on every card with no setup. Add your own free [MDBList](https://mdblist.com/preferences/#api) key in Settings for IMDb, Rotten Tomatoes (critics and audience), Metacritic, Letterboxd, Trakt and TMDB too, plus the Filmie score, the average of them all. Settings shows how many MDBList requests are left today.
+- **See where to watch:** the services that stream, rent or sell each title in your country, or any other you pick. Data from JustWatch, through TMDB.
 - **Sort and filter by rating:** order any page or row of titles, Home included, by any of those ratings, or keep only the ones within a range, such as IMDb 7.5 and up. The sort menu sits in the top bar on every page, the ranked titles are numbered, and a rating from few votes counts for less, as on IMDb's Top 250. It all happens on your PC, over the first 300 titles of a page.
 - **Browse by vibe:** Nanocrowd's genres with the mood words viewers use for them, plus each movie's and show's vibe tags and titles that feel like it.
 - **Track with Trakt:** continue watching, calendar, watchlist, history, library, progress, your lists, ratings, favorites, notes and recommendations.

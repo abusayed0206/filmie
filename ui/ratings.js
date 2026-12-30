@@ -35,12 +35,17 @@ const rateMemo = new Map(); // 'movie:27205' -> { at, mdb, raw }
 const ratePending = new Map(); // 'movie:27205|1' -> promise
 let rateQueue = [];
 let rateQueueTimer = null;
-const clearRatingMemo = () => rateMemo.clear();
+const clearRatingMemo = () => { rateMemo.clear(); titleStrips.clear(); };
+// What is already known for a title, if it's fresh and covers what is asked.
+function rateHit(kind, id, wantMdb) {
+  const hit = rateMemo.get(`${kind}:${id}`);
+  return hit && Date.now() - hit.at < RATE_MEMO_MS && (hit.mdb || !wantMdb) ? hit : null;
+}
 // One title's ratings. `wantMdb` adds MDBList's; an answer that has them also serves a request that doesn't.
 function rateOne(ask, wantMdb) {
   const key = `${ask.kind}:${ask.id}`;
-  const hit = rateMemo.get(key);
-  if (hit && Date.now() - hit.at < RATE_MEMO_MS && (hit.mdb || !wantMdb)) return Promise.resolve(hit.raw);
+  const hit = rateHit(ask.kind, ask.id, wantMdb);
+  if (hit) return Promise.resolve(hit.raw);
   const pending = ratePending.get(`${key}|1`) ?? ratePending.get(`${key}|${wantMdb ? 1 : 0}`);
   if (pending) return pending;
   const p = new Promise((resolve, reject) => rateQueue.push({ key, ask, wantMdb, resolve, reject }));
@@ -76,7 +81,8 @@ function rateAttrs(it) {
   return Object.entries(data).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
 }
 // A rich slot (summary cards) shows a few sources; the others, the card's one.
-const ratingSlot = (rich = false) => cardSource() ? `<span class="rating-slot${rich ? ' rich' : ''}" hidden></span>` : '';
+// Until then invisible chips hold its place, so the card doesn't move.
+const ratingSlot = (rich = false) => cardSource() ? `<span class="rating-slot${rich ? ' rich' : ''}">${`<span class="rating-chip wait">${icon('star')}<b>0.0</b></span>`.repeat(rich && mdb.connected ? 3 : 1)}</span>` : '';
 const cardItem = c => ({ type: c.dataset.rk, id: +c.dataset.rid, imdb: c.dataset.rimdb, title: c.dataset.rtitle, year: c.dataset.ryear });
 const cardRatings = (c, raw) => ratingsOf(raw, { trakt: +c.dataset.rtrakt || 0, traktVotes: +c.dataset.rvotes || 0 });
 const ratingChip = (key, r, main) => `<span class="rating-chip${main ? ' main' : ''}" title="${esc(ratingTitle(key, r))}">${key === 'nanocrowd'
@@ -110,7 +116,12 @@ const rateObserver = new IntersectionObserver(entries => {
 }, { rootMargin: '600px' });
 function observeRatings(roots) {
   const cards = roots.flatMap(r => r.matches?.('.media-card[data-rk]') ? [r] : [...r.querySelectorAll('.media-card[data-rk]')])
-    .filter(c => c.querySelector('.rating-slot'));
+    .filter(c => {
+      const slot = c.querySelector('.rating-slot');
+      const hit = slot && rateHit(c.dataset.rk, +c.dataset.rid, slotWantsMdb(slot));
+      if (hit) paintSlot(slot, cardRatings(c, hit.raw)); // a redraw shows the same rating at once
+      return slot && !hit;
+    });
   for (let i = 0; i < cards.length; i += RATE_GROUP) {
     const group = cards.slice(i, i + RATE_GROUP);
     for (const c of group) {
@@ -125,7 +136,8 @@ function rateCards(cards) {
     const some = cards.filter((c, i) => slotWantsMdb(slots[i]) === wantMdb);
     if (!some.length) continue;
     ratingsFor(some.map(c => askOf(cardItem(c))), wantMdb)
-      .then(raws => some.forEach((c, i) => paintSlot(c.querySelector('.rating-slot'), cardRatings(c, raws[i]))), console.warn);
+      .catch(e => { console.warn(e); return []; })
+      .then(raws => some.forEach((c, i) => paintSlot(c.querySelector('.rating-slot'), cardRatings(c, raws[i]))));
   }
 }
 
@@ -261,6 +273,16 @@ function sortMenuItems() {
 // ---------- title pages
 const TITLE_ORDER = ['filmie', 'nanocrowd', 'imdb', 'tomatoes', 'popcorn', 'metacritic', 'letterboxd', 'trakt', 'tmdb', 'mdblist', 'rogerebert', 'mal'];
 const TITLE_LINKS = { imdb: 'IMDb', tomatoes: 'Rotten Tomatoes', popcorn: 'Rotten Tomatoes', metacritic: 'Metacritic', letterboxd: 'Letterboxd', trakt: 'Trakt', tmdb: 'TMDB' };
+const MORE_RATINGS = () => mdb.connected ? '' : `<a class="title-rating more" href="#/settings/ratings" title="Add an MDBList key for IMDb, Rotten Tomatoes, Metacritic and Letterboxd">${icon('plus')}<small>More ratings</small></a>`;
+const titleStrips = new Map(); // 'movie:27205' -> the strip last shown, so a redraw starts with it
+// What the strip holds while the ratings load: the last one, or a button for each source most titles have.
+function titleRatingsStart(type, id) {
+  const last = titleStrips.get(`${type}:${id}`);
+  if (last !== undefined) return last;
+  const rare = ['mdblist', 'rogerebert', 'mal'];
+  return TITLE_ORDER.filter(k => k === 'tmdb' || (usableRating(k) && !rare.includes(k)))
+    .map(k => `<span class="title-rating wait"><small>${esc(ratingSource(k).label)}</small><b>–</b></span>`).join('') + MORE_RATINGS();
+}
 // Every rating a title has, each linking to its source where there is a page for it. `info` is the title page's
 // own Nanocrowd lookup, which searches wider than a card's.
 async function titleRatings(box, { type, id, imdb, name, year, t, d, links, info }) {
@@ -277,9 +299,11 @@ async function titleRatings(box, { type, id, imdb, name, year, t, d, links, info
     const attrs = `class="title-rating${k === 'filmie' ? ' main' : ''}" title="${esc(ratingTitle(k, r[k]))}"`;
     return link(k) ? `<a ${attrs} href="${esc(link(k))}" target="_blank">${inner}</a>` : `<span ${attrs}>${inner}</span>`;
   });
-  if (!mdb.connected) chips.push(`<a class="title-rating more" href="#/settings/ratings" title="Add an MDBList key for IMDb, Rotten Tomatoes, Metacritic and Letterboxd">${icon('plus')}<small>More ratings</small></a>`);
-  box.innerHTML = chips.join('');
-  box.hidden = false;
+  const html = chips.join('') + MORE_RATINGS();
+  if (html !== titleStrips.get(`${type}:${id}`)) box.innerHTML = html;
+  titleStrips.set(`${type}:${id}`, html);
+  box.hidden = !html;
+  box.removeAttribute('aria-busy');
 }
 
 // ---------- Settings

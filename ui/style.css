@@ -530,6 +530,14 @@ body:has(.hero-back) .topbar-title { display: none; }
 
 /* season rail */
 .season-tools { display: flex; align-items: center; gap: 8px; }
+.watch-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.watch-list > p { margin: 0; }
+.watch-option { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px 6px 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; }
+.watch-option img { width: 44px; height: 44px; border-radius: 8px; }
+.watch-option span { display: flex; flex-direction: column; gap: 2px; }
+.watch-option b { font-size: 14px; }
+.watch-option small { font-size: 12px; }
+@media (hover: hover) { .watch-option:hover { border-color: var(--line-2); background: var(--surface-3); } }
 .episode-open { display: block; width: 100%; height: auto; padding: 0; border: 0; border-radius: var(--radius); background: none; text-align: left; font-weight: 400; white-space: normal; }
 .episode-open:hover { background: none; }
 .episode-card .art { position: relative; aspect-ratio: 1.786; border-radius: var(--radius); background: var(--surface-2) center/cover; }
@@ -743,6 +751,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 /* Ratings: a chip per source on cards, a strip on title pages, and the grid's sort line */
 .rating-slot { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .rating-slot[hidden] { display: none; }
+.rating-chip.wait { visibility: hidden; }
 .rating-chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; background: var(--surface-2); border-radius: 6px; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rating-chip b { color: var(--text); font-weight: 700; }
 .rating-chip small { font-size: 10px; font-weight: 600; }
@@ -754,6 +763,7 @@ textarea { width: 100%; min-height: 110px; font: 13px/1.6 Consolas, monospace; r
 .title-rating { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 72px; padding: 6px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
 .title-rating small { color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .title-rating b { font-size: 17px; font-weight: 700; line-height: 1.1; }
+.title-rating.wait b { color: var(--muted); opacity: .5; }
 .title-rating.main { border-color: var(--accent); background: var(--accent-soft); }
 @media (hover: hover) { a.title-rating:hover { border-color: var(--line-2); background: var(--surface-3); } }
 @media (hover: hover) { a.title-rating.main:hover { border-color: var(--accent-hover); } }

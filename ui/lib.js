@@ -302,6 +302,20 @@ const RATING_SOURCES = [
   { key: 'mal', label: 'MyAnimeList', tag: 'MAL', max: 10, mdb: ['myanimelist', 'mal'], minVotes: 25, trust: 2000 },
 ];
 const ratingSource = key => RATING_SOURCES.find(s => s.key === key);
+
+// One country's entry of TMDB's watch/providers as one option per service, with every way it offers the title.
+// Streaming comes first, and each kind keeps JustWatch's own order.
+const WATCH_KINDS = [['flatrate', 'Stream'], ['free', 'Free'], ['ads', 'Free with ads'], ['rent', 'Rent'], ['buy', 'Buy']];
+function watchOptions(entry) {
+  const out = new Map();
+  for (const [key, label] of WATCH_KINDS) {
+    for (const p of [...(entry?.[key] ?? [])].sort((a, b) => a.display_priority - b.display_priority)) {
+      if (!out.has(p.provider_id)) out.set(p.provider_id, { name: p.provider_name, logo: p.logo_path, kinds: [] });
+      out.get(p.provider_id).kinds.push(label);
+    }
+  }
+  return [...out.values()];
+}
 // Whether a source works without an MDBList key. Trakt only does on cards from Trakt's own lists.
 const freeRating = key => !!ratingSource(key)?.free;
 
@@ -531,4 +545,4 @@ function mergeSimilar(lists, self) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
+if (typeof module !== 'undefined') module.exports = { rankScore, rankValue, RATING_SOURCES, ratingSource, freeRating, ratingsOf, ratingText, ratingTitle, compactNumber, rankSpec, rankActive, rankSources, rankItems, mergeSimilar, cloudLayout, validProgress, cameraCurve, sourceHosts, playedNote, historyBody, youtubeKey, pickTrailer, newestCredits, isoDate, shortDate, fullDate, addDays, weekStart, sortValue, hasEnded, sortLists, exactFirst, streakFrom, weekHeatmap, durationText, recentMonths, mergeContinue, startWatching, runtimeText, statusTag, navFor, modeOf, FILTERS, decadeOptions, cleanFilters, filterQuery, filterCount, addQuery, fitsSimple, scrollTarget, DEFAULT_SOURCES, QUALITIES, qualityOf, esc, parseSources, formatSources, watchOptions, fillTemplate, buildServer, splitServer, serverAfterRemove, betterServer, MOVIE_STRUCTURES, TV_STRUCTURES, episodeAfter, norm };
